@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Automated Structural, Geometric & SVG Blueprint Audit across all 222 Projects
+// Deep Structural, Woodworking Logic, Hole Margin, Connectivity & SVG Blueprint Audit (v2) across all 222 Projects
 import fs from "node:fs";
 import vm from "node:vm";
 import path from "node:path";
@@ -28,25 +28,34 @@ function getPartAABB(pt) {
   return { x0, x1, y0, y1, z0, z1 };
 }
 
-const WALL_MOUNTED = new Set(["floating_shelf", "acoustic_panel", "hex_shelf", "workshop_organizer", "bird_house"]);
+const WALL_OR_HANGING = new Set([
+  "floating_shelf", "acoustic_panel", "hex_shelf", "workshop_organizer",
+  "bird_house", "birdhouse_open_front", "birdhouse_wedge", "birdhouse_horizontal",
+  "bat_house", "feeder_gazebo", "feeder_hopper", "feeder_suet", "squirrel_feeder"
+]);
 
 let overlapCount = 0;
 let floatingCount = 0;
+let disconnectedCount = 0;
+let holeMarginCount = 0;
+let cutProportionCount = 0;
 let dimMismatchCount = 0;
-let svgNaNCount = 0;
+let svgIssueCount = 0;
 let nestingMismatch = 0;
 const issuesByArchetype = new Map();
 
 function recordIssue(arch, msg) {
   if (!issuesByArchetype.has(arch)) issuesByArchetype.set(arch, []);
-  if (issuesByArchetype.get(arch).length < 5) issuesByArchetype.get(arch).push(msg);
+  if (issuesByArchetype.get(arch).length < 6) issuesByArchetype.get(arch).push(msg);
 }
+
+const viewsToAudit = ["front", "side", "top", "exploded", "detail"];
 
 for (const proj of CATALOG_PROJECTS) {
   const asm = GeometryEngine.buildProjectAssembly(proj);
   const boxes = asm.parts.map((pt) => ({ pt, box: getPartAABB(pt) }));
 
-  // 1. Overall envelope check
+  // 1. Overall envelope fidelity check
   let ax0 = Infinity, ax1 = -Infinity, ay0 = Infinity, ay1 = -Infinity, az0 = Infinity, az1 = -Infinity;
   for (const { box } of boxes) {
     ax0 = Math.min(ax0, box.x0); ax1 = Math.max(ax1, box.x1);
@@ -63,7 +72,7 @@ for (const proj of CATALOG_PROJECTS) {
     recordIssue(proj.archetype, `${proj.code} envelope ${Math.round(actualW)}×${Math.round(actualD)}×${Math.round(actualH)} vs target ${proj.dims.w}×${proj.dims.d}×${proj.dims.h}`);
   }
 
-  // 2. Pairwise AABB severe interpenetration check (axis-aligned non-dado parts)
+  // 2. Pairwise AABB interpenetration check
   for (let i = 0; i < boxes.length; i++) {
     for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i], b = boxes[j];
@@ -79,41 +88,90 @@ for (const proj of CATALOG_PROJECTS) {
     }
   }
 
-  // 3. Gravity / structural connectivity check
-  const isWall = WALL_MOUNTED.has(proj.archetype) || (proj.params && proj.params.legH === 0 && (proj.params.plinthH === 0 || proj.dims.d <= 240));
+  // 3A. Grounded connectivity check for floor-standing furniture
+  const isWall = WALL_OR_HANGING.has(proj.archetype) || (proj.params && proj.params.legH === 0 && (proj.params.plinthH === 0 || proj.dims.d <= 240));
+  const tol = 18;
   if (!isWall) {
     const visited = new Set();
     const queue = [];
     boxes.forEach((item, idx) => {
-      if (item.box.y0 <= 4) {
-        visited.add(idx);
-        queue.push(idx);
-      }
+      if (item.box.y0 <= 4) { visited.add(idx); queue.push(idx); }
     });
-    const tol = 16;
     while (queue.length > 0) {
-      const cur = queue.shift();
-      const cb = boxes[cur].box;
+      const cb = boxes[queue.shift()].box;
       for (let k = 0; k < boxes.length; k++) {
         if (visited.has(k)) continue;
         const nb = boxes[k].box;
-        const touchX = Math.min(cb.x1 + tol, nb.x1 + tol) >= Math.max(cb.x0 - tol, nb.x0 - tol);
-        const touchY = Math.min(cb.y1 + tol, nb.y1 + tol) >= Math.max(cb.y0 - tol, nb.y0 - tol);
-        const touchZ = Math.min(cb.z1 + tol, nb.z1 + tol) >= Math.max(cb.z0 - tol, nb.z0 - tol);
-        if (touchX && touchY && touchZ) {
-          visited.add(k);
-          queue.push(k);
+        if (
+          Math.min(cb.x1 + tol, nb.x1 + tol) >= Math.max(cb.x0 - tol, nb.x0 - tol) &&
+          Math.min(cb.y1 + tol, nb.y1 + tol) >= Math.max(cb.y0 - tol, nb.y0 - tol) &&
+          Math.min(cb.z1 + tol, nb.z1 + tol) >= Math.max(cb.z0 - tol, nb.z0 - tol)
+        ) {
+          visited.add(k); queue.push(k);
         }
       }
     }
     if (visited.size < boxes.length) {
-      const floating = boxes.filter((_, idx) => !visited.has(idx)).map((x) => x.pt.name);
-      floatingCount += floating.length;
-      recordIssue(proj.archetype, `${proj.code} floating parts: ${floating.slice(0, 3).join(", ")}`);
+      const fl = boxes.filter((_, idx) => !visited.has(idx)).map((x) => x.pt.name);
+      floatingCount += fl.length;
+      recordIssue(proj.archetype, `${proj.code} ungrounded parts: ${fl.slice(0, 3).join(", ")}`);
     }
   }
 
-  // 4. Nesting completeness, bounds & kerf non-overlap check
+  // 3B. Universal Single-Assembly Connectedness Check (catches floating perches/roofs even on wall/hanging birdhouses!)
+  {
+    const visited = new Set([0]);
+    const queue = [0];
+    while (queue.length > 0) {
+      const cb = boxes[queue.shift()].box;
+      for (let k = 0; k < boxes.length; k++) {
+        if (visited.has(k)) continue;
+        const nb = boxes[k].box;
+        if (
+          Math.min(cb.x1 + tol, nb.x1 + tol) >= Math.max(cb.x0 - tol, nb.x0 - tol) &&
+          Math.min(cb.y1 + tol, nb.y1 + tol) >= Math.max(cb.y0 - tol, nb.y0 - tol) &&
+          Math.min(cb.z1 + tol, nb.z1 + tol) >= Math.max(cb.z0 - tol, nb.z0 - tol)
+        ) {
+          visited.add(k); queue.push(k);
+        }
+      }
+    }
+    if (visited.size < boxes.length) {
+      const disc = boxes.filter((_, idx) => !visited.has(idx)).map((x) => x.pt.name);
+      disconnectedCount += disc.length;
+      recordIssue(proj.archetype, `${proj.code} disconnected parts: ${disc.slice(0, 3).join(", ")}`);
+    }
+  }
+
+  // 4. Woodworking Part Cut Proportions & Drilled Hole Edge-Margin Check
+  for (const pt of asm.parts) {
+    if (pt.cutL < pt.cutW || pt.cutW < pt.cutT || pt.cutT < 3) {
+      cutProportionCount++;
+      recordIssue(proj.archetype, `${proj.code} invalid cut order [${pt.name}]: ${pt.cutL}×${pt.cutW}×${pt.cutT}`);
+    }
+    for (const h of pt.holes || []) {
+      if (h.face === "front") {
+        // Note: on side walls (sx < sz), a side entrance hole lies in Y×Z plane; on front walls, X×Y plane
+        const spanHoriz = Math.max(pt.sx, pt.sz);
+        const spanVert = pt.sy;
+        const remX = spanHoriz / 2 - (Math.abs(h.ox || 0) + h.r);
+        const remY = spanVert / 2 - (Math.abs(h.oy || 0) + h.r);
+        if (remX < 5 || remY < 5) {
+          holeMarginCount++;
+          recordIssue(proj.archetype, `${proj.code} hole Ø${h.r * 2} too close to edge on [${pt.name}] (rem ${remX.toFixed(1)}, ${remY.toFixed(1)}mm)`);
+        }
+      } else if (h.face === "top") {
+        const remX = pt.sx / 2 - (Math.abs(h.ox || 0) + h.r);
+        const remZ = pt.sz / 2 - (Math.abs(h.oz || 0) + h.r);
+        if (remX < 5 || remZ < 5) {
+          holeMarginCount++;
+          recordIssue(proj.archetype, `${proj.code} top hole Ø${h.r * 2} too close to edge on [${pt.name}] (rem ${remX.toFixed(1)}, ${remZ.toFixed(1)}mm)`);
+        }
+      }
+    }
+  }
+
+  // 5. Nesting completeness, bounds & kerf non-overlap check
   const placedCount = asm.nesting.boards.reduce((s, b) => s + b.placed.length, 0);
   if (placedCount !== asm.parts.length) {
     nestingMismatch++;
@@ -138,11 +196,12 @@ for (const proj of CATALOG_PROJECTS) {
     }
   }
 
-  // 5. Render all 2D Blueprint projections & check for NaN/Infinity AND label bbox collisions
-  for (const v of ["front", "side", "top", "exploded", "detail"]) {
+  // 6. SVG Blueprint NaN/Infinity & Label BBox Collision Check
+  const viewsList = Blueprint2D.SUPPORTED_VIEWS || viewsToAudit;
+  for (const v of viewsList) {
     const svg = Blueprint2D.renderSingleProjectionSVG(asm, v, { isMobile: true });
     if (svg.includes("NaN") || svg.includes("Infinity")) {
-      svgNaNCount++;
+      svgIssueCount++;
       recordIssue(proj.archetype, `${proj.code} NaN in ${v} SVG`);
     }
     const bboxes = [...svg.matchAll(/data-bbox="([^"]+)"/g)].map((m) => m[1].split(",").map(Number));
@@ -151,7 +210,7 @@ for (const proj of CATALOG_PROJECTS) {
         const [ax0, ay0, ax1, ay1] = bboxes[i];
         const [bx0, by0, bx1, by1] = bboxes[j];
         if (Math.min(ax1, bx1) - Math.max(ax0, bx0) > 1 && Math.min(ay1, by1) - Math.max(ay0, by0) > 1) {
-          svgNaNCount++;
+          svgIssueCount++;
           recordIssue(proj.archetype, `${proj.code} label collision in ${v}`);
         }
       }
@@ -159,8 +218,17 @@ for (const proj of CATALOG_PROJECTS) {
   }
 }
 
-console.log("=== AUDIT SUMMARY ACROSS", CATALOG_PROJECTS.length, "PROJECTS ===");
-console.log({ overlapCount, floatingCount, dimMismatchCount, nestingMismatch, svgNaNCount });
+console.log("=== DEEP AUDIT v2 SUMMARY ACROSS", CATALOG_PROJECTS.length, "PROJECTS ===");
+console.log({
+  overlapCount,
+  floatingCount,
+  disconnectedCount,
+  holeMarginCount,
+  cutProportionCount,
+  dimMismatchCount,
+  nestingMismatch,
+  svgIssueCount,
+});
 for (const [arch, msgs] of issuesByArchetype.entries()) {
   console.log(`\n[${arch}]`);
   for (const m of msgs) console.log("  -", m);

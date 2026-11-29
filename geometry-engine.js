@@ -39,18 +39,18 @@
       const rz = opts.rz || 0;
       const grain = opts.grain || (sx >= sy && sx >= sz ? "x" : sy >= sx && sy >= sz ? "y" : "z");
 
-      // Compute true lumber stock dimensions sorted along grain first
+      // Compute canonical stock cut dimensions (Ilgis >= Plotis >= Storis) while preserving 3D grain axis
       let cutL, cutW, cutT;
       if (opts.cutL && opts.cutW && opts.cutT) {
-        cutL = roundInt(opts.cutL);
-        cutW = roundInt(opts.cutW);
-        cutT = roundInt(opts.cutT);
+        const sortedCustom = [opts.cutL, opts.cutW, opts.cutT].sort((a, b) => b - a);
+        cutL = roundInt(sortedCustom[0]);
+        cutW = roundInt(sortedCustom[1]);
+        cutT = roundInt(sortedCustom[2]);
       } else {
-        const dimsByAxis = { x: sx, y: sy, z: sz };
-        const other = ["x", "y", "z"].filter((a) => a !== grain).map((a) => dimsByAxis[a]).sort((a, b) => b - a);
-        cutL = roundInt(dimsByAxis[grain]);
-        cutW = roundInt(other[0]);
-        cutT = roundInt(other[1]);
+        const sorted = [sx, sy, sz].sort((a, b) => b - a);
+        cutL = roundInt(sorted[0]);
+        cutW = roundInt(sorted[1]);
+        cutT = roundInt(sorted[2]);
       }
 
       const cx = round1(opts.x || 0);
@@ -1385,32 +1385,34 @@
         return;
       }
 
-      const footH = H > 25 ? 6 : 0;
-      if (footH > 0) {
+      if (p.candles) {
+        const holes = [];
+        for (let c = 0; c < p.candles; c++) {
+          holes.push({ face: "top", r: 20, ox: (c - (p.candles - 1) / 2) * (W / (p.candles + 0.3)), oz: 0 });
+        }
+        addBounds("Masyvo žvakidės korpusas", "top", -W / 2, W / 2, 0, H, -D / 2, D / 2, {
+          grain: "x", ex: 0, ey: 0, ez: 0, holes
+        });
+        return;
+      }
+
+      const cleatH = H >= 38 ? 10 : 0;
+      if (cleatH > 0) {
         for (const sx of [-1, 1]) {
-          for (const sz of [-1, 1]) {
-            addBounds("Guminė atraminė kojelė", "leg", sx * (W * 0.38) - 12, sx * (W * 0.38) + 12, 0, footH, sz * (D * 0.36) - 12, sz * (D * 0.36) + 12, {
-              grain: "y", ex: 0, ey: -0.9, ez: 0
-            });
-          }
+          addBounds("Apatinė atraminė kojelė-juostelė", "leg", sx * (W * 0.36) - 16, sx * (W * 0.36) + 16, 0, cleatH, -D * 0.42, D * 0.42, {
+            grain: "z", ex: sx * 0.25, ey: -0.85, ez: 0
+          });
         }
       }
 
       const sw = D / n;
-      const holes = [];
-      if (p.candles) {
-        for (let c = 0; c < p.candles; c++) {
-          holes.push({ face: "top", r: 20, ox: (c - (p.candles - 1) / 2) * (W / (p.candles + 0.2)), oz: 0 });
-        }
-      }
       for (let i = 0; i < n; i++) {
         const z0 = -D / 2 + i * sw;
-        addBounds("Klijuojamas kietmedžio tašelis", "top", -W / 2, W / 2, footH, H, z0, z0 + sw, {
+        addBounds("Klijuojamas kietmedžio tašelis", "top", -W / 2, W / 2, cleatH, H, z0, z0 + sw, {
           grain: H >= 38 ? "y" : "x",
           ex: 0,
           ey: (i % 2 === 0 ? 0.18 : -0.18),
           ez: (i - (n - 1) / 2) * 0.22,
-          holes: i === Math.floor(n / 2) ? holes : [],
         });
       }
     },
