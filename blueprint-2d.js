@@ -795,8 +795,27 @@
 
     const rawSubs = (assembly.subDims || []).filter((s) => s.view === projView);
     const hSubs = rawSubs.filter((s) => s.axis === "x" || (projView === "side" && s.axis === "z"));
-    const vSubs = rawSubs.filter((s) => s.axis === "y");
+    const vSubs = rawSubs.filter((s) => s.axis === "y").slice();
 
+    // Auto-extract a meaningful structural elevation (shelf/seat/floor) if archetype has no manual vertical subDims
+    if (vSubs.length === 0 && (projView === "front" || projView === "side") && assembly.dims.h >= 160) {
+      const targetRoles = new Set(["shelf", "top", "apron"]);
+      let bestY = null;
+      for (const pt of assembly.parts) {
+        if (!targetRoles.has(pt.role) || pt.rx || pt.rz) continue;
+        const yTopPt = Math.round(pt.y + pt.sy / 2);
+        if (yTopPt > assembly.dims.h * 0.18 && yTopPt < assembly.dims.h * 0.82) {
+          if (bestY === null || Math.abs(yTopPt - assembly.dims.h * 0.5) < Math.abs(bestY - assembly.dims.h * 0.5)) {
+            bestY = yTopPt;
+          }
+        }
+      }
+      if (bestY !== null) {
+        vSubs.push({ view: projView, axis: "y", v0: 0, v1: bestY, label: `${bestY}` });
+      }
+    }
+
+    // 1. Bottom Horizontal Tiers (Inner Sub-Dim + Overall Width/Depth)
     let hasInnerH = false;
     for (const hs of hSubs) {
       const sx0 = tx(hs.v0), sx1 = tx(hs.v1);
@@ -810,9 +829,11 @@
     const yOverallH = Math.min(vh - 12, yBot + (hasInnerH ? 42 : 24));
     out.push(drawDimLineH(xLeft, xRight, yOverallH, yBot, yBot, `${horizPrefix} ${horizOverallVal} mm`, dimColor, bgFill));
 
+    // 2. Left Vertical Overall Height/Depth
     const xOverallV = Math.max(14, xLeft - 26);
     out.push(drawDimLineV(yTop, yBot, xOverallV, xLeft, xLeft, `${vertPrefix} ${vertOverallVal} mm`, dimColor, bgFill));
 
+    // 3. Right Vertical Sub-Dimensions (Clearances, Shelves, Entrance Height)
     const xRightSub = Math.min(vw - 14, xRight + 24);
     if (xRightSub - xRight >= 16) {
       const occupiedIntervals = [];
@@ -824,12 +845,78 @@
         const my = (lo + hi) / 2;
         const halfBadge = Math.max(15, (vs.label.length * 6.8 + 12) / 2);
         const b0 = my - halfBadge - 3, b1 = my + halfBadge + 3;
-        if (b0 < 28 || b1 > yBot - 6) continue;
+        if (b0 < 34 || b1 > yBot - 6) continue;
         const collides = occupiedIntervals.some(([o0, o1]) => Math.min(b1, o1) > Math.max(b0, o0));
         if (!collides) {
           occupiedIntervals.push([b0, b1]);
           out.push(drawDimLineV(lo, hi, xRightSub, xRight, xRight, vs.label, subDimColor, bgFill));
         }
+      }
+    }
+
+    // 4. Top Lane Annotations: Roof Pitch Angle (∠α°) & Drilled Hole Diameter (Ø mm)
+    if (yTop >= 46 && xRight - xLeft >= 64) {
+      const topY = Math.max(39, yTop - 15);
+      const topOccupiedX = [];
+      const tryPlaceTopBadge = (cxIdeal, label, color, leaderPt) => {
+        const tw = Math.max(36, label.length * 6.8 + 12);
+        const minCx = Math.max(xLeft + tw / 2, 26 + tw / 2);
+        const maxCx = Math.min(xRight - tw / 2, vw - 26 - tw / 2);
+        if (minCx > maxCx) return false;
+        let cx = Math.max(minCx, Math.min(maxCx, cxIdeal));
+        const b0 = cx - tw / 2 - 4, b1 = cx + tw / 2 + 4;
+        if (topOccupiedX.some(([o0, o1]) => Math.min(b1, o1) > Math.max(b0, o0))) {
+          // Try shifting right or left within [minCx, maxCx]
+          const altRight = topOccupiedX[0][1] + tw / 2 + 5;
+          const altLeft = topOccupiedX[0][0] - tw / 2 - 5;
+          if (altRight <= maxCx) cx = altRight;
+          else if (altLeft >= minCx) cx = altLeft;
+          else return false;
+        }
+        const nb0 = cx - tw / 2 - 2, nb1 = cx + tw / 2 + 2;
+        if (topOccupiedX.some(([o0, o1]) => Math.min(nb1, o1) > Math.max(nb0, o0))) return false;
+        topOccupiedX.push([nb0, nb1]);
+        const leaderSvg = leaderPt
+          ? `<line x1="${cx.toFixed(1)}" y1="${(topY + 8.5).toFixed(1)}" x2="${leaderPt.x.toFixed(1)}" y2="${leaderPt.y.toFixed(1)}" stroke="${color}" stroke-width="0.9" stroke-dasharray="3 2" opacity="0.82"/>
+             <circle cx="${leaderPt.x.toFixed(1)}" cy="${leaderPt.y.toFixed(1)}" r="2.2" fill="${color}"/>`
+          : "";
+        out.push(`<g class="bp-dim-item" data-bbox="${(cx - tw / 2).toFixed(1)},${(topY - 8.5).toFixed(1)},${(cx + tw / 2).toFixed(1)},${(topY + 8.5).toFixed(1)}">
+          ${leaderSvg}
+          <rect x="${(cx - tw / 2).toFixed(1)}" y="${(topY - 8).toFixed(1)}" width="${tw.toFixed(1)}" height="16" rx="4" fill="${bgFill}" stroke="${color}" stroke-width="0.85" opacity="0.96"/>
+          <text x="${cx.toFixed(1)}" y="${(topY + 3.6).toFixed(1)}" text-anchor="middle" font-size="10.2" font-weight="700" font-family="JetBrains Mono, monospace" fill="${color}">${label}</text>
+        </g>`);
+        return true;
+      };
+
+      // A. Roof Pitch Angle Badge (∠α°)
+      const pitchedRoof = assembly.parts.find((pt) =>
+        pt.role === "roof" && pt.bevelDeg >= 5 &&
+        ((projView === "front" && Math.abs(pt.rz) > 0.04) || (projView === "side" && Math.abs(pt.rx) > 0.04))
+      );
+      if (pitchedRoof) {
+        const anchorU = projView === "front" ? pitchedRoof.x : pitchedRoof.z;
+        tryPlaceTopBadge(tx(anchorU), `∠${pitchedRoof.bevelDeg}°`, dimColor, { x: tx(anchorU), y: Math.min(yBot, yTop + 4) });
+      }
+
+      // B. Visible Circular Hole Diameter Badge (Ø mm)
+      let visibleHole = null;
+      for (const pt of assembly.parts) {
+        for (const h of pt.holes || []) {
+          if (h.face === "front" && projView === "front") {
+            visibleHole = { dia: Math.round(h.r * 2), cx: tx(pt.x + (h.ox || 0)), cy: ty(-(pt.y + (h.oy || 0))), r: Math.max(3, h.r * (tx(1) - tx(0))) };
+            break;
+          } else if (h.face === "side" && projView === "side") {
+            visibleHole = { dia: Math.round(h.r * 2), cx: tx(pt.z + (h.oz || 0)), cy: ty(-(pt.y + (h.oy || 0))), r: Math.max(3, h.r * (tx(1) - tx(0))) };
+            break;
+          } else if (h.face === "top" && projView === "top") {
+            visibleHole = { dia: Math.round(h.r * 2), cx: tx(pt.x + (h.ox || 0)), cy: ty(pt.z + (h.oz || 0)), r: Math.max(3, h.r * (tx(1) - tx(0))) };
+            break;
+          }
+        }
+        if (visibleHole) break;
+      }
+      if (visibleHole) {
+        tryPlaceTopBadge(visibleHole.cx, `Ø${visibleHole.dia} mm`, subDimColor, { x: visibleHole.cx, y: visibleHole.cy - visibleHole.r });
       }
     }
 
