@@ -42,11 +42,13 @@ let cutProportionCount = 0;
 let dimMismatchCount = 0;
 let svgIssueCount = 0;
 let nestingMismatch = 0;
+let hardwareAttachIssues = 0;
+let shoppingListIssues = 0;
 const issuesByArchetype = new Map();
 
 function recordIssue(arch, msg) {
   if (!issuesByArchetype.has(arch)) issuesByArchetype.set(arch, []);
-  if (issuesByArchetype.get(arch).length < 6) issuesByArchetype.get(arch).push(msg);
+  if (issuesByArchetype.get(arch).length < 8) issuesByArchetype.get(arch).push(msg);
 }
 
 const viewsToAudit = ["front", "side", "top", "exploded", "detail"];
@@ -220,9 +222,74 @@ for (const proj of CATALOG_PROJECTS) {
       }
     }
   }
+
+  // 7. Hardware 3D/2D Attachment & Grounding Check
+  const hwList = asm.hardwareVisuals || [];
+  const hwBoxes = hwList.map((hw) => ({ hw, box: getPartAABB(hw) }));
+  for (const { hw, box: hb } of hwBoxes) {
+    if (!Number.isFinite(hb.x0) || !Number.isFinite(hb.y0) || !Number.isFinite(hb.z0)) {
+      hardwareAttachIssues++;
+      recordIssue(proj.archetype, `${proj.code} NaN hardware [${hw.name}]`);
+      continue;
+    }
+    let minGap = Infinity;
+    for (const { box: pb } of boxes) {
+      const gx = Math.max(0, Math.max(hb.x0 - pb.x1, pb.x0 - hb.x1));
+      const gy = Math.max(0, Math.max(hb.y0 - pb.y1, pb.y0 - hb.y1));
+      const gz = Math.max(0, Math.max(hb.z0 - pb.z1, pb.z0 - hb.z1));
+      const d = Math.hypot(gx, gy, gz);
+      if (d < minGap) minGap = d;
+    }
+    // Also allow chaining to another attached hardware piece (e.g. handle bar -> standoff -> door, caster wheel -> fork)
+    if (minGap > 24) {
+      for (const { hw: ohw, box: ob } of hwBoxes) {
+        if (ohw === hw) continue;
+        const gx = Math.max(0, Math.max(hb.x0 - ob.x1, ob.x0 - hb.x1));
+        const gy = Math.max(0, Math.max(hb.y0 - ob.y1, ob.y0 - hb.y1));
+        const gz = Math.max(0, Math.max(hb.z0 - ob.z1, ob.z0 - hb.z1));
+        const d = Math.hypot(gx, gy, gz);
+        if (d < minGap) minGap = d;
+      }
+    }
+    if (minGap > 26) {
+      hardwareAttachIssues++;
+      recordIssue(proj.archetype, `${proj.code} floating hardware [${hw.name}] gap=${minGap.toFixed(1)}mm`);
+    }
+    if (hw.kind === "caster" && hb.y0 > 20) {
+      hardwareAttachIssues++;
+      recordIssue(proj.archetype, `${proj.code} ungrounded caster [${hw.name}] y0=${hb.y0.toFixed(1)}mm`);
+    }
+  }
+
+  // 8. Store-Ready Shopping List Completeness & Sync Check
+  const sl = asm.shoppingList;
+  if (!sl || !Array.isArray(sl.lumber) || !Array.isArray(sl.hardware) || !Array.isArray(sl.consumables)) {
+    shoppingListIssues++;
+    recordIssue(proj.archetype, `${proj.code} missing shoppingList`);
+  } else {
+    const lumberTotalQty = sl.lumber.reduce((s, r) => s + (r.qty || 0), 0);
+    if (lumberTotalQty !== asm.nesting.boards.length) {
+      shoppingListIssues++;
+      recordIssue(proj.archetype, `${proj.code} shoppingList lumber qty ${lumberTotalQty} != nesting boards ${asm.nesting.boards.length}`);
+    }
+    if (sl.lumber.length === 0 || sl.hardware.length === 0 || sl.consumables.length === 0) {
+      shoppingListIssues++;
+      recordIssue(proj.archetype, `${proj.code} empty shoppingList section`);
+    }
+    if (!Number.isFinite(sl.totals.grandEur) || sl.totals.grandEur <= 0) {
+      shoppingListIssues++;
+      recordIssue(proj.archetype, `${proj.code} invalid grandEur=${sl.totals.grandEur}`);
+    }
+    for (const r of [...sl.lumber, ...sl.hardware, ...sl.consumables]) {
+      if (!r.name || !r.qtyLabel || !Number.isFinite(r.estEur) || r.estEur <= 0) {
+        shoppingListIssues++;
+        recordIssue(proj.archetype, `${proj.code} malformed shopping row: ${r.name}`);
+      }
+    }
+  }
 }
 
-console.log("=== DEEP AUDIT v2 SUMMARY ACROSS", CATALOG_PROJECTS.length, "PROJECTS ===");
+console.log("=== DEEP AUDIT v4 SUMMARY ACROSS", CATALOG_PROJECTS.length, "PROJECTS ===");
 console.log({
   overlapCount,
   floatingCount,
@@ -232,6 +299,8 @@ console.log({
   dimMismatchCount,
   nestingMismatch,
   svgIssueCount,
+  hardwareAttachIssues,
+  shoppingListIssues,
 });
 for (const [arch, msgs] of issuesByArchetype.entries()) {
   console.log(`\n[${arch}]`);

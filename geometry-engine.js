@@ -2837,17 +2837,19 @@
       }, obj));
     };
 
-    // 1. Cabinet Doors: vertical bar pulls + concealed cup hinges
+    // 1. Cabinet Doors: vertical bar pulls + concealed cup hinges (warm brass on dark wood, matte black iron on light wood)
     if (arch === "cabinet_doors") {
-      const doors = parts.filter((pt) => pt.role === "door" && pt.material !== "acrylic");
+      const darkWood = project.wood === "walnut" || project.wood === "thermo_pine";
+      const pullFinish = darkWood ? "brass" : "black_iron";
+      const doors = parts.filter((pt) => pt.role === "door" && pt.material !== "acrylic" && pt.z > 0);
       for (const d of doors) {
         const pullSide = d.x < 0 ? 1 : -1;
         const hx = d.x + pullSide * (d.sx / 2 - Math.min(34, d.sx * 0.14));
         const hLen = clamp(Math.round(d.sy * 0.28), 96, 160);
         const fz = d.z + d.sz / 2;
-        addHw({ kind: "handle", name: "Baldinė rankenėlė (juoda/plienas)", finish: "black_iron", shape: "cylinder", cylAxis: "y", x: hx, y: d.y, z: fz + 18, sx: 10, sy: hLen, sz: 10 });
+        addHw({ kind: "handle", name: "Baldinė rankenėlė", finish: pullFinish, shape: "cylinder", cylAxis: "y", x: hx, y: d.y, z: fz + 18, sx: 11, sy: hLen, sz: 11 });
         for (const sy of [-1, 1]) {
-          addHw({ kind: "handle_post", name: "Rankenėlės kojelė", finish: "black_iron", shape: "cylinder", cylAxis: "z", x: hx, y: d.y + sy * (hLen * 0.38), z: fz + 9, sx: 8, sy: 8, sz: 18 });
+          addHw({ kind: "handle_post", name: "Rankenėlės kojelė", finish: pullFinish, shape: "cylinder", cylAxis: "z", x: hx, y: d.y + sy * (hLen * 0.38), z: fz + 9, sx: 8, sy: 8, sz: 18 });
         }
         const hingeX = d.x - pullSide * (d.sx / 2 - 14);
         for (const sy of [-1, 1]) {
@@ -2856,19 +2858,20 @@
       }
     }
 
-    // 2. Drawers (chest_drawers, desk_with_drawers): centered bar pulls + side ball-bearing slides
+    // 2. Drawers (chest_drawers, desk_with_drawers): ONLY front drawer faces get bar pulls + interior side ball-bearing slides
     if (arch === "chest_drawers" || arch === "desk_with_drawers") {
-      const drawers = parts.filter((pt) => pt.role === "drawer" && pt.sz <= 30);
+      const drawers = parts.filter((pt) => pt.role === "drawer" && pt.sz <= 30 && pt.z > dims.d * 0.18);
       for (const dr of drawers) {
-        const hLen = clamp(Math.round(dr.sx * 0.28), 96, 160);
+        const hLen = clamp(Math.round(dr.sx * 0.26), 96, 160);
         const fz = dr.z + dr.sz / 2;
-        addHw({ kind: "handle", name: "Stalčiaus rankenėlė", finish: "brass", shape: "cylinder", cylAxis: "x", x: dr.x, y: dr.y, z: fz + 18, sx: hLen, sy: 10, sz: 10 });
+        addHw({ kind: "handle", name: "Stalčiaus rankenėlė", finish: "brass", shape: "cylinder", cylAxis: "x", x: dr.x, y: dr.y, z: fz + 18, sx: hLen, sy: 11, sz: 11 });
         for (const sx of [-1, 1]) {
           addHw({ kind: "handle_post", name: "Rankenėlės kojelė", finish: "brass", shape: "cylinder", cylAxis: "z", x: dr.x + sx * (hLen * 0.38), y: dr.y, z: fz + 9, sx: 8, sy: 8, sz: 18 });
         }
-        const slideLen = Math.max(200, Math.round(dims.d * 0.72));
+        const slideLen = Math.min(dims.d - 64, Math.max(160, Math.round(dims.d * 0.68)));
+        const slideZ = Math.max(-dims.d / 2 + 26 + slideLen / 2, dr.z - dr.sz / 2 - slideLen / 2 - 6);
         for (const sx of [-1, 1]) {
-          addHw({ kind: "slide", name: "Guolinis stalčiaus bėgelis", finish: "steel", shape: "box", x: dr.x + sx * (dr.sx / 2 - 8), y: dr.y, z: dr.z - slideLen / 2 - 12, sx: 10, sy: 34, sz: slideLen });
+          addHw({ kind: "slide", name: "Guolinis stalčiaus bėgelis", finish: "steel", shape: "box", x: dr.x + sx * Math.max(20, dr.sx / 2 - 22), y: dr.y, z: slideZ, sx: 10, sy: 32, sz: slideLen });
         }
       }
     }
@@ -2951,49 +2954,63 @@
       }
     }
 
-    // 8. Roubo Workbench: steel/iron leg-vise spindle screw + T-handle
+    // 8. Roubo Workbench: steel/iron leg-vise spindle screw + T-handle + brass end-knobs
     if (arch === "roubo_workbench" && p.hasVise) {
       const chop = parts.find((pt) => pt.role === "door");
       if (chop) {
         const vy = chop.y + chop.sy * 0.14;
+        const vz = chop.z + chop.sz / 2;
         addHw({
           kind: "vise_screw", name: "Spaustuvo trapecinis sraigtas Ø28 mm", finish: "black_iron", shape: "cylinder", cylAxis: "z",
-          x: chop.x, y: vy, z: chop.z + chop.sz / 2 + 28, sx: 30, sy: 30, sz: 62,
+          x: chop.x, y: vy, z: vz + 32, sx: 34, sy: 34, sz: 72,
         });
         addHw({
           kind: "vise_handle", name: "Spaustuvo sukimo rankena", finish: "steel", shape: "cylinder", cylAxis: "x",
-          x: chop.x, y: vy, z: chop.z + chop.sz / 2 + 48, sx: 210, sy: 18, sz: 18,
+          x: chop.x, y: vy, z: vz + 54, sx: 230, sy: 20, sz: 20,
         });
-      }
-    }
-
-    // 9. Rolling Carts & Wheeled Toy Boxes: 4 heavy-duty swivel casters
-    if (arch === "lumber_cart" || (arch === "raised_bed" && p.hasFloor && dims.h <= 550 && !p.capTrim)) {
-      const cxOff = dims.w / 2 - 58;
-      const czOff = dims.d / 2 - 58;
-      const wR = Math.min(34, Math.max(20, Math.round(dims.h * 0.045)));
-      for (const sx of [-1, 1]) {
-        for (const sz of [-1, 1]) {
+        for (const sx of [-1, 1]) {
           addHw({
-            kind: "caster", name: "Pasukamas ratukas su stabdžiu Ø75 mm", finish: "rubber", shape: "cylinder", cylAxis: "x",
-            x: sx * cxOff, y: wR, z: sz * czOff, sx: 24, sy: wR * 2, sz: wR * 2,
-          });
-          addHw({
-            kind: "caster_plate", name: "Ratuko tvirtinimo plokštelė", finish: "steel", shape: "box",
-            x: sx * cxOff, y: wR * 2 + 4, z: sz * czOff, sx: 54, sy: 8, sz: 54,
+            kind: "vise_knob", name: "Rankenos žalvarinis antgalis", finish: "brass", shape: "cylinder", cylAxis: "x",
+            x: chop.x + sx * 118, y: vy, z: vz + 54, sx: 22, sy: 30, sz: 30,
           });
         }
       }
     }
 
-    // 10. Wall-Mounted Shelves & Organizers: rear steel mounting brackets / keyhole plates
-    if (["floating_shelf", "hex_shelf", "acoustic_panel", "workshop_organizer"].includes(arch)) {
-      const spanX = Math.max(40, dims.w * 0.32);
-      const hy = Math.round(dims.h * 0.72);
+    // 9. Rolling Carts & Wheeled Toy Boxes: 4 visible heavy-duty swivel casters under outer deck corners
+    if (arch === "lumber_cart" || (arch === "raised_bed" && p.hasFloor && dims.h <= 550 && !p.capTrim)) {
+      const cxOff = dims.w / 2 - 46;
+      const czOff = arch === "lumber_cart" ? dims.d / 2 - 32 : dims.d / 2 - 50;
+      const wheelH = arch === "lumber_cart" ? Math.min(75, Math.round(dims.h * 0.09)) : Math.min(60, Math.round(dims.h * 0.12));
+      const wR = Math.max(18, Math.round((wheelH - 8) / 2));
       for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          addHw({
+            kind: "caster", name: "Pasukamas ratukas su stabdžiu Ø75 mm", finish: "rubber", shape: "cylinder", cylAxis: "x",
+            x: sx * cxOff, y: wR, z: sz * czOff, sx: 28, sy: wR * 2, sz: wR * 2,
+          });
+          addHw({
+            kind: "caster_plate", name: "Ratuko tvirtinimo plokštelė", finish: "steel", shape: "box",
+            x: sx * cxOff, y: wR * 2 + 4, z: sz * czOff, sx: 54, sy: 8, sz: 50,
+          });
+        }
+      }
+    }
+
+    // 10. Wall-Mounted Shelves & Organizers: rear steel mounting brackets / keyhole plates anchored directly to wood
+    if (["floating_shelf", "hex_shelf", "acoustic_panel", "workshop_organizer"].includes(arch)) {
+      const upperParts = parts
+        .filter((pt) => pt.y >= dims.h * 0.45 && pt.material !== "acrylic")
+        .sort((a, b) => b.y - a.y);
+      const leftAnchor = upperParts.find((pt) => pt.x <= -10) || upperParts[0] || parts[0];
+      const rightAnchor = upperParts.find((pt) => pt.x >= 10) || upperParts[0] || parts[0];
+      const targets = leftAnchor === rightAnchor
+        ? [{ pt: leftAnchor, sx: -Math.min(leftAnchor.sx * 0.34, dims.w * 0.30) }, { pt: rightAnchor, sx: Math.min(rightAnchor.sx * 0.34, dims.w * 0.30) }]
+        : [{ pt: leftAnchor, sx: 0 }, { pt: rightAnchor, sx: 0 }];
+      for (const { pt, sx } of targets) {
         addHw({
           kind: "bracket", name: "Paslėptas sieninis laikiklis / kilpa", finish: "steel", shape: "box",
-          x: sx * spanX, y: hy, z: -dims.d / 2 - 3, sx: 36, sy: 24, sz: 6,
+          x: pt.x + sx, y: pt.y, z: pt.z - pt.sz / 2 - 3, sx: 34, sy: 22, sz: 6,
         });
       }
     }
@@ -3039,43 +3056,51 @@
       const avgEff = Math.round(g.effSum / g.qty);
       if (g.stockCat === "dowel") {
         const eur = Math.max(2, Math.round(g.qty * (g.thk >= 24 ? 4.5 : 2.2)));
+        const key = `dowel-${g.thk}-${g.stockL}`;
         lumber.push({
-          id: `dowel-${g.thk}-${g.stockL}`,
+          id: key, key,
           name: `Apvali medinė lazdelė Ø${g.thk} × ${g.stockL} mm`,
           spec: `Išpjovimui: ${g.qty} vnt. (${(g.qty * g.stockL / 1000).toFixed(1)} bėg. m)`,
-          qty: `${g.qty} vnt.`,
+          qty: g.qty,
+          qtyLabel: `${g.qty} vnt.`,
           estEur: eur,
         });
       } else if (g.stockCat === "acrylic") {
         const areaM2 = (g.qty * g.stockL * g.stockW) / 1e6;
         const eur = Math.max(4, Math.round(areaM2 * 38));
+        const key = `acrylic-${g.thk}-${g.stockW}x${g.stockL}`;
         lumber.push({
-          id: `acrylic-${g.thk}-${g.stockW}x${g.stockL}`,
+          id: key, key,
           name: `Skaidrus organinis stiklas (PMMA) ${g.thk} mm`,
           spec: `Lakštas ${g.stockL} × ${g.stockW} mm (išeiga ${avgEff}%)`,
-          qty: `${g.qty} vnt.`,
+          qty: g.qty,
+          qtyLabel: `${g.qty} vnt.`,
           estEur: eur,
         });
-      } else if (g.stockCat === "sheet") {
+      } else if (g.stockCat === "sheet" && g.thk <= 40) {
         const areaM2 = (g.qty * g.stockL * g.stockW) / 1e6;
         const eur = Math.max(12, Math.round(areaM2 * (species.eurM2 || 34)));
+        const key = `sheet-${g.thk}-${g.stockW}x${g.stockL}`;
         lumber.push({
-          id: `sheet-${g.thk}-${g.stockW}x${g.stockL}`,
+          id: key, key,
           name: `${project.woodLabel} — lakštas ${g.thk} × ${g.stockW} × ${g.stockL} mm`,
           spec: `Plotas ${areaM2.toFixed(2)} m² • Vid. išeiga ${avgEff}%`,
-          qty: `${g.qty} lakšt.`,
+          qty: g.qty,
+          qtyLabel: `${g.qty} lakšt.`,
           estEur: eur,
         });
       } else {
-        const volM3 = (g.qty * g.thk * g.stockW * g.stockL) / 1e9;
+        const volM3 = (g.qty * Math.min(g.thk, 120) * Math.min(g.stockW, 300) * g.stockL) / 1e9;
         const runM = (g.qty * g.stockL) / 1000;
         const eur = Math.max(5, Math.round(volM3 * (species.eurM3 || 1100)));
         const kindWord = g.thk >= 42 && g.stockW <= g.thk * 1.6 ? "Tašas" : "Lenta";
+        const key = `lumber-${g.thk}-${g.stockW}x${g.stockL}`;
         lumber.push({
-          id: `lumber-${g.thk}-${g.stockW}x${g.stockL}`,
+          id: key, key,
           name: `${project.woodLabel} — ${kindWord} ${g.thk} × ${g.stockW} × ${g.stockL} mm`,
           spec: `Viso ${runM.toFixed(1)} bėg. m • Vid. išeiga ${avgEff}%`,
-          qty: `${g.qty} vnt.`,
+          qty: g.qty,
+          qtyLabel: `${g.qty} vnt.`,
           estEur: eur,
         });
       }
@@ -3091,13 +3116,13 @@
     const fastenerQty = Math.max(12, Math.ceil((stats.totalParts * 3) / 4) * 4);
 
     if (jKey === "dowel") {
-      hardware.push({ id: "hw-dowel", name: `Rifliuoti buko kaiščiai Ø${avgThk >= 24 ? 10 : 8}×40 mm`, spec: "Klijuojamoms kaištinėms jungtims", qty: `${fastenerQty} vnt.`, estEur: Math.max(3, Math.round(fastenerQty * 0.08)) });
+      hardware.push({ id: "hw-dowel", key: "hw-dowel", name: `Rifliuoti buko kaiščiai Ø${avgThk >= 24 ? 10 : 8}×40 mm`, spec: "Klijuojamoms kaištinėms jungtims", qty: fastenerQty, qtyLabel: `${fastenerQty} vnt.`, estEur: Math.max(3, Math.round(fastenerQty * 0.08)) });
     } else if (jKey === "pocket") {
-      hardware.push({ id: "hw-kreg", name: `Paslėptų jungčių sraigčiai Kreg ${screwLen} mm`, spec: "15° gręžimui su poveržlės galvute", qty: `${fastenerQty} vnt.`, estEur: Math.max(5, Math.round(fastenerQty * 0.14)) });
+      hardware.push({ id: "hw-kreg", key: "hw-kreg", name: `Paslėptų jungčių sraigčiai Kreg ${screwLen} mm`, spec: "15° gręžimui su poveržlės galvute", qty: fastenerQty, qtyLabel: `${fastenerQty} vnt.`, estEur: Math.max(5, Math.round(fastenerQty * 0.14)) });
     } else if (jKey === "bolt" || isOutdoor) {
-      hardware.push({ id: "hw-screw-out", name: `Nerūdijančio plieno A2 / C4 sraigčiai TORX Ø${screwDia}×${screwLen} mm`, spec: "Atsparūs lauko drėgmei ir korozijai", qty: `${fastenerQty} vnt.`, estEur: Math.max(4, Math.round(fastenerQty * 0.12)) });
+      hardware.push({ id: "hw-screw-out", key: "hw-screw-out", name: `Nerūdijančio plieno A2 / C4 sraigčiai TORX Ø${screwDia}×${screwLen} mm`, spec: "Atsparūs lauko drėgmei ir korozijai", qty: fastenerQty, qtyLabel: `${fastenerQty} vnt.`, estEur: Math.max(4, Math.round(fastenerQty * 0.12)) });
     } else {
-      hardware.push({ id: "hw-screw-in", name: `Medvaržčiai TORX Ø${screwDia}×${screwLen} mm`, spec: "Su daliniu sriegiu pritraukimui", qty: `${fastenerQty} vnt.`, estEur: Math.max(3, Math.round(fastenerQty * 0.08)) });
+      hardware.push({ id: "hw-screw-in", key: "hw-screw-in", name: `Medvaržčiai TORX Ø${screwDia}×${screwLen} mm`, spec: "Su daliniu sriegiu pritraukimui", qty: fastenerQty, qtyLabel: `${fastenerQty} vnt.`, estEur: Math.max(3, Math.round(fastenerQty * 0.08)) });
     }
 
     // Count real placed 3D hardware visuals cleanly by kind
@@ -3112,24 +3137,24 @@
     const nVise = countKind("vise_screw");
     const nBrackets = countKind("bracket");
 
-    if (nHandles > 0) hardware.push({ id: "hw-handles", name: "Baldinės rankenėlės (su M4 varžtais)", spec: "Matomos 3D modelyje ir 2D brėžinyje", qty: `${nHandles} vnt.`, estEur: nHandles * 4 });
-    if (nHinges > 0) hardware.push({ id: "hw-hinges", name: isOutdoor ? "Nerūdijančio plieno dangtelio lankstai" : "Baldų lankstai Soft-Close (Ø35 mm)", spec: "Su tvirtinimo plokštelėmis", qty: `${nHinges} vnt.`, estEur: nHinges * 3 });
-    if (nSlides > 0) hardware.push({ id: "hw-slides", name: "Pilno ištraukimo guoliniai bėgeliai", spec: `Ilgis ~${Math.round(Math.max(250, project.dims.d * 0.72) / 50) * 50} mm`, qty: `${Math.ceil(nSlides / 2)} poros`, estEur: Math.ceil(nSlides / 2) * 9 });
-    if (nHooks > 0) hardware.push({ id: "hw-hooks", name: project.archetype.startsWith("feeder") ? "Nerūdijančio plieno pakabinimo kilpa M6 + grandinėlė" : "Cinkuotas pakabinimo kronšteinas / kilpa", spec: "Tvirtinimui prie medžio ar šakos", qty: `${nHooks} vnt.`, estEur: nHooks * 3 });
-    if (nAnchors > 0) hardware.push({ id: "hw-anchors", name: "Cinkuoti stulpų pado inkarai (U-forma)", spec: "Apsauga nuo grunto drėgmės", qty: `${nAnchors} vnt.`, estEur: nAnchors * 12 });
-    if (nBolts > 0) hardware.push({ id: "hw-bolts", name: "Konstrukciniai varžtai M10/M12 su poveržlėmis ir veržlėmis", spec: "Pagrindiniams apkrovos mazgams", qty: `${nBolts} vnt.`, estEur: Math.max(4, nBolts * 1.5) });
-    if (nCasters > 0) hardware.push({ id: "hw-casters", name: "Pasukami dirbtuvių ratukai su stabdžiu Ø75 mm", spec: "Guminė danga, apkrova po 50 kg", qty: `${nCasters} vnt.`, estEur: nCasters * 6 });
-    if (nVise > 0) hardware.push({ id: "hw-vise", name: "Staliaus kojų spaustuvo sraigto mechanizmas Ø28 mm", spec: "Trapecinis sriegis + sukimo rankena", qty: "1 kompl.", estEur: 48 });
-    if (nBrackets > 0) hardware.push({ id: "hw-brackets", name: "Plieniniai tvirtinimo kampuočiai / Z-plokštelės", spec: "Paslėptam stalviršio ar sieniniam fiksavimui", qty: `${nBrackets} vnt.`, estEur: Math.max(3, Math.round(nBrackets * 1.2)) });
+    if (nHandles > 0) hardware.push({ id: "hw-handles", key: "hw-handles", in3D: true, name: "Baldinės rankenėlės (su M4 varžtais)", spec: "Matomos 3D modelyje ir 2D brėžinyje", qty: nHandles, qtyLabel: `${nHandles} vnt.`, estEur: nHandles * 4 });
+    if (nHinges > 0) hardware.push({ id: "hw-hinges", key: "hw-hinges", in3D: true, name: isOutdoor ? "Nerūdijančio plieno dangtelio lankstai" : "Baldų lankstai Soft-Close (Ø35 mm)", spec: "Su tvirtinimo plokštelėmis", qty: nHinges, qtyLabel: `${nHinges} vnt.`, estEur: nHinges * 3 });
+    if (nSlides > 0) hardware.push({ id: "hw-slides", key: "hw-slides", in3D: true, name: "Pilno ištraukimo guoliniai bėgeliai", spec: `Ilgis ~${Math.round(Math.max(250, project.dims.d * 0.72) / 50) * 50} mm`, qty: Math.ceil(nSlides / 2), qtyLabel: `${Math.ceil(nSlides / 2)} poros`, estEur: Math.ceil(nSlides / 2) * 9 });
+    if (nHooks > 0) hardware.push({ id: "hw-hooks", key: "hw-hooks", in3D: true, name: project.archetype.startsWith("feeder") ? "Nerūdijančio plieno pakabinimo kilpa M6 + grandinėlė" : "Cinkuotas pakabinimo kronšteinas / kilpa", spec: "Tvirtinimui prie medžio ar šakos", qty: nHooks, qtyLabel: `${nHooks} vnt.`, estEur: nHooks * 3 });
+    if (nAnchors > 0) hardware.push({ id: "hw-anchors", key: "hw-anchors", in3D: true, name: "Cinkuoti stulpų pado inkarai (U-forma)", spec: "Apsauga nuo grunto drėgmės", qty: nAnchors, qtyLabel: `${nAnchors} vnt.`, estEur: nAnchors * 12 });
+    if (nBolts > 0) hardware.push({ id: "hw-bolts", key: "hw-bolts", in3D: true, name: "Konstrukciniai varžtai M10/M12 su poveržlėmis ir veržlėmis", spec: "Pagrindiniams apkrovos mazgams", qty: nBolts, qtyLabel: `${nBolts} vnt.`, estEur: Math.max(4, Math.round(nBolts * 1.5)) });
+    if (nCasters > 0) hardware.push({ id: "hw-casters", key: "hw-casters", in3D: true, name: "Pasukami dirbtuvių ratukai su stabdžiu Ø75 mm", spec: "Guminė danga, apkrova po 50 kg", qty: nCasters, qtyLabel: `${nCasters} vnt.`, estEur: nCasters * 6 });
+    if (nVise > 0) hardware.push({ id: "hw-vise", key: "hw-vise", in3D: true, name: "Staliaus kojų spaustuvo sraigto mechanizmas Ø28 mm", spec: "Trapecinis sriegis + sukimo rankena", qty: 1, qtyLabel: "1 kompl.", estEur: 48 });
+    if (nBrackets > 0) hardware.push({ id: "hw-brackets", key: "hw-brackets", in3D: true, name: "Plieniniai tvirtinimo kampuočiai / Z-plokštelės", spec: "Paslėptam stalviršio ar sieniniam fiksavimui", qty: nBrackets, qtyLabel: `${nBrackets} vnt.`, estEur: Math.max(3, Math.round(nBrackets * 1.2)) });
 
     // 3. Glue, Sanding & Finishing Consumables
     const glueVol = stats.totalAreaM2 > 2.5 ? "500 ml" : "250 ml";
     const finishVol = stats.totalAreaM2 > 3.0 ? "1,0 L" : stats.totalAreaM2 > 1.2 ? "0,5 L" : "0,25 L";
     const finishEur = stats.totalAreaM2 > 3.0 ? 22 : stats.totalAreaM2 > 1.2 ? 14 : 9;
     const consumables = [
-      { id: "con-glue", name: isOutdoor ? "Vandeniui atsparūs medienos klijai PVA D4 / PU" : "Medienos klijai PVA D3", spec: isOutdoor ? "Atsparūs lietui ir šalčiui" : "Vidaus baldų sujungimams", qty: glueVol, estEur: glueVol === "500 ml" ? 9 : 6 },
-      { id: "con-sand", name: "Šlifavimo popierius / diskeliai P80 → P120 → P180 → P240", spec: "Paviršių ir briaunų paruošimui", qty: "1 kompl.", estEur: 5 },
-      { id: "con-finish", name: project.finish, spec: `Padengimo plotas ~${stats.totalAreaM2} m² (2 sluoksniai)`, qty: finishVol, estEur: finishEur },
+      { id: "con-glue", key: "con-glue", name: isOutdoor ? "Vandeniui atsparūs medienos klijai PVA D4 / PU" : "Medienos klijai PVA D3", spec: isOutdoor ? "Atsparūs lietui ir šalčiui" : "Vidaus baldų sujungimams", qty: 1, qtyLabel: glueVol, estEur: glueVol === "500 ml" ? 9 : 6 },
+      { id: "con-sand", key: "con-sand", name: "Šlifavimo popierius / diskeliai P80 → P120 → P180 → P240", spec: "Paviršių ir briaunų paruošimui", qty: 1, qtyLabel: "1 kompl.", estEur: 5 },
+      { id: "con-finish", key: "con-finish", name: project.finish, spec: `Padengimo plotas ~${stats.totalAreaM2} m² (2 sluoksniai)`, qty: 1, qtyLabel: finishVol, estEur: finishEur },
     ];
 
     const totalLumberEur = lumber.reduce((s, x) => s + x.estEur, 0);
@@ -3152,7 +3177,7 @@
   function buildHardwareAndSteps(project, cutList, joints, totalParts, shoppingList) {
     const hw = shoppingList.hardware.concat(shoppingList.consumables).map((x) => ({
       item: x.name,
-      qty: x.qty,
+      qty: x.qtyLabel,
       spec: x.spec,
       estEur: x.estEur,
     }));

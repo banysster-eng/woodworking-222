@@ -340,19 +340,27 @@
 
     return projected.map(({ hw, hull, u0, u1, v0, v1 }) => {
       const style = pal[hw.finish] || pal.steel;
-      const sw = hw.kind === "bolt" || hw.kind === "pivot_screw" ? 0.95 : 1.15;
+      const isConcealedInFront = projView === "front" && (
+        hw.kind === "slide" ||
+        (hw.kind === "hinge" && hw.z < dims.d * 0.35) ||
+        (hw.kind === "bracket" && hw.z < 0) ||
+        (hw.kind === "hook" && hw.z < -dims.d * 0.25)
+      );
+      const sw = isConcealedInFront ? 0.9 : (hw.kind === "bolt" || hw.kind === "screw" ? 0.95 : 1.15);
+      const fillAttr = isConcealedInFront ? "none" : style.fill;
+      const dashAttr = isConcealedInFront ? ' stroke-dasharray="3.5 2.5" opacity="0.72"' : "";
       if (hw.shape === "cylinder" && camAxis && (hw.cylAxis || "x") === camAxis) {
         const cx = tx((u0 + u1) / 2);
         const cy = ty((v0 + v1) / 2);
         const rPx = Math.max(2.0, ((u1 - u0) * scale) / 2);
         return `<g class="bp-hw-item" data-hw-kind="${hw.kind}">
-          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="${style.fill}" stroke="${style.stroke}" stroke-width="${sw}"/>
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="${fillAttr}" stroke="${style.stroke}" stroke-width="${sw}"${dashAttr}/>
           <line x1="${(cx - rPx * 0.65).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + rPx * 0.65).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${style.stroke}" stroke-width="0.65"/>
           <line x1="${cx.toFixed(1)}" y1="${(cy - rPx * 0.65).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(cy + rPx * 0.65).toFixed(1)}" stroke="${style.stroke}" stroke-width="0.65"/>
         </g>`;
       }
       const pts = hull.map((p) => `${tx(p.u).toFixed(1)},${ty(p.v).toFixed(1)}`).join(" ");
-      return `<polygon class="bp-hw-item" data-hw-kind="${hw.kind}" points="${pts}" fill="${style.fill}" stroke="${style.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+      return `<polygon class="bp-hw-item" data-hw-kind="${hw.kind}" points="${pts}" fill="${fillAttr}" stroke="${style.stroke}" stroke-width="${sw}" stroke-linejoin="round"${dashAttr}/>`;
     }).join("");
   }
 
