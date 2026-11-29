@@ -391,6 +391,173 @@
     </svg>`;
   }
 
+  function renderSectionViewSVG(assembly, options) {
+    const vw = options.width || (options.isMobile ? 430 : 680);
+    const vh = options.height || (options.isMobile ? 395 : 460);
+    const marginX = options.showCallouts ? (options.isMobile ? 78 : 102) : (options.isMobile ? 56 : 74);
+    const marginY = options.isMobile ? 54 : 66;
+
+    // Choose optimal vertical mid-plane: X=0 (side cutaway, ideal for birdhouses/feeders/cabinets/chairs)
+    // or Z=0 (front cutaway, ideal for wide shallow shelves/organizers/acoustic panels)
+    const sliceAlongZ = assembly.dims.d < assembly.dims.w * 0.52;
+    const projView = sliceAlongZ ? "front" : "side";
+    const cutAxisIdx = sliceAlongZ ? 2 : 0; // 2 = Z, 0 = X
+
+    const allBoundsItems = [];
+    const bgItems = [];
+    const cutItems = [];
+    let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+
+    for (const pt of assembly.parts) {
+      const verts = getPartVertices3D(pt, 0);
+      let cMin = Infinity, cMax = -Infinity;
+      const proj = verts.map((c) => {
+        if (c[cutAxisIdx] < cMin) cMin = c[cutAxisIdx];
+        if (c[cutAxisIdx] > cMax) cMax = c[cutAxisIdx];
+        return projectPoint(c, projView);
+      });
+      const hull = convexHull2D(proj);
+      let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity, dSum = 0;
+      for (const p of proj) {
+        if (p.u < u0) u0 = p.u;
+        if (p.u > u1) u1 = p.u;
+        if (p.v < v0) v0 = p.v;
+        if (p.v > v1) v1 = p.v;
+        dSum += p.depth;
+      }
+      if (u0 < minU) minU = u0;
+      if (u1 > maxU) maxU = u1;
+      if (v0 < minV) minV = v0;
+      if (v1 > maxV) maxV = v1;
+
+      const item = { pt, hull, u0, u1, v0, v1, depth: dSum / proj.length, occluded: false };
+      allBoundsItems.push(item);
+
+      if (cMin < 1.5 && cMax > -1.5) {
+        cutItems.push(item);
+      } else if (cMax <= 1.5) {
+        bgItems.push(item);
+      }
+      // Parts strictly in front of the cutting plane (cMin >= 1.5) are removed to expose the interior!
+    }
+
+    bgItems.sort((a, b) => a.depth - b.depth);
+    cutItems.sort((a, b) => a.depth - b.depth);
+
+    const spanU = Math.max(1, maxU - minU);
+    const spanV = Math.max(1, maxV - minV);
+    const scale = Math.min((vw - marginX * 2) / spanU, (vh - marginY * 2 - 22) / spanV);
+    const ox = vw / 2 - ((minU + maxU) / 2) * scale;
+    const oy = (vh - 14) / 2 - ((minV + maxV) / 2) * scale;
+    const tx = (u) => ox + u * scale;
+    const ty = (v) => oy + v * scale;
+
+    const strokeMain = options.paperTheme ? "#143a61" : "#7dd3fc";
+    const bgPartStroke = options.paperTheme ? "rgba(20,58,97,0.52)" : "rgba(125,211,252,0.50)";
+    const dimColor = options.paperTheme ? "#b45309" : "#fbbf24";
+    const subDimColor = options.paperTheme ? "#185fa3" : "#38bdf8";
+    const gridStroke = options.paperTheme ? "rgba(20,58,97,0.065)" : "rgba(125,211,252,0.08)";
+    const bgFill = options.paperTheme ? "#fbfaf6" : "#0b1622";
+    const bgPartFill = options.paperTheme ? "#f5f0e6" : "#0f2030";
+    const cutFill = options.paperTheme ? "#e8dcc8" : "#1c3b57";
+    const hatchStroke = options.paperTheme ? "rgba(146,64,14,0.34)" : "rgba(251,191,36,0.32)";
+
+    // Pass 1: Uncut interior elevation parts behind the cutting plane
+    const bgSvg = bgItems.map((it) => {
+      const pts = it.hull.map((p) => `${tx(p.u).toFixed(1)},${ty(p.v).toFixed(1)}`).join(" ");
+      const isSel = options.selectedCode && it.pt.code === options.selectedCode;
+      const fill = isSel ? (options.paperTheme ? "#fde68a" : "#785314") : bgPartFill;
+      const sc = isSel ? "#d97706" : bgPartStroke;
+      return `<g class="bp-part-group" data-code="${it.pt.code}">
+        <polygon class="bp-part" data-code="${it.pt.code}" points="${pts}" fill="${fill}" stroke="${sc}" stroke-width="${isSel ? 1.8 : 0.95}" stroke-linejoin="round"/>
+      </g>`;
+    }).join("");
+
+    // Pass 2: Intersected cross-section solids (bold ISO outline + 45° section hatch + real carved bore holes!)
+    const clDash = "8 2.5 2 2.5";
+    const cutSvg = cutItems.map((it) => {
+      const { pt, hull } = it;
+      const isSel = options.selectedCode && pt.code === options.selectedCode;
+      const isGlass = pt.material === "acrylic";
+      const pts = hull.map((p) => `${tx(p.u).toFixed(1)},${ty(p.v).toFixed(1)}`).join(" ");
+      const fill = isSel
+        ? (options.paperTheme ? "#fde68a" : "#785314")
+        : isGlass
+          ? (options.paperTheme ? "rgba(147,210,238,0.48)" : "rgba(125,211,252,0.34)")
+          : cutFill;
+      const sc = isSel ? "#d97706" : (isGlass ? "#0284c7" : strokeMain);
+
+      // Carve open bore channel when the cutting plane slices directly through a circular entrance/bowl hole!
+      let boreCutouts = "";
+      if (pt.holes && pt.holes.length > 0) {
+        for (const h of pt.holes) {
+          if (!sliceAlongZ && h.face === "front" && Math.abs(pt.x + (h.ox || 0)) < h.r) {
+            const rChord = Math.sqrt(Math.max(1, h.r * h.r - Math.pow(pt.x + (h.ox || 0), 2)));
+            const cy = ty(-(pt.y + (h.oy || 0)));
+            const rPx = Math.max(2.5, rChord * scale);
+            const x0 = tx(pt.z - pt.sz / 2) - 1;
+            const x1 = tx(pt.z + pt.sz / 2) + 1;
+            boreCutouts += `
+              <rect x="${x0.toFixed(1)}" y="${(cy - rPx).toFixed(1)}" width="${(x1 - x0).toFixed(1)}" height="${(rPx * 2).toFixed(1)}" fill="${bgFill}" stroke="none"/>
+              <line x1="${x0.toFixed(1)}" y1="${(cy - rPx).toFixed(1)}" x2="${x1.toFixed(1)}" y2="${(cy - rPx).toFixed(1)}" stroke="${sc}" stroke-width="1.6"/>
+              <line x1="${x0.toFixed(1)}" y1="${(cy + rPx).toFixed(1)}" x2="${x1.toFixed(1)}" y2="${(cy + rPx).toFixed(1)}" stroke="${sc}" stroke-width="1.6"/>
+              <line x1="${(x0 - 8).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(x1 + 8).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${subDimColor}" stroke-width="0.85" stroke-dasharray="${clDash}"/>
+            `;
+          } else if (sliceAlongZ && h.face === "top" && Math.abs(pt.z + (h.oz || 0)) < h.r) {
+            const rChord = Math.sqrt(Math.max(1, h.r * h.r - Math.pow(pt.z + (h.oz || 0), 2)));
+            const cx = tx(pt.x + (h.ox || 0));
+            const rPx = Math.max(2.5, rChord * scale);
+            const y0 = ty(-(pt.y + pt.sy / 2)) - 1;
+            const y1 = ty(-(pt.y - pt.sy / 2)) + 1;
+            boreCutouts += `
+              <rect x="${(cx - rPx).toFixed(1)}" y="${y0.toFixed(1)}" width="${(rPx * 2).toFixed(1)}" height="${(y1 - y0).toFixed(1)}" fill="${bgFill}" stroke="none"/>
+              <line x1="${(cx - rPx).toFixed(1)}" y1="${y0.toFixed(1)}" x2="${(cx - rPx).toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${sc}" stroke-width="1.6"/>
+              <line x1="${(cx + rPx).toFixed(1)}" y1="${y0.toFixed(1)}" x2="${(cx + rPx).toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${sc}" stroke-width="1.6"/>
+            `;
+          }
+        }
+      }
+
+      return `<g class="bp-part-group" data-code="${pt.code}">
+        <polygon class="bp-part" data-code="${pt.code}" points="${pts}" fill="${fill}" stroke="${sc}" stroke-width="${isSel ? 2.4 : 1.85}" stroke-linejoin="round"/>
+        ${!isGlass ? `<polygon points="${pts}" fill="url(#bp-sec-hatch)" stroke="none" pointer-events="none"/>` : ""}
+        ${boreCutouts}
+      </g>`;
+    }).join("");
+
+    const visibleForCallouts = cutItems.concat(bgItems);
+    const dimsSvg = buildMultiTierDimensionsSVG(assembly, projView, minU, maxU, minV, maxV, tx, ty, vw, vh, dimColor, subDimColor, bgFill);
+    const calloutsSvg = options.showCallouts
+      ? buildCalloutsSVG(visibleForCallouts, projView, minU, maxU, minV, maxV, tx, ty, vw, vh, options, strokeMain, bgFill)
+      : "";
+
+    const approxRatio = Math.max(1, Math.round(1 / Math.max(0.01, scale * 0.26)));
+    const borderCol = options.paperTheme ? "rgba(20,58,97,0.24)" : "rgba(125,211,252,0.24)";
+    const planeLabel = sliceAlongZ ? "PJŪVIS B-B (PLOKŠTUMA Z=0)" : "PJŪVIS B-B (PLOKŠTUMA X=0)";
+    const stampText = `${assembly.project.code} • M 1:${approxRatio} • ±1 mm`;
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" class="bp-main-svg">
+      <defs>
+        <pattern id="bp-sec-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="${gridStroke}" stroke-width="0.8"/>
+        </pattern>
+        <pattern id="bp-sec-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="7" stroke="${hatchStroke}" stroke-width="1.2"/>
+        </pattern>
+      </defs>
+      <rect width="${vw}" height="${vh}" fill="${bgFill}"/>
+      <rect width="${vw}" height="${vh}" fill="url(#bp-sec-grid)"/>
+      <rect x="5" y="5" width="${vw - 10}" height="${vh - 10}" rx="3" fill="none" stroke="${borderCol}" stroke-width="1"/>
+      <line x1="5" y1="29" x2="${vw - 5}" y2="29" stroke="${borderCol}" stroke-width="0.8"/>
+      <text x="13" y="21" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace" fill="${strokeMain}">${planeLabel}</text>
+      <text x="${vw - 13}" y="21" text-anchor="end" font-size="10" font-family="JetBrains Mono, monospace" fill="${subDimColor}">${stampText}</text>
+      <g class="bp-sec-bg-layer">${bgSvg}</g>
+      <g class="bp-sec-cut-layer">${cutSvg}</g>
+      ${dimsSvg}
+      ${calloutsSvg}
+    </svg>`;
+  }
+
   function renderSingleProjectionSVG(assembly, view, opts) {
     const options = Object.assign({
       selectedCode: null,
@@ -403,6 +570,9 @@
 
     if (view === "detail") {
       return renderJoineryDetailSVG(assembly, options);
+    }
+    if (view === "section") {
+      return renderSectionViewSVG(assembly, options);
     }
 
     const vw = options.width || (options.isMobile ? 430 : 680);
@@ -1004,7 +1174,9 @@
   }
 
   const API = {
+    SUPPORTED_VIEWS: ["front", "side", "top", "section", "exploded", "detail"],
     getPartCorners3D,
+    getPartVertices3D,
     projectPoint,
     convexHull2D,
     renderCardThumbnailSVG,
