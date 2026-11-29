@@ -149,33 +149,166 @@
   function renderPartHolesSVG(pt, projView, tx, ty, scale, strokeMain, hiddenStroke, showHidden) {
     if (!pt.holes || pt.holes.length === 0 || projView === "iso") return "";
     let out = "";
+    const clDash = "8 2.5 2 2.5";
     for (const h of pt.holes) {
       const rPx = Math.max(2.5, h.r * scale);
+      const ext = rPx + 6;
       if (h.face === "front" && projView === "front") {
         const cx = tx(pt.x + (h.ox || 0));
         const cy = ty(-(pt.y + (h.oy || 0)));
         out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="rgba(8,15,24,0.65)" stroke="${strokeMain}" stroke-width="1.35"/>`;
+        out += `<line x1="${(cx - ext).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + ext).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
+        out += `<line x1="${cx.toFixed(1)}" y1="${(cy - ext).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(cy + ext).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
       } else if (h.face === "top" && projView === "top") {
         const cx = tx(pt.x + (h.ox || 0));
         const cy = ty(pt.z + (h.oz || 0));
         out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="rgba(8,15,24,0.55)" stroke="${strokeMain}" stroke-width="1.35"/>`;
+        out += `<line x1="${(cx - ext).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + ext).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
+        out += `<line x1="${cx.toFixed(1)}" y1="${(cy - ext).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(cy + ext).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
       } else if (showHidden) {
-        // Perpendicular bore hidden lines through board thickness!
         if (h.face === "front" && projView === "side") {
           const cy = ty(-(pt.y + (h.oy || 0)));
           const z0 = tx(pt.z - pt.sz / 2), z1 = tx(pt.z + pt.sz / 2);
           out += `<line x1="${z0.toFixed(1)}" y1="${(cy - rPx).toFixed(1)}" x2="${z1.toFixed(1)}" y2="${(cy - rPx).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
           out += `<line x1="${z0.toFixed(1)}" y1="${(cy + rPx).toFixed(1)}" x2="${z1.toFixed(1)}" y2="${(cy + rPx).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
+          out += `<line x1="${(z0 - 5).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(z1 + 5).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
         } else if (h.face === "top" && (projView === "front" || projView === "side")) {
           const centerCoord = projView === "front" ? pt.x + (h.ox || 0) : pt.z + (h.oz || 0);
           const cx = tx(centerCoord);
           const y0 = ty(-(pt.y + pt.sy / 2)), y1 = ty(-(pt.y - pt.sy / 2));
           out += `<line x1="${(cx - rPx).toFixed(1)}" y1="${y0.toFixed(1)}" x2="${(cx - rPx).toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
           out += `<line x1="${(cx + rPx).toFixed(1)}" y1="${y0.toFixed(1)}" x2="${(cx + rPx).toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
+          out += `<line x1="${cx.toFixed(1)}" y1="${(y0 - 5).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(y1 + 5).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
         }
       }
     }
     return out;
+  }
+
+  function renderJoineryDetailSVG(assembly, options) {
+    const vw = options.width || (options.isMobile ? 430 : 680);
+    const vh = options.height || (options.isMobile ? 395 : 460);
+    const strokeMain = options.paperTheme ? "#0f2942" : "#7dd3fc";
+    const dimColor = options.paperTheme ? "#b45309" : "#fbbf24";
+    const subColor = options.paperTheme ? "#0369a1" : "#38bdf8";
+    const bgFill = options.paperTheme ? "#f8fafc" : "#0b1622";
+    const partFillA = options.paperTheme ? "#dce9f5" : "#163049";
+    const partFillB = options.paperTheme ? "#e8f1f8" : "#12263a";
+    const pinFill = options.paperTheme ? "#fde68a" : "#855a16";
+    const hatchStroke = options.paperTheme ? "rgba(15,41,66,0.25)" : "rgba(186,230,253,0.24)";
+    const gridStroke = options.paperTheme ? "rgba(15,41,66,0.07)" : "rgba(125,211,252,0.08)";
+
+    const jKey = assembly.project.joineryKey || "dowel";
+    const partA = assembly.cutList[0] || { code: "A", thk: 24, wid: 70 };
+    const partB = assembly.cutList[1] || partA;
+    const tA = Math.max(12, Math.min(90, partA.thk || 24));
+    const tB = Math.max(12, Math.min(60, partB.thk || 20));
+    const cx = vw / 2, cy = vh / 2 + 8;
+
+    let geo = "";
+    let note = "";
+
+    if (jKey === "mt") {
+      const postW = 86, railH = 74;
+      const tenonT = Math.max(8, Math.round(tB / 3));
+      const tenonL = Math.round(tA * 0.62);
+      const tPx = 26, lPx = 54;
+      geo = `
+        <rect x="${cx - 115}" y="${cy - 115}" width="${postW}" height="225" fill="${partFillA}" stroke="${strokeMain}" stroke-width="1.6"/>
+        <rect x="${cx - 115}" y="${cy - 115}" width="${postW}" height="225" fill="url(#det-grain-v)"/>
+        <rect x="${cx - 115 + postW - lPx - 4}" y="${cy - tPx / 2 - 2}" width="${lPx + 4}" height="${tPx + 4}" fill="${bgFill}" stroke="${strokeMain}" stroke-width="1.1" stroke-dasharray="4 3"/>
+        <path d="M ${cx - 115 + postW} ${cy - railH / 2} H ${cx + 125} V ${cy + railH / 2} H ${cx - 115 + postW} V ${cy + tPx / 2} H ${cx - 115 + postW - lPx} V ${cy - tPx / 2} H ${cx - 115 + postW} Z" fill="${partFillB}" stroke="${strokeMain}" stroke-width="1.6"/>
+        <line x1="${cx - 140}" y1="${cy}" x2="${cx + 140}" y2="${cy}" stroke="${subColor}" stroke-width="0.85" stroke-dasharray="9 3 2 3"/>
+        ${drawDimLineH(cx - 115 + postW - lPx, cx - 115 + postW, cy + railH / 2 + 28, cy + tPx / 2, cy + railH / 2, `Dygis ${tenonL} mm`, dimColor, bgFill)}
+        ${drawDimLineV(cy - tPx / 2, cy + tPx / 2, cx - 142, cx - 115 + postW - lPx, cx - 115 + postW - lPx, `${tenonT} mm`, subColor, bgFill)}
+      `;
+      note = `Dygis 1/3 storio (${tenonT} mm) × gylis ${tenonL} mm (+1.5 mm klijų rezervuaras)`;
+    } else if (jKey === "dowel") {
+      const postW = 76, railH = 76;
+      const dowelDia = tB >= 24 ? 10 : 8;
+      const dowelLen = dowelDia === 10 ? 45 : 40;
+      geo = `
+        <rect x="${cx - 110}" y="${cy - 110}" width="${postW}" height="218" fill="${partFillA}" stroke="${strokeMain}" stroke-width="1.6"/>
+        <rect x="${cx - 110}" y="${cy - 110}" width="${postW}" height="218" fill="url(#det-endgrain)"/>
+        <rect x="${cx - 110 + postW}" y="${cy - railH / 2}" width="155" height="${railH}" fill="${partFillB}" stroke="${strokeMain}" stroke-width="1.6"/>
+        <rect x="${cx - 110 + postW - 34}" y="${cy - 22}" width="68" height="14" rx="2" fill="${pinFill}" stroke="${dimColor}" stroke-width="1.3"/>
+        <rect x="${cx - 110 + postW - 34}" y="${cy + 8}" width="68" height="14" rx="2" fill="${pinFill}" stroke="${dimColor}" stroke-width="1.3"/>
+        <line x1="${cx - 135}" y1="${cy - 15}" x2="${cx + 75}" y2="${cy - 15}" stroke="${subColor}" stroke-width="0.8" stroke-dasharray="8 3 2 3"/>
+        <line x1="${cx - 135}" y1="${cy + 15}" x2="${cx + 75}" y2="${cy + 15}" stroke="${subColor}" stroke-width="0.8" stroke-dasharray="8 3 2 3"/>
+        ${drawDimLineH(cx - 110 + postW - 34, cx - 110 + postW + 34, cy + railH / 2 + 28, cy + 22, cy + 22, `Kaištis Ø${dowelDia}×${dowelLen} mm`, dimColor, bgFill)}
+      `;
+      note = `2× rifliuoti buko kaiščiai Ø${dowelDia}×${dowelLen} mm • gręžimo gylis ${dowelLen / 2 + 2} mm abiejose detalėse`;
+    } else if (jKey === "dado") {
+      const sideW = 68, shelfH = 54, grooveD = Math.max(6, Math.round(tA * 0.38));
+      const gPx = 24;
+      geo = `
+        <path d="M ${cx - 95} ${cy - 112} H ${cx - 95 + sideW} V ${cy - shelfH / 2} H ${cx - 95 + sideW - gPx} V ${cy + shelfH / 2} H ${cx - 95 + sideW} V ${cy + 112} H ${cx - 95} Z" fill="${partFillA}" stroke="${strokeMain}" stroke-width="1.6"/>
+        <rect x="${cx - 95 + sideW - gPx}" y="${cy - shelfH / 2 + 1}" width="175" height="${shelfH - 2}" fill="${partFillB}" stroke="${strokeMain}" stroke-width="1.6"/>
+        <line x1="${cx - 115}" y1="${cy}" x2="${cx + 35}" y2="${cy}" stroke="${dimColor}" stroke-width="2.2" stroke-dasharray="5 2"/>
+        ${drawDimLineH(cx - 95 + sideW - gPx, cx - 95 + sideW, cy + shelfH / 2 + 32, cy + shelfH / 2, cy + shelfH / 2, `Išdroža ${grooveD} mm`, dimColor, bgFill)}
+        ${drawDimLineV(cy - shelfH / 2, cy + shelfH / 2, cx + 108, cx + 80, cx + 80, `${tB} mm`, subColor, bgFill)}
+      `;
+      note = `Nešančioji išdroža (Dado): gylis ${grooveD} mm, plotis ${tB} mm + konfirmatai / PVA klijai`;
+    } else if (jKey === "pocket") {
+      const postW = 70, railH = 66;
+      geo = `
+        <rect x="${cx - 110}" y="${cy - 108}" width="${postW}" height="216" fill="${partFillA}" stroke="${strokeMain}" stroke-width="1.6"/>
+        <rect x="${cx - 110 + postW}" y="${cy - railH / 2}" width="165" height="${railH}" fill="${partFillB}" stroke="${strokeMain}" stroke-width="1.6"/>
+        <polygon points="${cx + 42},${cy + railH / 2} ${cx + 76},${cy + railH / 2} ${cx - 28},${cy + 4}" fill="${bgFill}" stroke="${subColor}" stroke-width="1.0" stroke-dasharray="4 2"/>
+        <line x1="${cx + 55}" y1="${cy + railH / 2 - 4}" x2="${cx - 72}" y2="${cy - 12}" stroke="${dimColor}" stroke-width="2.6"/>
+        <circle cx="${cx + 55}" cy="${cy + railH / 2 - 4}" r="4.5" fill="${dimColor}"/>
+        ${drawDimLineH(cx - 110, cx - 110 + postW, cy + 126, cy + 108, cy + 108, `${tA} mm`, subColor, bgFill)}
+        ${drawDimLineV(cy - railH / 2, cy + railH / 2, cx + 148, cx + 125, cx + 125, `${tB} mm`, dimColor, bgFill)}
+      `;
+      note = `Paslėpta 15° Kreg jungtis • grąžtas Ø9.5 mm su ribotuvu • sraigtas ${tB >= 24 ? "51–64" : "32"} mm`;
+    } else if (jKey === "miter" || jKey === "dovetail") {
+      const arm = 155, th = 54;
+      geo = `
+        <polygon points="${cx - 95},${cy - 85} ${cx + arm - 95},${cy - 85} ${cx + arm - 95},${cy - 85 + th} ${cx - 95 + th},${cy - 85 + th}" fill="${partFillB}" stroke="${strokeMain}" stroke-width="1.6"/>
+        <polygon points="${cx - 95},${cy - 85} ${cx - 95 + th},${cy - 85 + th} ${cx - 95 + th},${cy - 85 + arm} ${cx - 95},${cy - 85 + arm}" fill="${partFillA}" stroke="${strokeMain}" stroke-width="1.6"/>
+        <rect x="${cx - 82}" y="${cy - 56}" width="34" height="10" transform="rotate(-45 ${cx - 65} ${cy - 51})" fill="${pinFill}" stroke="${dimColor}" stroke-width="1.3"/>
+        ${drawDimLineH(cx - 95, cx - 95 + th, cy + 95, cy + 70, cy + 70, `${tA} mm (45°)`, dimColor, bgFill)}
+      `;
+      note = jKey === "dovetail"
+        ? `Kregžduodegės kampinė jungtis (nuolydis 1:7 kietmedžiui) • maksimalus mechaninis plotas`
+        : `Tikslus 45.0° kampinis suleidimas su kietmedžio plokščiuoju kaiščiu (Spline)`;
+    } else {
+      // Half-lap, Structural Bolt, or Laminated Glue-up
+      const w1 = 82, h2 = 68;
+      geo = `
+        <rect x="${cx - 110}" y="${cy - 108}" width="${w1}" height="216" fill="${partFillA}" stroke="${strokeMain}" stroke-width="1.6"/>
+        <rect x="${cx - 110}" y="${cy - 108}" width="${w1}" height="216" fill="url(#det-endgrain)"/>
+        <rect x="${cx - 110 + (jKey === "halflap" ? w1 / 2 : w1)}" y="${cy - h2 / 2}" width="165" height="${h2}" fill="${partFillB}" stroke="${strokeMain}" stroke-width="1.6"/>
+        <line x1="${cx - 128}" y1="${cy}" x2="${cx + 42}" y2="${cy}" stroke="${dimColor}" stroke-width="${jKey === "bolt" ? 3.0 : 1.1}" ${jKey === "bolt" ? "" : 'stroke-dasharray="8 3 2 3"'}/>
+        ${drawDimLineH(cx - 110, cx - 110 + w1, cy + 126, cy + 108, cy + 108, `${tA} mm`, dimColor, bgFill)}
+        ${drawDimLineV(cy - h2 / 2, cy + h2 / 2, cx + 148, cx + 125, cx + 125, `${tB} mm`, subColor, bgFill)}
+      `;
+      note = jKey === "halflap"
+        ? `Pusės medžio suleidimas (Half-Lap): išfrezuojama po 50% ruošinio storio (${Math.round(tB / 2)} mm)`
+        : jKey === "bolt"
+          ? `Konstrukcinis TORX medvaržtis su poveržle + išankstinis Ø4.5 mm vedančiojo kanalo gręžimas`
+          : `Išilginis klijavimas D3/D4 klijais kintama metinių rievių kryptimi (apsauga nuo išlinkimo)`;
+    }
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" class="bp-main-svg">
+      <defs>
+        <pattern id="det-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="${gridStroke}" stroke-width="0.8"/>
+        </pattern>
+        <pattern id="det-endgrain" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="6" stroke="${hatchStroke}" stroke-width="1.0"/>
+        </pattern>
+        <pattern id="det-grain-v" width="9" height="32" patternUnits="userSpaceOnUse">
+          <path d="M 4.5 0 Q 3.2 8 4.5 16 T 4.5 32" fill="none" stroke="${hatchStroke}" stroke-width="0.7"/>
+        </pattern>
+      </defs>
+      <rect width="${vw}" height="${vh}" fill="${bgFill}"/>
+      <rect width="${vw}" height="${vh}" fill="url(#det-grid)"/>
+      <text x="14" y="22" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="${strokeMain}">JUNGTIES MAZGAS A-A (PJŪVIS M 2:1)</text>
+      <text x="14" y="38" font-size="10.5" font-family="Plus Jakarta Sans, sans-serif" fill="${subColor}">${assembly.project.joinery}</text>
+      ${geo}
+      <text x="${vw / 2}" y="${vh - 12}" text-anchor="middle" font-size="10.2" font-family="Plus Jakarta Sans, sans-serif" fill="${strokeMain}" opacity="0.88">${note}</text>
+    </svg>`;
   }
 
   function renderSingleProjectionSVG(assembly, view, opts) {
@@ -188,13 +321,17 @@
       paperTheme: false,
     }, opts || {});
 
+    if (view === "detail") {
+      return renderJoineryDetailSVG(assembly, options);
+    }
+
     const vw = options.width || (options.isMobile ? 430 : 680);
     const vh = options.height || (options.isMobile ? 395 : 460);
     const marginX = options.showCallouts ? (options.isMobile ? 78 : 102) : (options.isMobile ? 56 : 74);
     const marginY = options.isMobile ? 54 : 66;
 
     const ef = view === "exploded" ? 1.0 : 0;
-    const projView = view === "exploded" ? "iso" : (view === "detail" ? "front" : view);
+    const projView = view === "exploded" ? "iso" : view;
 
     const items = [];
     let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
