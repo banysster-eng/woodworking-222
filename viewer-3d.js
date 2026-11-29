@@ -99,11 +99,19 @@
     };
   }
 
+  const ENCLOSED_CAVITY_ARCHETYPES = new Set([
+    "bird_house",
+    "birdhouse_wedge",
+    "birdhouse_horizontal",
+    "bat_house",
+    "cat_tower",
+  ]);
+
   const WOOD_VS = `
     attribute vec3 aPos;
     attribute vec3 aLocal;
     attribute vec3 aNorm;
-    attribute vec2 aEdgeDist;
+    attribute vec3 aMeta;
 
     uniform mat4 uVP;
     uniform vec2 uPanNdc;
@@ -111,13 +119,13 @@
     varying vec3 vWorldPos;
     varying vec3 vLocal;
     varying vec3 vNorm;
-    varying vec2 vEdgeDist;
+    varying vec3 vMeta;
 
     void main() {
       vWorldPos = aPos;
       vLocal = aLocal;
       vNorm = aNorm;
-      vEdgeDist = aEdgeDist;
+      vMeta = aMeta;
       vec4 clip = uVP * vec4(aPos, 1.0);
       clip.xy += uPanNdc * clip.w;
       gl_Position = clip;
@@ -130,9 +138,10 @@
     varying vec3 vWorldPos;
     varying vec3 vLocal;
     varying vec3 vNorm;
-    varying vec2 vEdgeDist;
+    varying vec3 vMeta;
 
     uniform vec3 uCamPos;
+    uniform vec3 uHalfExt;
     uniform vec3 uWoodBase;
     uniform vec3 uWoodRing;
     uniform vec3 uWoodLight;
@@ -164,9 +173,19 @@
       );
     }
 
+    float middleOf3(vec3 v) {
+      return max(min(v.x, v.y), min(max(v.x, v.y), v.z));
+    }
+
     void main() {
       vec3 N = normalize(vNorm);
       vec3 V = normalize(uCamPos - vWorldPos);
+
+      // Exact per-pixel distance (mm) to nearest physical board edge or circular hole/dowel rim
+      vec3 boxDist3 = max(vec3(0.0), uHalfExt - abs(vLocal));
+      float dBoxEdge = middleOf3(boxDist3);
+      float rimAbs = abs(vMeta.x);
+      float dEdge = (vMeta.z > 0.5) ? rimAbs : min(dBoxEdge, rimAbs);
 
       // Map plank coordinates relative to grain direction
       vec3 gp;
@@ -174,81 +193,93 @@
       else if (uGrainAxis < 1.5) gp = vLocal.yxz;     // grain along Y
       else gp = vLocal.zyx;                           // grain along Z
 
-      vec3 albedo = uWoodBase;
-      float rough = 0.42;
+      vec3 Lkey = normalize(vec3(0.48, 0.78, 0.42));
+      vec3 Lfill = normalize(vec3(-0.62, 0.42, -0.35));
+      vec3 Hvec = normalize(Lkey + V);
 
+      // Translucent Crystal-Clear Acrylic / Polycarbonate Hopper Window
       if (uAlpha < 0.98 && uRingScale < 0.05) {
-        // Translucent Acrylic / Glass panel
-        albedo = uWoodBase;
-        rough = 0.12;
-      } else if (uIsSheet > 0.5) {
-        // Birch Plywood: multi-ply laminar veneer stripes on edge faces, rotary veneer on broad faces
-        bool isEdgeFace = abs(N.y) < 0.35 && (abs(vEdgeDist.x) < 16.0 || abs(vEdgeDist.y) < 16.0);
+        float fresnel = pow(1.0 - max(0.0, abs(dot(N, V))), 2.8);
+        float specGlass = pow(max(0.0, abs(dot(N, Hvec))), 110.0);
+        float diagGlint = smoothstep(0.32, 0.42, fract((gp.x + gp.y * 1.15) * 0.0055))
+                        * (1.0 - smoothstep(0.42, 0.52, fract((gp.x + gp.y * 1.15) * 0.0055)));
+        vec3 glassCol = mix(vec3(0.66, 0.84, 0.92), vec3(0.96, 0.99, 1.0), fresnel * 0.55 + diagGlint * 0.35)
+                      + vec3(1.0) * specGlass * 0.95;
+        float edgePolished = 1.0 - smoothstep(0.0, 2.4, dEdge);
+        glassCol = mix(glassCol, vec3(0.24, 0.58, 0.78), edgePolished * 0.75);
+        float outAlpha = clamp(0.18 + fresnel * 0.24 + diagGlint * 0.10 + specGlass * 0.55 + edgePolished * 0.48, 0.16, 0.85);
+        if (uSelected > 0.5) glassCol = mix(glassCol, vec3(0.98, 0.74, 0.18), 0.55);
+        gl_FragColor = vec4(clamp(glassCol, 0.0, 1.0), outAlpha);
+        return;
+      }
+
+      vec3 albedo = uWoodBase;
+      float rough = 0.38;
+
+      if (uIsSheet > 0.5) {
+        // Birch Plywood: laminar veneer stripes on cut edges & hole bores, rotary figure on broad faces
         float plyCoord = (abs(N.y) > 0.7) ? vLocal.y : (abs(N.x) > 0.7 ? vLocal.z : vLocal.y);
-        if (vEdgeDist.x < 0.0) {
+        if (vMeta.x < 0.0) {
           float ply = sin(plyCoord * 2.15);
-          albedo = mix(uWoodRing * 0.92, uWoodLight, smoothstep(-0.35, 0.35, ply));
+          albedo = mix(uWoodRing * 0.90, uWoodLight, smoothstep(-0.35, 0.35, ply));
+          rough = 0.52;
         } else {
           float wave = noise3(vec3(gp.x * 0.008 + uSeed, gp.y * 0.032, gp.z * 0.032)) * 2.2;
           float fig = 0.5 + 0.5 * sin(gp.y * 0.045 + wave);
-          albedo = mix(uWoodBase, uWoodLight, fig * 0.55);
+          albedo = mix(uWoodBase, uWoodLight, fig * 0.58);
         }
       } else {
-        // True 3D Solid Timber Annual Rings + Cathedral Arches + Vessel Pores
+        // True 3D Solid Timber Annual Rings + Cathedral Arches + Fine Vessel Pores
         vec2 pithOffset = vec2(58.0 + uSeed * 34.0, 42.0 - uSeed * 21.0);
         float nWarp = noise3(vec3(gp.x * 0.0045, gp.y * 0.025, gp.z * 0.025) + uSeed * 3.1) * 11.0
                     + noise3(vec3(gp.x * 0.018, gp.y * 0.08, gp.z * 0.08)) * 2.4;
         float dist = length(gp.yz + pithOffset) * 0.165 * uRingScale + nWarp * 0.32;
         float ring = pow(0.5 + 0.5 * sin(dist * 3.14159), 2.35);
 
-        // Longitudinal fine wood pores/vessels
         float pores = noise3(vec3(gp.x * 0.06, gp.y * 0.65, gp.z * 0.65));
-        albedo = mix(uWoodBase, uWoodRing, ring * 0.72);
-        albedo = mix(albedo, uWoodLight, (1.0 - ring) * 0.28);
-        albedo *= (0.93 + 0.12 * pores);
+        albedo = mix(uWoodBase, uWoodRing, ring * 0.68);
+        albedo = mix(albedo, uWoodLight, (1.0 - ring) * 0.34);
+        albedo *= (0.95 + 0.11 * pores);
 
         // Oak medullary fleck rays
         if (uRayStrength > 0.05) {
           float ray = smoothstep(0.76, 0.94, noise3(vec3(gp.x * 0.09, gp.y * 0.45, gp.z * 0.12 + uSeed)));
-          albedo = mix(albedo, uWoodLight * 1.04, ray * uRayStrength);
+          albedo = mix(albedo, uWoodLight * 1.06, ray * uRayStrength);
         }
       }
 
-      // End-grain natural darkening (cut wood fibers absorb more oil/light)
+      // End-grain natural darkening (cut wood fibers absorb more oil)
       float grainDot = (uGrainAxis < 0.5) ? abs(N.x) : (uGrainAxis < 1.5 ? abs(N.y) : abs(N.z));
       if (grainDot > 0.65 && uRingScale > 0.05) {
-        albedo *= 0.84;
-        rough = 0.62;
+        albedo *= 0.86;
+        rough = 0.58;
       }
 
-      // Micro-chamfered board edge highlight & dark joinery seam (1.6mm physical border)
-      float dEdge = min(abs(vEdgeDist.x), abs(vEdgeDist.y));
+      // Crisp 1.4mm physical board bevel highlight & joinery seam
       float seam = smoothstep(0.0, 1.35, dEdge);
-      float bevelCrease = (1.0 - smoothstep(1.1, 2.8, dEdge)) * smoothstep(0.2, 1.1, dEdge);
+      float bevelCrease = (1.0 - smoothstep(1.0, 2.7, dEdge)) * smoothstep(0.25, 1.05, dEdge);
 
-      // 3-Point Sunlit Scandinavian Workshop Lighting
-      vec3 Lkey = normalize(vec3(0.48, 0.78, 0.40));
-      vec3 Lfill = normalize(vec3(-0.62, 0.42, -0.35));
+      // Sunlit Scandinavian Daylight Workshop Lighting
       float diffKey = max(0.0, dot(N, Lkey));
       float diffFill = max(0.0, dot(N, Lfill));
       float hemiSky = 0.5 + 0.5 * N.y;
-      float floorBounce = max(0.0, -N.y) * 0.18;
+      float floorBounce = max(0.0, -N.y) * 0.22;
 
-      // Subtle floor proximity ambient occlusion
-      float floorAO = mix(0.84, 1.0, clamp(vWorldPos.y / max(80.0, uModelH * 0.22), 0.0, 1.0));
+      float floorAO = mix(0.88, 1.0, clamp(vWorldPos.y / max(80.0, uModelH * 0.20), 0.0, 1.0));
+      float cavityAO = vMeta.y;
 
-      vec3 Hvec = normalize(Lkey + V);
-      float spec = pow(max(0.0, dot(N, Hvec)), mix(48.0, 14.0, rough)) * mix(0.32, 0.08, rough);
+      float spec = pow(max(0.0, dot(N, Hvec)), mix(52.0, 16.0, rough)) * mix(0.30, 0.08, rough) * cavityAO;
 
-      vec3 lightSum = vec3(0.34, 0.33, 0.31) * mix(0.72, 1.08, hemiSky)
-                    + vec3(0.74, 0.70, 0.63) * diffKey
-                    + vec3(0.20, 0.24, 0.30) * diffFill
-                    + vec3(0.85, 0.72, 0.55) * floorBounce;
+      vec3 lightSum = vec3(0.40, 0.39, 0.36) * mix(0.76, 1.12, hemiSky)
+                    + vec3(0.78, 0.74, 0.66) * diffKey
+                    + vec3(0.24, 0.28, 0.34) * diffFill
+                    + vec3(0.88, 0.76, 0.58) * floorBounce;
 
-      vec3 color = albedo * lightSum * floorAO + vec3(1.0, 0.97, 0.90) * (spec + bevelCrease * 0.09);
+      vec3 color = albedo * lightSum * floorAO * cavityAO
+                 + vec3(1.0, 0.97, 0.90) * (spec + bevelCrease * 0.085 * cavityAO);
 
-      // Crisp craftsman wood-seam edge darkening
-      color *= mix(0.56, 1.0, seam);
+      // Subtle craftsman seam line right at board & hole boundaries
+      color *= mix(0.64, 1.0, seam);
 
       if (uSelected > 0.5) {
         color = mix(color, vec3(0.98, 0.74, 0.18), 0.34) + vec3(0.08, 0.05, 0.0);
@@ -303,7 +334,7 @@
     return gl.getProgramParameter(prog, gl.LINK_STATUS) ? prog : null;
   }
 
-  // Build vertex data for a solid box part (stride = 11 floats: wx,wy,wz, lx,ly,lz, nx,ny,nz, edgeU,edgeV)
+  // Vertex stride = 12 floats (48 bytes): wx,wy,wz, lx,ly,lz, nx,ny,nz, rimMeta,ao,shapeType
   const BOX_FACES = [
     { n: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] },
     { n: [0, 0, -1], u: [-1, 0, 0], v: [0, 1, 0] },
@@ -313,34 +344,471 @@
     { n: [-1, 0, 0], u: [0, 0, 1], v: [0, 1, 0] },
   ];
 
-  function appendBoxMesh(verts, pt, cx, cy, cz, isPlywood) {
-    const hx = pt.sx / 2, hy = pt.sy / 2, hz = pt.sz / 2;
-    for (const f of BOX_FACES) {
-      const uLen = Math.abs(f.u[0]) * pt.sx + Math.abs(f.u[1]) * pt.sy + Math.abs(f.u[2]) * pt.sz;
-      const vLen = Math.abs(f.v[0]) * pt.sx + Math.abs(f.v[1]) * pt.sy + Math.abs(f.v[2]) * pt.sz;
-      const isThinEdge = isPlywood && Math.min(uLen, vLen) <= pt.cutT + 1.5;
-      const wn = rotVec(f.n[0], f.n[1], f.n[2], pt.rx, pt.ry, pt.rz);
+  function pushVert(verts, cx, cy, cz, pt, lx, ly, lz, wn, rimMeta, ao, shapeType) {
+    const [rx, ry, rz] = rotVec(lx, ly, lz, pt.rx, pt.ry, pt.rz);
+    verts.push(cx + rx, cy + ry, cz + rz, lx, ly, lz, wn[0], wn[1], wn[2], rimMeta, ao, shapeType);
+  }
 
-      const corners = [
-        [-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5],
-      ].map(([su, sv]) => {
-        const lx = f.n[0] * hx + f.u[0] * su * uLen + f.v[0] * sv * vLen;
-        const ly = f.n[1] * hy + f.u[1] * su * uLen + f.v[1] * sv * vLen;
-        const lz = f.n[2] * hz + f.u[2] * su * uLen + f.v[2] * sv * vLen;
-        const [rx, ry, rz] = rotVec(lx, ly, lz, pt.rx, pt.ry, pt.rz);
-        const du = (0.5 - Math.abs(su)) * uLen;
-        const dv = (0.5 - Math.abs(sv)) * vLen;
+  function computeFaceAO(wn, fcx, fcy, fcz, cavityCenter, cavityMinAO) {
+    if (!cavityCenter || cavityMinAO >= 0.99) return 1.0;
+    const dx = fcx - cavityCenter[0];
+    const dy = fcy - cavityCenter[1];
+    const dz = fcz - cavityCenter[2];
+    const len = Math.hypot(dx, dy, dz) || 1;
+    const outDot = (dx * wn[0] + dy * wn[1] + dz * wn[2]) / len;
+    return outDot < -0.25 ? cavityMinAO : 1.0;
+  }
+
+  function appendSolidFaceQuad(verts, pt, cx, cy, cz, f, isPlywood, cavityCenter, cavityMinAO) {
+    const hx = pt.sx / 2, hy = pt.sy / 2, hz = pt.sz / 2;
+    const uLen = Math.abs(f.u[0]) * pt.sx + Math.abs(f.u[1]) * pt.sy + Math.abs(f.u[2]) * pt.sz;
+    const vLen = Math.abs(f.v[0]) * pt.sx + Math.abs(f.v[1]) * pt.sy + Math.abs(f.v[2]) * pt.sz;
+    const isThinEdge = isPlywood && Math.min(uLen, vLen) <= pt.cutT + 1.5;
+    const rimMeta = isThinEdge ? -999.0 : 999.0;
+    const wn = rotVec(f.n[0], f.n[1], f.n[2], pt.rx, pt.ry, pt.rz);
+    const [fcx, fcy, fcz] = rotVec(f.n[0] * hx, f.n[1] * hy, f.n[2] * hz, pt.rx, pt.ry, pt.rz);
+    const ao = pt.role === "roof" ? 1.0 : computeFaceAO(wn, cx + fcx, cy + fcy, cz + fcz, cavityCenter, cavityMinAO);
+
+    const c4 = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([su, sv]) => [
+      f.n[0] * hx + f.u[0] * su * uLen + f.v[0] * sv * vLen,
+      f.n[1] * hy + f.u[1] * su * uLen + f.v[1] * sv * vLen,
+      f.n[2] * hz + f.u[2] * su * uLen + f.v[2] * sv * vLen,
+    ]);
+    for (const idx of [0, 1, 2, 0, 2, 3]) {
+      const p = c4[idx];
+      pushVert(verts, cx, cy, cz, pt, p[0], p[1], p[2], wn, rimMeta, ao, 0.0);
+    }
+  }
+
+  function appendBoxMesh(verts, pt, cx, cy, cz, isPlywood, cavityCenter, cavityMinAO) {
+    for (const f of BOX_FACES) {
+      appendSolidFaceQuad(verts, pt, cx, cy, cz, f, isPlywood, cavityCenter, cavityMinAO);
+    }
+  }
+
+  // Smooth 28-segment 3D Cylindrical Dowel / Perch / Rung / Skewer Mesh
+  function appendCylinderMesh(verts, pt, cx, cy, cz) {
+    const axis = pt.cylAxis || pt.grain || "x";
+    let A, U, V, len, rU, rV;
+    if (axis === "x") {
+      A = [1, 0, 0]; U = [0, 1, 0]; V = [0, 0, 1];
+      len = pt.sx; rU = pt.sy / 2; rV = pt.sz / 2;
+    } else if (axis === "y") {
+      A = [0, 1, 0]; U = [0, 0, 1]; V = [1, 0, 0];
+      len = pt.sy; rU = pt.sz / 2; rV = pt.sx / 2;
+    } else {
+      A = [0, 0, 1]; U = [1, 0, 0]; V = [0, 1, 0];
+      len = pt.sz; rU = pt.sx / 2; rV = pt.sy / 2;
+    }
+
+    const halfL = len / 2;
+    const rAvg = (rU + rV) * 0.5;
+    const segs = 28;
+
+    // Subdivide barrel axially at midpoint so rimMeta = halfL at middle and 0 at both circular ends!
+    const bands = [[-halfL, 0, 0.0, halfL], [0, halfL, halfL, 0.0]];
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0);
+      const c1 = Math.cos(a1), s1 = Math.sin(a1);
+
+      const wn0 = rotVec(U[0] * c0 + V[0] * s0, U[1] * c0 + V[1] * s0, U[2] * c0 + V[2] * s0, pt.rx, pt.ry, pt.rz);
+      const wn1 = rotVec(U[0] * c1 + V[0] * s1, U[1] * c1 + V[1] * s1, U[2] * c1 + V[2] * s1, pt.rx, pt.ry, pt.rz);
+
+      const mkPt = (axPos, c, s) => [
+        A[0] * axPos + U[0] * c * rU + V[0] * s * rV,
+        A[1] * axPos + U[1] * c * rU + V[1] * s * rV,
+        A[2] * axPos + U[2] * c * rU + V[2] * s * rV,
+      ];
+
+      for (const [t0, t1, d0, d1] of bands) {
+        const p00 = mkPt(t0, c0, s0);
+        const p10 = mkPt(t1, c0, s0);
+        const p11 = mkPt(t1, c1, s1);
+        const p01 = mkPt(t0, c1, s1);
+
+        pushVert(verts, cx, cy, cz, pt, p00[0], p00[1], p00[2], wn0, d0, 1.0, 1.0);
+        pushVert(verts, cx, cy, cz, pt, p10[0], p10[1], p10[2], wn0, d1, 1.0, 1.0);
+        pushVert(verts, cx, cy, cz, pt, p11[0], p11[1], p11[2], wn1, d1, 1.0, 1.0);
+
+        pushVert(verts, cx, cy, cz, pt, p00[0], p00[1], p00[2], wn0, d0, 1.0, 1.0);
+        pushVert(verts, cx, cy, cz, pt, p11[0], p11[1], p11[2], wn1, d1, 1.0, 1.0);
+        pushVert(verts, cx, cy, cz, pt, p01[0], p01[1], p01[2], wn1, d0, 1.0, 1.0);
+      }
+
+      // Circular End Caps (+halfL and -halfL)
+      for (const sign of [-1, 1]) {
+        const axPos = sign * halfL;
+        const wnCap = rotVec(A[0] * sign, A[1] * sign, A[2] * sign, pt.rx, pt.ry, pt.rz);
+        const pc = [A[0] * axPos, A[1] * axPos, A[2] * axPos];
+        const pr0 = mkPt(axPos, c0, s0);
+        const pr1 = mkPt(axPos, c1, s1);
+        if (sign > 0) {
+          pushVert(verts, cx, cy, cz, pt, pc[0], pc[1], pc[2], wnCap, rAvg, 1.0, 2.0);
+          pushVert(verts, cx, cy, cz, pt, pr0[0], pr0[1], pr0[2], wnCap, 0.0, 1.0, 2.0);
+          pushVert(verts, cx, cy, cz, pt, pr1[0], pr1[1], pr1[2], wnCap, 0.0, 1.0, 2.0);
+        } else {
+          pushVert(verts, cx, cy, cz, pt, pc[0], pc[1], pc[2], wnCap, rAvg, 1.0, 2.0);
+          pushVert(verts, cx, cy, cz, pt, pr1[0], pr1[1], pr1[2], wnCap, 0.0, 1.0, 2.0);
+          pushVert(verts, cx, cy, cz, pt, pr0[0], pr0[1], pr0[2], wnCap, 0.0, 1.0, 2.0);
+        }
+      }
+    }
+  }
+
+  // Exact Perforated Wood Plank Triangulator (circular entrance holes, bowl cutouts & blind Forstner sockets + cylindrical inner bore!)
+  function appendPerforatedBoxMesh(verts, pt, cx, cy, cz, isPlywood, cavityCenter, cavityMinAO) {
+    const h0 = pt.holes[0];
+    let nAxis, uAxis, vAxis, uLen, vLen, tLen;
+    if (h0.face === "top") {
+      nAxis = [0, 1, 0]; uAxis = [1, 0, 0]; vAxis = [0, 0, -1];
+      uLen = pt.sx; vLen = pt.sz; tLen = pt.sy;
+    } else if (h0.face === "side") {
+      nAxis = [1, 0, 0]; uAxis = [0, 0, -1]; vAxis = [0, 1, 0];
+      uLen = pt.sz; vLen = pt.sy; tLen = pt.sx;
+    } else {
+      nAxis = [0, 0, 1]; uAxis = [1, 0, 0]; vAxis = [0, 1, 0];
+      uLen = pt.sx; vLen = pt.sy; tLen = pt.sz;
+    }
+
+    const through = !(h0.face === "top" && tLen > 32);
+    const boreDepth = through ? tLen : Math.min(tLen - 10, 24);
+    const halfT = tLen / 2;
+
+    // 1. Emit non-perforated side faces (and solid bottom face if blind hole)
+    for (const f of BOX_FACES) {
+      const dot = f.n[0] * nAxis[0] + f.n[1] * nAxis[1] + f.n[2] * nAxis[2];
+      if (dot > 0.5) continue; // +nAxis perforated below
+      if (dot < -0.5 && through) continue; // -nAxis perforated below
+      appendSolidFaceQuad(verts, pt, cx, cy, cz, f, isPlywood, cavityCenter, cavityMinAO);
+    }
+
+    // Map & sort holes along uAxis so multi-hole boards partition cleanly into 1-hole cells
+    const mappedHoles = pt.holes.map((h) => {
+      let hu = 0, hv = 0;
+      if (h.face === "top") { hu = h.ox || 0; hv = -(h.oz || 0); }
+      else if (h.face === "side") { hu = -(h.oz || 0); hv = h.oy || 0; }
+      else { hu = h.ox || 0; hv = h.oy || 0; }
+      return { hu, hv, r: h.r };
+    }).sort((a, b) => a.hu - b.hu);
+
+    const toLocal = (nPos, u, v) => [
+      nAxis[0] * nPos + uAxis[0] * u + vAxis[0] * v,
+      nAxis[1] * nPos + uAxis[1] * u + vAxis[1] * v,
+      nAxis[2] * nPos + uAxis[2] * u + vAxis[2] * v,
+    ];
+
+    const wnFront = rotVec(nAxis[0], nAxis[1], nAxis[2], pt.rx, pt.ry, pt.rz);
+    const wnBack = [-wnFront[0], -wnFront[1], -wnFront[2]];
+    const [fcPosX, fcPosY, fcPosZ] = rotVec(nAxis[0] * halfT, nAxis[1] * halfT, nAxis[2] * halfT, pt.rx, pt.ry, pt.rz);
+    const aoFront = computeFaceAO(wnFront, cx + fcPosX, cy + fcPosY, cz + fcPosZ, cavityCenter, cavityMinAO);
+    const aoBack = computeFaceAO(wnBack, cx - fcPosX, cy - fcPosY, cz - fcPosZ, cavityCenter, cavityMinAO);
+
+    // 2. Triangulate +nAxis (and -nAxis if through-hole) around each circular hole
+    const v0 = -vLen / 2, v1 = vLen / 2;
+    for (let k = 0; k < mappedHoles.length; k++) {
+      const mh = mappedHoles[k];
+      const u0 = k === 0 ? -uLen / 2 : (mappedHoles[k - 1].hu + mh.hu) / 2;
+      const u1 = k === mappedHoles.length - 1 ? uLen / 2 : (mh.hu + mappedHoles[k + 1].hu) / 2;
+
+      const rawAngles = [];
+      const N = 32;
+      for (let m = 0; m < N; m++) rawAngles.push((m / N) * Math.PI * 2);
+      for (const [uc, vc] of [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]) {
+        let ang = Math.atan2(vc - mh.hv, uc - mh.hu);
+        if (ang < 0) ang += Math.PI * 2;
+        rawAngles.push(ang);
+      }
+      rawAngles.sort((a, b) => a - b);
+      const angles = [];
+      for (const a of rawAngles) {
+        if (angles.length === 0 || a - angles[angles.length - 1] > 1e-4) angles.push(a);
+      }
+      if (angles.length > 1 && Math.PI * 2 - angles[angles.length - 1] + angles[0] < 1e-4) angles.pop();
+
+      const ringPts = angles.map((ang) => {
+        const dx = Math.cos(ang), dy = Math.sin(ang);
+        const tx = dx > 1e-6 ? (u1 - mh.hu) / dx : (dx < -1e-6 ? (u0 - mh.hu) / dx : Infinity);
+        const ty = dy > 1e-6 ? (v1 - mh.hv) / dy : (dy < -1e-6 ? (v0 - mh.hv) / dy : Infinity);
+        const tRect = Math.max(mh.r + 0.5, Math.min(tx, ty));
         return {
-          wx: cx + rx, wy: cy + ry, wz: cz + rz,
-          lx, ly, lz,
-          eu: isThinEdge ? -Math.max(0.1, du) : du,
-          ev: dv,
+          ui: mh.hu + dx * mh.r,
+          vi: mh.hv + dy * mh.r,
+          uo: mh.hu + dx * tRect,
+          vo: mh.hv + dy * tRect,
+          outerRimDist: tRect - mh.r,
         };
       });
 
-      for (const idx of [0, 1, 2, 0, 2, 3]) {
-        const c = corners[idx];
-        verts.push(c.wx, c.wy, c.wz, c.lx, c.ly, c.lz, wn[0], wn[1], wn[2], c.eu, c.ev);
+      for (let m = 0; m < ringPts.length; m++) {
+        const cur = ringPts[m];
+        const nxt = ringPts[(m + 1) % ringPts.length];
+
+        // Front (+nAxis) face triangles
+        const fi0 = toLocal(halfT, cur.ui, cur.vi);
+        const fo0 = toLocal(halfT, cur.uo, cur.vo);
+        const fo1 = toLocal(halfT, nxt.uo, nxt.vo);
+        const fi1 = toLocal(halfT, nxt.ui, nxt.vi);
+
+        pushVert(verts, cx, cy, cz, pt, fi0[0], fi0[1], fi0[2], wnFront, 0.0, aoFront, 0.0);
+        pushVert(verts, cx, cy, cz, pt, fo0[0], fo0[1], fo0[2], wnFront, cur.outerRimDist, aoFront, 0.0);
+        pushVert(verts, cx, cy, cz, pt, fo1[0], fo1[1], fo1[2], wnFront, nxt.outerRimDist, aoFront, 0.0);
+
+        pushVert(verts, cx, cy, cz, pt, fi0[0], fi0[1], fi0[2], wnFront, 0.0, aoFront, 0.0);
+        pushVert(verts, cx, cy, cz, pt, fo1[0], fo1[1], fo1[2], wnFront, nxt.outerRimDist, aoFront, 0.0);
+        pushVert(verts, cx, cy, cz, pt, fi1[0], fi1[1], fi1[2], wnFront, 0.0, aoFront, 0.0);
+
+        if (through) {
+          const bi0 = toLocal(-halfT, cur.ui, cur.vi);
+          const bo0 = toLocal(-halfT, cur.uo, cur.vo);
+          const bo1 = toLocal(-halfT, nxt.uo, nxt.vo);
+          const bi1 = toLocal(-halfT, nxt.ui, nxt.vi);
+
+          pushVert(verts, cx, cy, cz, pt, bi0[0], bi0[1], bi0[2], wnBack, 0.0, aoBack, 0.0);
+          pushVert(verts, cx, cy, cz, pt, bo1[0], bo1[1], bo1[2], wnBack, nxt.outerRimDist, aoBack, 0.0);
+          pushVert(verts, cx, cy, cz, pt, bo0[0], bo0[1], bo0[2], wnBack, cur.outerRimDist, aoBack, 0.0);
+
+          pushVert(verts, cx, cy, cz, pt, bi0[0], bi0[1], bi0[2], wnBack, 0.0, aoBack, 0.0);
+          pushVert(verts, cx, cy, cz, pt, bi1[0], bi1[1], bi1[2], wnBack, 0.0, aoBack, 0.0);
+          pushVert(verts, cx, cy, cz, pt, bo1[0], bo1[1], bo1[2], wnBack, nxt.outerRimDist, aoBack, 0.0);
+        }
+      }
+
+      // 3. Cylindrical Drilled Bore Tunnel Wall (+ Blind Forstner Bottom Disc if !through)
+      const nBot = through ? -halfT : (halfT - boreDepth);
+      const nMid = (halfT + nBot) * 0.5;
+      const halfBore = (halfT - nBot) * 0.5;
+      const boreSign = isPlywood ? -1.0 : 1.0;
+      const boreSegs = 32;
+      const boreAO = Math.min(0.62, Math.max(0.38, (aoFront + aoBack) * 0.48));
+
+      for (let m = 0; m < boreSegs; m++) {
+        const a0 = (m / boreSegs) * Math.PI * 2;
+        const a1 = ((m + 1) / boreSegs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+
+        // Inward-pointing radial normals inside the hole tunnel
+        const inN0 = rotVec(-(uAxis[0] * c0 + vAxis[0] * s0), -(uAxis[1] * c0 + vAxis[1] * s0), -(uAxis[2] * c0 + vAxis[2] * s0), pt.rx, pt.ry, pt.rz);
+        const inN1 = rotVec(-(uAxis[0] * c1 + vAxis[0] * s1), -(uAxis[1] * c1 + vAxis[1] * s1), -(uAxis[2] * c1 + vAxis[2] * s1), pt.rx, pt.ry, pt.rz);
+
+        for (const [zA, zB, dA, dB] of [[halfT, nMid, 0.0, halfBore], [nMid, nBot, halfBore, 0.0]]) {
+          const pA0 = toLocal(zA, mh.hu + c0 * mh.r, mh.hv + s0 * mh.r);
+          const pB0 = toLocal(zB, mh.hu + c0 * mh.r, mh.hv + s0 * mh.r);
+          const pB1 = toLocal(zB, mh.hu + c1 * mh.r, mh.hv + s1 * mh.r);
+          const pA1 = toLocal(zA, mh.hu + c1 * mh.r, mh.hv + s1 * mh.r);
+
+          pushVert(verts, cx, cy, cz, pt, pA0[0], pA0[1], pA0[2], inN0, boreSign * Math.max(0.05, dA), boreAO, 1.0);
+          pushVert(verts, cx, cy, cz, pt, pB0[0], pB0[1], pB0[2], inN0, boreSign * Math.max(0.05, dB), boreAO, 1.0);
+          pushVert(verts, cx, cy, cz, pt, pB1[0], pB1[1], pB1[2], inN1, boreSign * Math.max(0.05, dB), boreAO, 1.0);
+
+          pushVert(verts, cx, cy, cz, pt, pA0[0], pA0[1], pA0[2], inN0, boreSign * Math.max(0.05, dA), boreAO, 1.0);
+          pushVert(verts, cx, cy, cz, pt, pB1[0], pB1[1], pB1[2], inN1, boreSign * Math.max(0.05, dB), boreAO, 1.0);
+          pushVert(verts, cx, cy, cz, pt, pA1[0], pA1[1], pA1[2], inN1, boreSign * Math.max(0.05, dA), boreAO, 1.0);
+        }
+
+        if (!through) {
+          const pc = toLocal(nBot, mh.hu, mh.hv);
+          const pr0 = toLocal(nBot, mh.hu + c0 * mh.r, mh.hv + s0 * mh.r);
+          const pr1 = toLocal(nBot, mh.hu + c1 * mh.r, mh.hv + s1 * mh.r);
+          pushVert(verts, cx, cy, cz, pt, pc[0], pc[1], pc[2], wnFront, mh.r, 0.52, 2.0);
+          pushVert(verts, cx, cy, cz, pt, pr0[0], pr0[1], pr0[2], wnFront, 0.0, 0.52, 2.0);
+          pushVert(verts, cx, cy, cz, pt, pr1[0], pr1[1], pr1[2], wnFront, 0.0, 0.52, 2.0);
+        }
+      }
+    }
+  }
+
+  // Helper: intersect ray (hu, hv) + t*(dx, dy) against a CCW convex polygon [[u,v], ...]
+  function rayConvexPolyExit(hu, hv, dx, dy, poly) {
+    let minT = Infinity;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      const nx = b[1] - a[1];
+      const ny = -(b[0] - a[0]);
+      const denom = dx * nx + dy * ny;
+      if (denom > 1e-6) {
+        const t = ((a[0] - hu) * nx + (a[1] - hv) * ny) / denom;
+        if (t < minT) minT = t;
+      }
+    }
+    return minT;
+  }
+
+  // 5-Sided Pointed Gable Wall Prism (supports both solid hopper gables and perforated gable birdhouse walls!)
+  function appendGableWallMesh(verts, pt, cx, cy, cz, isPlywood, cavityCenter, cavityMinAO) {
+    const alongZ = pt.cylAxis === "z" || pt.sx < pt.sz * 0.5;
+    let nAxis, uAxis, vAxis, uLen, vLen, tLen;
+    if (alongZ) {
+      nAxis = [1, 0, 0]; uAxis = [0, 0, -1]; vAxis = [0, 1, 0];
+      uLen = pt.sz; vLen = pt.sy; tLen = pt.sx;
+    } else {
+      nAxis = [0, 0, 1]; uAxis = [1, 0, 0]; vAxis = [0, 1, 0];
+      uLen = pt.sx; vLen = pt.sy; tLen = pt.sz;
+    }
+
+    const halfT = tLen / 2;
+    const uHalf = uLen / 2;
+    const vBot = -vLen / 2;
+    const vPeak = vLen / 2;
+    const ef = Math.max(0.22, Math.min(0.95, pt.eaveFrac || 0.72));
+    const vSh = vBot + vLen * ef;
+
+    // CCW 5-vertex pentagon in (u, v)
+    const poly = [
+      [-uHalf, vBot],
+      [uHalf, vBot],
+      [uHalf, vSh],
+      [0, vPeak],
+      [-uHalf, vSh],
+    ];
+
+    const toLocal = (nPos, u, v) => [
+      nAxis[0] * nPos + uAxis[0] * u + vAxis[0] * v,
+      nAxis[1] * nPos + uAxis[1] * u + vAxis[1] * v,
+      nAxis[2] * nPos + uAxis[2] * u + vAxis[2] * v,
+    ];
+
+    const edgeRim = isPlywood ? -999.0 : 999.0;
+
+    // 1. Emit the 5 perimeter edge quads around the pentagon
+    for (let i = 0; i < 5; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % 5];
+      const edu = b[0] - a[0], edv = b[1] - a[1];
+      const elen = Math.hypot(edu, edv) || 1;
+      const nu = edv / elen, nv = -edu / elen;
+      const ln = [uAxis[0] * nu + vAxis[0] * nv, uAxis[1] * nu + vAxis[1] * nv, uAxis[2] * nu + vAxis[2] * nv];
+      const wnEdge = rotVec(ln[0], ln[1], ln[2], pt.rx, pt.ry, pt.rz);
+
+      const p00 = toLocal(halfT, a[0], a[1]);
+      const p10 = toLocal(halfT, b[0], b[1]);
+      const p11 = toLocal(-halfT, b[0], b[1]);
+      const p01 = toLocal(-halfT, a[0], a[1]);
+
+      pushVert(verts, cx, cy, cz, pt, p00[0], p00[1], p00[2], wnEdge, 0.0, 1.0, 1.0);
+      pushVert(verts, cx, cy, cz, pt, p10[0], p10[1], p10[2], wnEdge, 0.0, 1.0, 1.0);
+      pushVert(verts, cx, cy, cz, pt, p11[0], p11[1], p11[2], wnEdge, 0.0, 1.0, 1.0);
+
+      pushVert(verts, cx, cy, cz, pt, p00[0], p00[1], p00[2], wnEdge, 0.0, 1.0, 1.0);
+      pushVert(verts, cx, cy, cz, pt, p11[0], p11[1], p11[2], wnEdge, 0.0, 1.0, 1.0);
+      pushVert(verts, cx, cy, cz, pt, p01[0], p01[1], p01[2], wnEdge, 0.0, 1.0, 1.0);
+    }
+
+    const wnFront = rotVec(nAxis[0], nAxis[1], nAxis[2], pt.rx, pt.ry, pt.rz);
+    const wnBack = [-wnFront[0], -wnFront[1], -wnFront[2]];
+    const [fcPosX, fcPosY, fcPosZ] = rotVec(nAxis[0] * halfT, nAxis[1] * halfT, nAxis[2] * halfT, pt.rx, pt.ry, pt.rz);
+    const aoFront = computeFaceAO(wnFront, cx + fcPosX, cy + fcPosY, cz + fcPosZ, cavityCenter, cavityMinAO);
+    const aoBack = computeFaceAO(wnBack, cx - fcPosX, cy - fcPosY, cz - fcPosZ, cavityCenter, cavityMinAO);
+
+    // Distance from interior point (u,v) to the nearest of the 5 pentagon edges
+    const polyDist = (u, v) => {
+      let md = Infinity;
+      for (let i = 0; i < 5; i++) {
+        const a = poly[i], b = poly[(i + 1) % 5];
+        const edu = b[0] - a[0], edv = b[1] - a[1];
+        const elen = Math.hypot(edu, edv) || 1;
+        const nx = edv / elen, ny = -edu / elen;
+        const d = (a[0] - u) * nx + (a[1] - v) * ny;
+        if (d < md) md = d;
+      }
+      return Math.max(0, md);
+    };
+
+    if (!pt.holes || pt.holes.length === 0) {
+      // Solid 5-sided pentagon front & back faces (fan from center [0, (vBot+vSh)/2])
+      const cu = 0, cv = (vBot + vSh) * 0.5;
+      const cDist = polyDist(cu, cv);
+      for (let i = 0; i < 5; i++) {
+        const a = poly[i], b = poly[(i + 1) % 5];
+        const fc = toLocal(halfT, cu, cv), fa = toLocal(halfT, a[0], a[1]), fb = toLocal(halfT, b[0], b[1]);
+        pushVert(verts, cx, cy, cz, pt, fc[0], fc[1], fc[2], wnFront, cDist, aoFront, 1.0);
+        pushVert(verts, cx, cy, cz, pt, fa[0], fa[1], fa[2], wnFront, 0.0, aoFront, 1.0);
+        pushVert(verts, cx, cy, cz, pt, fb[0], fb[1], fb[2], wnFront, 0.0, aoFront, 1.0);
+
+        const bc = toLocal(-halfT, cu, cv), ba = toLocal(-halfT, a[0], a[1]), bb = toLocal(-halfT, b[0], b[1]);
+        pushVert(verts, cx, cy, cz, pt, bc[0], bc[1], bc[2], wnBack, cDist, aoBack, 1.0);
+        pushVert(verts, cx, cy, cz, pt, bb[0], bb[1], bb[2], wnBack, 0.0, aoBack, 1.0);
+        pushVert(verts, cx, cy, cz, pt, ba[0], ba[1], ba[2], wnBack, 0.0, aoBack, 1.0);
+      }
+      return;
+    }
+
+    // Perforated 5-sided gable wall (e.g. MB-003 starling birdhouse!)
+    const h = pt.holes[0];
+    const hu = alongZ ? -(h.oz || 0) : (h.ox || 0);
+    const hv = h.oy || 0;
+    const rawAngles = [];
+    for (let m = 0; m < 32; m++) rawAngles.push((m / 32) * Math.PI * 2);
+    for (const [uc, vc] of poly) {
+      let ang = Math.atan2(vc - hv, uc - hu);
+      if (ang < 0) ang += Math.PI * 2;
+      rawAngles.push(ang);
+    }
+    rawAngles.sort((a, b) => a - b);
+    const angles = [];
+    for (const a of rawAngles) {
+      if (angles.length === 0 || a - angles[angles.length - 1] > 1e-4) angles.push(a);
+    }
+    if (angles.length > 1 && Math.PI * 2 - angles[angles.length - 1] + angles[0] < 1e-4) angles.pop();
+
+    const ringPts = angles.map((ang) => {
+      const dx = Math.cos(ang), dy = Math.sin(ang);
+      const tPoly = Math.max(h.r + 0.5, rayConvexPolyExit(hu, hv, dx, dy, poly));
+      return { ui: hu + dx * h.r, vi: hv + dy * h.r, uo: hu + dx * tPoly, vo: hv + dy * tPoly };
+    });
+
+    for (let m = 0; m < ringPts.length; m++) {
+      const cur = ringPts[m], nxt = ringPts[(m + 1) % ringPts.length];
+      // Midpoint ring so rimMeta = 0 at BOTH the inner hole circle AND the outer pentagon border, peaking in between!
+      const mu0 = (cur.ui + cur.uo) * 0.5, mv0 = (cur.vi + cur.vo) * 0.5;
+      const mu1 = (nxt.ui + nxt.uo) * 0.5, mv1 = (nxt.vi + nxt.vo) * 0.5;
+      const midDist0 = Math.min(Math.hypot(mu0 - hu, mv0 - hv) - h.r, polyDist(mu0, mv0));
+      const midDist1 = Math.min(Math.hypot(mu1 - hu, mv1 - hv) - h.r, polyDist(mu1, mv1));
+
+      for (const [rA0, rA1, rB0, rB1, dA0, dA1, dB0, dB1] of [
+        [[cur.ui, cur.vi], [nxt.ui, nxt.vi], [mu0, mv0], [mu1, mv1], 0.0, 0.0, midDist0, midDist1],
+        [[mu0, mv0], [mu1, mv1], [cur.uo, cur.vo], [nxt.uo, nxt.vo], midDist0, midDist1, 0.0, 0.0],
+      ]) {
+        const fi0 = toLocal(halfT, rA0[0], rA0[1]), fo0 = toLocal(halfT, rB0[0], rB0[1]);
+        const fo1 = toLocal(halfT, rB1[0], rB1[1]), fi1 = toLocal(halfT, rA1[0], rA1[1]);
+        pushVert(verts, cx, cy, cz, pt, fi0[0], fi0[1], fi0[2], wnFront, dA0, aoFront, 1.0);
+        pushVert(verts, cx, cy, cz, pt, fo0[0], fo0[1], fo0[2], wnFront, dB0, aoFront, 1.0);
+        pushVert(verts, cx, cy, cz, pt, fo1[0], fo1[1], fo1[2], wnFront, dB1, aoFront, 1.0);
+        pushVert(verts, cx, cy, cz, pt, fi0[0], fi0[1], fi0[2], wnFront, dA0, aoFront, 1.0);
+        pushVert(verts, cx, cy, cz, pt, fo1[0], fo1[1], fo1[2], wnFront, dB1, aoFront, 1.0);
+        pushVert(verts, cx, cy, cz, pt, fi1[0], fi1[1], fi1[2], wnFront, dA1, aoFront, 1.0);
+
+        const bi0 = toLocal(-halfT, rA0[0], rA0[1]), bo0 = toLocal(-halfT, rB0[0], rB0[1]);
+        const bo1 = toLocal(-halfT, rB1[0], rB1[1]), bi1 = toLocal(-halfT, rA1[0], rA1[1]);
+        pushVert(verts, cx, cy, cz, pt, bi0[0], bi0[1], bi0[2], wnBack, dA0, aoBack, 1.0);
+        pushVert(verts, cx, cy, cz, pt, bo1[0], bo1[1], bo1[2], wnBack, dB1, aoBack, 1.0);
+        pushVert(verts, cx, cy, cz, pt, bo0[0], bo0[1], bo0[2], wnBack, dB0, aoBack, 1.0);
+        pushVert(verts, cx, cy, cz, pt, bi0[0], bi0[1], bi0[2], wnBack, dA0, aoBack, 1.0);
+        pushVert(verts, cx, cy, cz, pt, bi1[0], bi1[1], bi1[2], wnBack, dA1, aoBack, 1.0);
+        pushVert(verts, cx, cy, cz, pt, bo1[0], bo1[1], bo1[2], wnBack, dB1, aoBack, 1.0);
+      }
+    }
+
+    // Cylindrical bore tunnel through the gable wall
+    const boreAO = Math.min(0.62, Math.max(0.38, (aoFront + aoBack) * 0.48));
+    const boreSign = isPlywood ? -1.0 : 1.0;
+    for (let m = 0; m < 32; m++) {
+      const a0 = (m / 32) * Math.PI * 2, a1 = ((m + 1) / 32) * Math.PI * 2;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const inN0 = rotVec(-(uAxis[0] * c0 + vAxis[0] * s0), -(uAxis[1] * c0 + vAxis[1] * s0), -(uAxis[2] * c0 + vAxis[2] * s0), pt.rx, pt.ry, pt.rz);
+      const inN1 = rotVec(-(uAxis[0] * c1 + vAxis[0] * s1), -(uAxis[1] * c1 + vAxis[1] * s1), -(uAxis[2] * c1 + vAxis[2] * s1), pt.rx, pt.ry, pt.rz);
+      for (const [zA, zB, dA, dB] of [[halfT, 0, 0.0, halfT], [0, -halfT, halfT, 0.0]]) {
+        const pA0 = toLocal(zA, hu + c0 * h.r, hv + s0 * h.r), pB0 = toLocal(zB, hu + c0 * h.r, hv + s0 * h.r);
+        const pB1 = toLocal(zB, hu + c1 * h.r, hv + s1 * h.r), pA1 = toLocal(zA, hu + c1 * h.r, hv + s1 * h.r);
+        pushVert(verts, cx, cy, cz, pt, pA0[0], pA0[1], pA0[2], inN0, boreSign * Math.max(0.05, dA), boreAO, 1.0);
+        pushVert(verts, cx, cy, cz, pt, pB0[0], pB0[1], pB0[2], inN0, boreSign * Math.max(0.05, dB), boreAO, 1.0);
+        pushVert(verts, cx, cy, cz, pt, pB1[0], pB1[1], pB1[2], inN1, boreSign * Math.max(0.05, dB), boreAO, 1.0);
+        pushVert(verts, cx, cy, cz, pt, pA0[0], pA0[1], pA0[2], inN0, boreSign * Math.max(0.05, dA), boreAO, 1.0);
+        pushVert(verts, cx, cy, cz, pt, pB1[0], pB1[1], pB1[2], inN1, boreSign * Math.max(0.05, dB), boreAO, 1.0);
+        pushVert(verts, cx, cy, cz, pt, pA1[0], pA1[1], pA1[2], inN1, boreSign * Math.max(0.05, dA), boreAO, 1.0);
       }
     }
   }
@@ -350,7 +818,8 @@
       this.canvas = canvas;
       this.hudCanvas = document.getElementById("canvas-3d-hud");
       this.hudCtx = this.hudCanvas ? this.hudCanvas.getContext("2d") : null;
-      this.gl = canvas.getContext("webgl", { antialias: true, alpha: true, depth: true });
+      // alpha: false prevents HTML premultiplied-alpha whiteout on translucent acrylic panels!
+      this.gl = canvas.getContext("webgl", { antialias: true, alpha: false, depth: true });
       this.callbacks = callbacks || {};
       this.assembly = null;
 
@@ -398,10 +867,11 @@
         aPos: gl.getAttribLocation(this.woodProg, "aPos"),
         aLocal: gl.getAttribLocation(this.woodProg, "aLocal"),
         aNorm: gl.getAttribLocation(this.woodProg, "aNorm"),
-        aEdgeDist: gl.getAttribLocation(this.woodProg, "aEdgeDist"),
+        aMeta: gl.getAttribLocation(this.woodProg, "aMeta"),
         uVP: gl.getUniformLocation(this.woodProg, "uVP"),
         uPanNdc: gl.getUniformLocation(this.woodProg, "uPanNdc"),
         uCamPos: gl.getUniformLocation(this.woodProg, "uCamPos"),
+        uHalfExt: gl.getUniformLocation(this.woodProg, "uHalfExt"),
         uWoodBase: gl.getUniformLocation(this.woodProg, "uWoodBase"),
         uWoodRing: gl.getUniformLocation(this.woodProg, "uWoodRing"),
         uWoodLight: gl.getUniformLocation(this.woodProg, "uWoodLight"),
@@ -494,6 +964,11 @@
       const maxSpan = Math.max(dims.w, dims.d, dims.h, 120);
       const explodeDist = this.explode * maxSpan * 0.25;
 
+      const arch = this.assembly.project.archetype;
+      const isEnclosedBox = ENCLOSED_CAVITY_ARCHETYPES.has(arch);
+      const cavityCenter = isEnclosedBox ? [0, dims.h * 0.45, 0] : null;
+      const cavityMinAO = isEnclosedBox ? Math.min(1.0, 0.20 + this.explode * 2.8) : 1.0;
+
       this.drawBatches = [];
       const allVerts = [];
       let vertCursor = 0;
@@ -517,10 +992,19 @@
         const isSheet = matKey === "birch_ply";
         const start = vertCursor;
         const partVerts = [];
-        appendBoxMesh(partVerts, pt, cx, cy, cz, isSheet);
+
+        if (pt.shape === "cylinder") {
+          appendCylinderMesh(partVerts, pt, cx, cy, cz);
+        } else if (pt.shape === "gable_wall") {
+          appendGableWallMesh(partVerts, pt, cx, cy, cz, isSheet, cavityCenter, cavityMinAO);
+        } else if (pt.holes && pt.holes.length > 0) {
+          appendPerforatedBoxMesh(partVerts, pt, cx, cy, cz, isSheet, cavityCenter, cavityMinAO);
+        } else {
+          appendBoxMesh(partVerts, pt, cx, cy, cz, isSheet, cavityCenter, cavityMinAO);
+        }
 
         for (let i = 0; i < partVerts.length; i++) allVerts.push(partVerts[i]);
-        const count = partVerts.length / 11;
+        const count = partVerts.length / 12;
         vertCursor += count;
 
         this.drawBatches.push({
@@ -542,7 +1026,7 @@
       const gridHalf = Math.ceil((Math.max(dims.w, dims.d) * 0.8) / 100) * 100;
       const step = maxSpan > 1500 ? 200 : maxSpan > 600 ? 100 : 50;
       const isDark = document.documentElement.dataset.theme === "dark";
-      const gc = isDark ? [0.45, 0.68, 0.88, 0.11] : [0.35, 0.30, 0.24, 0.13];
+      const gc = isDark ? [0.45, 0.68, 0.88, 0.11] : [0.35, 0.30, 0.24, 0.12];
 
       const lineVerts = [];
       for (let g = -gridHalf; g <= gridHalf; g += step) {
@@ -551,7 +1035,7 @@
       }
       for (let i = 0; i < guideLines.length; i++) lineVerts.push(guideLines[i]);
 
-      // Soft multi-ring contact shadow triangles on floor y = -0.2
+      // Soft multi-ring contact shadow triangles on floor y = -0.15
       const shTris = [];
       const addShadowRect = (x0, x1, z0, z1, alpha) => {
         const sc = isDark ? [0.01, 0.02, 0.04, alpha] : [0.16, 0.12, 0.07, alpha];
@@ -561,11 +1045,11 @@
       };
       for (const r of [0.02, 0.06, 0.11]) {
         const p = maxSpan * r;
-        addShadowRect(-dims.w / 2 - p, dims.w / 2 + p, -dims.d / 2 - p, dims.d / 2 + p, isDark ? 0.12 : 0.045);
+        addShadowRect(-dims.w / 2 - p, dims.w / 2 + p, -dims.d / 2 - p, dims.d / 2 + p, isDark ? 0.12 : 0.042);
       }
       for (const pt of this.assembly.parts) {
         if (pt.y - pt.sy / 2 <= 10 && !pt.rx && !pt.rz) {
-          for (const [m, a] of [[4, 0.16], [14, 0.09], [28, 0.045]]) {
+          for (const [m, a] of [[4, 0.15], [14, 0.08], [28, 0.04]]) {
             addShadowRect(pt.x - pt.sx / 2 - m, pt.x + pt.sx / 2 + m, pt.z - pt.sz / 2 - m, pt.z + pt.sz / 2 + m, a);
           }
         }
@@ -596,14 +1080,16 @@
       const w = this.cssW, h = this.cssH;
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       if (isDark) gl.clearColor(0.06, 0.10, 0.14, 1.0);
-      else gl.clearColor(0.955, 0.938, 0.905, 1.0);
+      else gl.clearColor(0.958, 0.942, 0.910, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST);
 
       const dims = this.assembly.dims;
       const maxSpan = Math.max(dims.w, dims.d, dims.h, 120);
-      const centerY = dims.h * 0.47;
-      const radius = (maxSpan * 1.92) / Math.max(0.35, this.zoom);
+      const centerY = dims.h * 0.48;
+      // Adapt camera distance to narrow portrait phone viewports so eaves & 3D dims never clip!
+      const aspectFit = Math.min(1.0, (w / h) * 1.05);
+      const radius = (maxSpan * 2.18) / (aspectFit * Math.max(0.35, this.zoom));
 
       const camX = Math.sin(-this.yaw) * Math.cos(this.pitch) * radius;
       const camY = centerY + Math.sin(this.pitch) * radius;
@@ -638,15 +1124,15 @@
       // 2. Draw 3D Wood Parts (Opaque first, then Translucent Acrylic / X-Ray)
       gl.useProgram(this.woodProg);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
-      const stride = 44;
+      const stride = 48;
       gl.enableVertexAttribArray(this.wLoc.aPos);
       gl.enableVertexAttribArray(this.wLoc.aLocal);
       gl.enableVertexAttribArray(this.wLoc.aNorm);
-      gl.enableVertexAttribArray(this.wLoc.aEdgeDist);
+      gl.enableVertexAttribArray(this.wLoc.aMeta);
       gl.vertexAttribPointer(this.wLoc.aPos, 3, gl.FLOAT, false, stride, 0);
       gl.vertexAttribPointer(this.wLoc.aLocal, 3, gl.FLOAT, false, stride, 12);
       gl.vertexAttribPointer(this.wLoc.aNorm, 3, gl.FLOAT, false, stride, 24);
-      gl.vertexAttribPointer(this.wLoc.aEdgeDist, 2, gl.FLOAT, false, stride, 36);
+      gl.vertexAttribPointer(this.wLoc.aMeta, 3, gl.FLOAT, false, stride, 36);
 
       gl.uniformMatrix4fv(this.wLoc.uVP, false, vpMat);
       gl.uniform2fv(this.wLoc.uPanNdc, panNdc);
@@ -661,6 +1147,7 @@
         const isSel = (this.selectedUid && b.pt.uid === this.selectedUid) ||
                       (!this.selectedUid && this.selectedCode && b.pt.code === this.selectedCode);
 
+        gl.uniform3f(this.wLoc.uHalfExt, b.pt.sx / 2, b.pt.sy / 2, b.pt.sz / 2);
         gl.uniform3fv(this.wLoc.uWoodBase, cBase);
         gl.uniform3fv(this.wLoc.uWoodRing, cRing);
         gl.uniform3fv(this.wLoc.uWoodLight, cLight);
@@ -687,7 +1174,7 @@
         gl.enable(gl.BLEND);
         gl.depthMask(false);
         for (const b of this.drawBatches) {
-          if (b.translucent) drawBatch(b, 0.42);
+          if (b.translucent) drawBatch(b, 0.30);
         }
         gl.depthMask(true);
       }

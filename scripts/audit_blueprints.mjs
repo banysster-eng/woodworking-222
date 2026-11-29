@@ -151,14 +151,18 @@ for (const proj of CATALOG_PROJECTS) {
     }
     for (const h of pt.holes || []) {
       if (h.face === "front") {
-        // Note: on side walls (sx < sz), a side entrance hole lies in Y×Z plane; on front walls, X×Y plane
-        const spanHoriz = Math.max(pt.sx, pt.sz);
-        const spanVert = pt.sy;
-        const remX = spanHoriz / 2 - (Math.abs(h.ox || 0) + h.r);
-        const remY = spanVert / 2 - (Math.abs(h.oy || 0) + h.r);
+        const remX = pt.sx / 2 - (Math.abs(h.ox || 0) + h.r);
+        const remY = pt.sy / 2 - (Math.abs(h.oy || 0) + h.r);
         if (remX < 5 || remY < 5) {
           holeMarginCount++;
-          recordIssue(proj.archetype, `${proj.code} hole Ø${h.r * 2} too close to edge on [${pt.name}] (rem ${remX.toFixed(1)}, ${remY.toFixed(1)}mm)`);
+          recordIssue(proj.archetype, `${proj.code} front hole Ø${h.r * 2} too close to edge on [${pt.name}] (rem ${remX.toFixed(1)}, ${remY.toFixed(1)}mm)`);
+        }
+      } else if (h.face === "side") {
+        const remZ = pt.sz / 2 - (Math.abs(h.oz || 0) + h.r);
+        const remY = pt.sy / 2 - (Math.abs(h.oy || 0) + h.r);
+        if (remZ < 5 || remY < 5) {
+          holeMarginCount++;
+          recordIssue(proj.archetype, `${proj.code} side hole Ø${h.r * 2} too close to edge on [${pt.name}] (rem ${remZ.toFixed(1)}, ${remY.toFixed(1)}mm)`);
         }
       } else if (h.face === "top") {
         const remX = pt.sx / 2 - (Math.abs(h.ox || 0) + h.r);
