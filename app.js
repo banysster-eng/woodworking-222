@@ -608,6 +608,11 @@
       });
       viewer3D.setPreset(pill.dataset.cam);
     });
+    document.getElementById("btn-3d-hw").addEventListener("click", (e) => {
+      viewer3D.showHardware = !viewer3D.showHardware;
+      e.currentTarget.dataset.active = String(viewer3D.showHardware);
+      viewer3D.requestRender();
+    });
     document.getElementById("btn-3d-badges").addEventListener("click", (e) => {
       viewer3D.showBadges = !viewer3D.showBadges;
       e.currentTarget.dataset.active = String(viewer3D.showBadges);

@@ -213,6 +213,26 @@
         return;
       }
 
+      // Metallic & Rubber Hardware PBR Shading (steel, brass, matte black iron, rubber casters)
+      if (uRingScale < -0.5) {
+        vec3 R = reflect(-V, N);
+        float skyRef = smoothstep(-0.35, 0.85, R.y);
+        vec3 envCol = mix(vec3(0.46, 0.42, 0.36), vec3(0.92, 0.96, 1.0), skyRef);
+        float ndl = max(0.0, dot(N, Lkey));
+        float fill = max(0.0, dot(N, Lfill));
+        float fresnel = pow(1.0 - max(0.0, dot(N, V)), 3.0);
+        float shininess = mix(18.0, 96.0, uRayStrength);
+        float spec = pow(max(0.0, dot(N, Hvec)), shininess) * mix(0.16, 1.15, uRayStrength);
+        float specFill = pow(max(0.0, dot(N, normalize(Lfill + V))), shininess * 0.5) * 0.34 * uRayStrength;
+        float edgeLine = smoothstep(0.0, 1.0, dEdge);
+        vec3 metalCol = uWoodBase * (0.34 + 0.58 * ndl + 0.22 * fill)
+                      + uWoodLight * envCol * (0.28 + 0.45 * fresnel) * uRayStrength
+                      + uWoodLight * (spec + specFill);
+        metalCol *= mix(0.72, 1.0, edgeLine);
+        gl_FragColor = vec4(clamp(metalCol, 0.0, 1.0), uAlpha);
+        return;
+      }
+
       vec3 albedo = uWoodBase;
       float rough = 0.38;
 
@@ -813,6 +833,13 @@
     }
   }
 
+  const HARDWARE_FINISHES = {
+    steel: { base: [0.70, 0.74, 0.78], light: [0.95, 0.97, 1.0], metal: 0.92 },
+    brass: { base: [0.78, 0.60, 0.24], light: [1.0, 0.90, 0.58], metal: 0.88 },
+    black_iron: { base: [0.16, 0.18, 0.21], light: [0.58, 0.62, 0.68], metal: 0.48 },
+    rubber: { base: [0.13, 0.14, 0.16], light: [0.34, 0.36, 0.38], metal: 0.10 },
+  };
+
   class WoodworkingViewer3D {
     constructor(canvas, callbacks) {
       this.canvas = canvas;
@@ -832,6 +859,7 @@
       this.xray = false;
       this.showDims = true;
       this.showBadges = true;
+      this.showHardware = true;
       this.autoSpin = false;
       this.woodOverride = null;
       this.selectedCode = null;
@@ -1018,6 +1046,42 @@
         });
       });
 
+      // Append 3D metallic & rubber hardware meshes (handles, hinges, slides, hooks, anchors, bolts, casters, vise)
+      if (this.showHardware && Array.isArray(this.assembly.hardwareVisuals)) {
+        const hwExplode = explodeDist * 0.72;
+        this.assembly.hardwareVisuals.forEach((hw) => {
+          const dx = hw.x;
+          const dy = hw.y - dims.h * 0.45;
+          const dz = hw.z;
+          const dlen = Math.hypot(dx, dy, dz) || 1;
+          const cx = hw.x + (this.explode > 0.01 ? (dx / dlen) * hwExplode : 0);
+          const cy = hw.y + (this.explode > 0.01 ? (dy / dlen) * hwExplode * 0.5 : 0);
+          const cz = hw.z + (this.explode > 0.01 ? (dz / dlen) * hwExplode : 0);
+
+          const start = vertCursor;
+          const hwVerts = [];
+          if (hw.shape === "cylinder") {
+            appendCylinderMesh(hwVerts, hw, cx, cy, cz);
+          } else {
+            appendBoxMesh(hwVerts, hw, cx, cy, cz, false, null, 1.0);
+          }
+          for (let i = 0; i < hwVerts.length; i++) allVerts.push(hwVerts[i]);
+          const count = hwVerts.length / 12;
+          vertCursor += count;
+
+          this.drawBatches.push({
+            pt: hw,
+            cx, cy, cz,
+            isHardware: true,
+            finish: hw.finish || "steel",
+            start,
+            count,
+            seed: 0,
+            translucent: false,
+          });
+        });
+      }
+
       const gl = this.gl;
       gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(allVerts), gl.DYNAMIC_DRAW);
@@ -1066,6 +1130,7 @@
       this.lastExplodeBuilt = this.explode;
       this.lastThemeDark = isDark;
       this.lastWoodBuilt = this.woodOverride;
+      this.lastHardwareBuilt = this.showHardware;
     }
 
     render() {
@@ -1073,7 +1138,7 @@
       if (!gl || !this.assembly) return;
 
       const isDark = document.documentElement.dataset.theme === "dark";
-      if (this.lastExplodeBuilt !== this.explode || this.lastThemeDark !== isDark || this.lastWoodBuilt !== this.woodOverride) {
+      if (this.lastExplodeBuilt !== this.explode || this.lastThemeDark !== isDark || this.lastWoodBuilt !== this.woodOverride || this.lastHardwareBuilt !== this.showHardware) {
         this._rebuildMeshes();
       }
 
@@ -1121,7 +1186,7 @@
       }
       gl.depthMask(true);
 
-      // 2. Draw 3D Wood Parts (Opaque first, then Translucent Acrylic / X-Ray)
+      // 2. Draw 3D Wood Parts & Metallic Hardware (Opaque first, then Translucent Acrylic / X-Ray)
       gl.useProgram(this.woodProg);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
       const stride = 48;
@@ -1140,6 +1205,22 @@
       gl.uniform1f(this.wLoc.uModelH, dims.h);
 
       const drawBatch = (b, forceAlpha) => {
+        if (b.isHardware) {
+          const mf = HARDWARE_FINISHES[b.finish] || HARDWARE_FINISHES.steel;
+          gl.uniform3f(this.wLoc.uHalfExt, b.pt.sx / 2, b.pt.sy / 2, b.pt.sz / 2);
+          gl.uniform3fv(this.wLoc.uWoodBase, mf.base);
+          gl.uniform3fv(this.wLoc.uWoodRing, mf.base);
+          gl.uniform3fv(this.wLoc.uWoodLight, mf.light);
+          gl.uniform1f(this.wLoc.uRingScale, -1.0);
+          gl.uniform1f(this.wLoc.uRayStrength, mf.metal);
+          gl.uniform1f(this.wLoc.uIsSheet, 0.0);
+          gl.uniform1f(this.wLoc.uGrainAxis, 0.0);
+          gl.uniform1f(this.wLoc.uSeed, 0.0);
+          gl.uniform1f(this.wLoc.uSelected, 0.0);
+          gl.uniform1f(this.wLoc.uAlpha, this.xray ? 0.92 : forceAlpha);
+          gl.drawArrays(gl.TRIANGLES, b.start, b.count);
+          return;
+        }
         const sp = (window.WOOD_SPECIES && window.WOOD_SPECIES[b.matKey]) || window.WOOD_SPECIES.oak;
         const cBase = hexToVec3(sp.color);
         const cRing = hexToVec3(sp.ring || sp.endGrain || sp.color);
@@ -1163,8 +1244,15 @@
       };
 
       if (this.xray) {
+        gl.disable(gl.BLEND);
+        for (const b of this.drawBatches) {
+          if (b.isHardware) drawBatch(b, 1.0);
+        }
+        gl.enable(gl.BLEND);
         gl.depthMask(false);
-        for (const b of this.drawBatches) drawBatch(b, 0.34);
+        for (const b of this.drawBatches) {
+          if (!b.isHardware) drawBatch(b, 0.32);
+        }
         gl.depthMask(true);
       } else {
         gl.disable(gl.BLEND);
@@ -1197,6 +1285,7 @@
       const bestRep = new Map();
 
       for (const b of this.drawBatches) {
+        if (b.isHardware) continue;
         const pt = b.pt;
         const hx = pt.sx / 2, hy = pt.sy / 2, hz = pt.sz / 2;
         const corners = [
