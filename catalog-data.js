@@ -1,5 +1,11 @@
-// Auto-verified 222 Woodworking Projects Database (Meistro Brėžiniai 222)
+// Auto-verified 222 Woodworking Projects Database (Meistro Brėžiniai 222 — v3 Daylight + Birdhouses & Feeders)
 window.CATALOG_CATEGORIES = [
+  {
+    "id": "birds",
+    "name": "Inkilai ir lesyklėlės",
+    "short": "Inkilai ir lesyklos",
+    "icon": "bird"
+  },
   {
     "id": "tables",
     "name": "Stalai ir darbo vietos",
@@ -50,7 +56,7 @@ window.CATALOG_CATEGORIES = [
   },
   {
     "id": "pets",
-    "name": "Augintiniams ir gamtai",
+    "name": "Augintiniams",
     "short": "Augintiniai",
     "icon": "paw"
   },
@@ -63,18 +69,683 @@ window.CATALOG_CATEGORIES = [
 ];
 
 window.WOOD_SPECIES = {
-  oak: { id: "oak", name: "Ąžuolas", color: "#c89b62", dark: "#8e6635", light: "#dfcba8", endGrain: "#a87943", sheet: false, eurM3: 1450 },
-  ash: { id: "ash", name: "Uosis", color: "#dcc6a0", dark: "#a58d65", light: "#efe2ca", endGrain: "#bea378", sheet: false, eurM3: 1180 },
-  walnut: { id: "walnut", name: "Riešutmedis", color: "#745038", dark: "#4b3120", light: "#9d7458", endGrain: "#5c3d28", sheet: false, eurM3: 2400 },
-  pine: { id: "pine", name: "Pušis / Eglė C24", color: "#e3be7e", dark: "#b08949", light: "#f3dfb8", endGrain: "#c69e5d", sheet: false, eurM3: 460 },
-  thermo_pine: { id: "thermo_pine", name: "Termomediena", color: "#9c6b43", dark: "#6c4628", light: "#bd8d64", endGrain: "#7f5432", sheet: false, eurM3: 720 },
-  birch_ply: { id: "birch_ply", name: "Beržo fanera", color: "#dfcaa4", dark: "#9e8358", light: "#f2e5cb", endGrain: "#b69463", sheet: true, eurM2: 34 }
+  oak: { id: "oak", name: "Ąžuolas", color: "#c9965b", ring: "#93622f", light: "#dfc195", endGrain: "#a4713c", rayStrength: 0.35, ringScale: 1.0, sheet: false, eurM3: 1450 },
+  ash: { id: "ash", name: "Uosis", color: "#e3cfa9", ring: "#b59668", light: "#f2e5cb", endGrain: "#c2a579", rayStrength: 0.08, ringScale: 1.15, sheet: false, eurM3: 1180 },
+  walnut: { id: "walnut", name: "Riešutmedis", color: "#6d4831", ring: "#3e2516", light: "#8f6549", endGrain: "#523421", rayStrength: 0.12, ringScale: 0.9, sheet: false, eurM3: 2400 },
+  pine: { id: "pine", name: "Pušis / Eglė C24", color: "#e8c483", ring: "#ba8942", light: "#f6e3ba", endGrain: "#cb9d56", rayStrength: 0.04, ringScale: 1.35, sheet: false, eurM3: 460 },
+  thermo_pine: { id: "thermo_pine", name: "Termomediena", color: "#98663d", ring: "#633d1f", light: "#b68358", endGrain: "#7a4e2c", rayStrength: 0.06, ringScale: 1.25, sheet: false, eurM3: 720 },
+  birch_ply: { id: "birch_ply", name: "Beržo fanera", color: "#ead8b7", ring: "#cfa978", light: "#f5ead4", endGrain: "#b58d59", rayStrength: 0.0, ringScale: 0.65, sheet: true, eurM2: 34 },
+  acrylic: { id: "acrylic", name: "Organinis stiklas (PMMA)", color: "#bfe4f7", ring: "#93c5fd", light: "#e0f2fe", endGrain: "#7dd3fc", rayStrength: 0.0, ringScale: 0.0, sheet: true, eurM2: 42, translucent: true }
 };
 
 window.CATALOG_PROJECTS = [
   {
     "id": 1,
     "code": "MB-001",
+    "title": "Didžiosios zylės klasikinis inkilas (Ø32 mm)",
+    "enTags": "great tit classic birdhouse 32mm",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "bird_house",
+    "difficulty": "Pradedantysis",
+    "hours": 2.0,
+    "wood": "pine",
+    "woodLabel": "Kalibruota pušis / eglė C24",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
+    "dims": {
+      "w": 170,
+      "d": 190,
+      "h": 300
+    },
+    "params": {
+      "boardT": 20,
+      "holeDia": 32,
+      "hasPerch": true,
+      "guardPlate": true
+    },
+    "summary": "Ornitologų patvirtintų proporcijų zylės inkilas: vidus 120×120 mm, įleistas drenažinis dugnas, Ø32 mm landa 180 mm aukštyje nuo dugno ir atidaromas šonas rudens valymui."
+  },
+  {
+    "id": 2,
+    "code": "MB-002",
+    "title": "Mėlynosios zylės ir musinukės inkilas (Ø28 mm)",
+    "enTags": "blue tit pied flycatcher birdhouse 28mm",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "bird_house",
+    "difficulty": "Pradedantysis",
+    "hours": 2.0,
+    "wood": "pine",
+    "woodLabel": "Kalibruota pušis / eglė C24",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
+    "dims": {
+      "w": 155,
+      "d": 175,
+      "h": 275
+    },
+    "params": {
+      "boardT": 20,
+      "holeDia": 28,
+      "hasPerch": false,
+      "guardPlate": true
+    },
+    "summary": "Ø28 mm landa apsaugo smulkiųjų zylių lizdą nuo didžiųjų zylių ir žvirblių konkurencijos; su ąžuoline apsauga nuo genio."
+  },
+  {
+    "id": 3,
+    "code": "MB-003",
+    "title": "Varnėno sodybos inkilas dvišlaičiu stogu (Ø48 mm)",
+    "enTags": "starling gable roof birdhouse 48mm",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "bird_house",
+    "difficulty": "Pradedantysis",
+    "hours": 2.5,
+    "wood": "pine",
+    "woodLabel": "Kalibruota pušis / eglė C24",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
+    "dims": {
+      "w": 215,
+      "d": 235,
+      "h": 380
+    },
+    "params": {
+      "boardT": 22,
+      "holeDia": 48,
+      "gableRoof": true,
+      "hasPerch": true
+    },
+    "summary": "Klasikinis lietuviškos sodybos pavasario šauklių inkilas su Ø48 mm landa, tupykla ir plačiu dvišlaičiu stogeliu."
+  },
+  {
+    "id": 4,
+    "code": "MB-004",
+    "title": "Varnėno vienšlaitis miško inkilas (Ø50 mm)",
+    "enTags": "starling sloped roof forest nesting box",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "bird_house",
+    "difficulty": "Pradedantysis",
+    "hours": 2.0,
+    "wood": "pine",
+    "woodLabel": "Kalibruota pušis / eglė C24",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
+    "dims": {
+      "w": 210,
+      "d": 230,
+      "h": 360
+    },
+    "params": {
+      "boardT": 22,
+      "holeDia": 50,
+      "hasPerch": true
+    },
+    "summary": "Paprastos ir itin patvarios konstrukcijos vienšlaitis inkilas kabinimui 4–6 m aukštyje sode ar pamiškėje."
+  },
+  {
+    "id": 5,
+    "code": "MB-005",
+    "title": "Raudonuodegės ir baltosios kielės pusiau atviras inkilas",
+    "enTags": "black redstart wagtail open front robin box",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "birdhouse_open_front",
+    "difficulty": "Pradedantysis",
+    "hours": 2.0,
+    "wood": "thermo_pine",
+    "woodLabel": "Impregnuota / termo pušis",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
+    "dims": {
+      "w": 190,
+      "d": 210,
+      "h": 250
+    },
+    "params": {
+      "boardT": 20,
+      "frontRatio": 0.48,
+      "balcony": true
+    },
+    "summary": "Pusiau atviras fasadas pritaikytas paukščiams, nemėgstantiems tamsių drevinių landų; gilus stogelis saugo nuo kačių ir varnų."
+  },
+  {
+    "id": 6,
+    "code": "MB-006",
+    "title": "Pilkosios musinukės pastogės atviras lizdas",
+    "enTags": "spotted flycatcher open nestingledge box",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "birdhouse_open_front",
+    "difficulty": "Pradedantysis",
+    "hours": 1.5,
+    "wood": "pine",
+    "woodLabel": "Kalibruota pušis / eglė C24",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
+    "dims": {
+      "w": 175,
+      "d": 185,
+      "h": 220
+    },
+    "params": {
+      "boardT": 18,
+      "frontRatio": 0.42,
+      "balcony": false
+    },
+    "summary": "Tvirtinamas ant sodo namelio sienos vijoklių apsuptyje — atvira viršutinė dalis leidžia paukščiams laisvai stebėti aplinką."
+  },
+  {
+    "id": 7,
+    "code": "MB-007",
+    "title": "Lipučio pleištinis inkilas kamienui (Šoninė landa)",
+    "enTags": "treecreeper wedge bark birdhouse",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "birdhouse_wedge",
+    "difficulty": "Vidutinis",
+    "hours": 3.0,
+    "wood": "pine",
+    "woodLabel": "Kalibruota pušis / eglė C24",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
+    "dims": {
+      "w": 170,
+      "d": 185,
+      "h": 340
+    },
+    "params": {
+      "boardT": 18,
+      "holeDia": 30
+    },
+    "summary": "Trikampio pleišto profilio inkilas su šonine anga prie pat medžio žievės, kad liputis įropotų tiesiai išilgai kamieno."
+  },
+  {
+    "id": 8,
+    "code": "MB-008",
+    "title": "Čiurlio horizontalus pastogės inkilas",
+    "enTags": "common swift horizontal under eave box",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "birdhouse_horizontal",
+    "difficulty": "Pradedantysis",
+    "hours": 2.5,
+    "wood": "thermo_pine",
+    "woodLabel": "Impregnuota / termo pušis",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
+    "dims": {
+      "w": 420,
+      "d": 195,
+      "h": 185
+    },
+    "params": {
+      "boardT": 20,
+      "holeDia": 46
+    },
+    "summary": "Ilgas horizontalus lizdas kabinimui po stogo karnizu (>=5 m aukštyje); šoninė pažeminta landa apsaugo jauniklius nuo iškritimo."
+  },
+  {
+    "id": 9,
+    "code": "MB-009",
+    "title": "Klykuolės ir dančiasnapio paupio inkilas (Ø85 mm)",
+    "enTags": "goldeneye duck riverside large nesting box",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "bird_house",
+    "difficulty": "Vidutinis",
+    "hours": 3.5,
+    "wood": "pine",
+    "woodLabel": "Kalibruota pušis / eglė C24",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
+    "dims": {
+      "w": 285,
+      "d": 310,
+      "h": 540
+    },
+    "params": {
+      "boardT": 24,
+      "holeDia": 85,
+      "hasPerch": false
+    },
+    "summary": "Didelio tūrio storasienis (24 mm) inkilas vandens paukščiams su vidiniais horizontalių įpjovų laipteliais jaunikliams išlipti."
+  },
+  {
+    "id": 10,
+    "code": "MB-010",
+    "title": "Naminės pelėdos didysis miško inkilas (Ø115 mm)",
+    "enTags": "tawny owl large nesting box 115mm",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "bird_house",
+    "difficulty": "Vidutinis",
+    "hours": 4.0,
+    "wood": "pine",
+    "woodLabel": "Kalibruota pušis / eglė C24",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
+    "dims": {
+      "w": 320,
+      "d": 340,
+      "h": 580
+    },
+    "params": {
+      "boardT": 25,
+      "holeDia": 115,
+      "hasPerch": true
+    },
+    "summary": " masyvus pelėdinių paukščių inkilas su plačia tūpimo kartele ir vėdinimo tarpeliais po stogu."
+  },
+  {
+    "id": 11,
+    "code": "MB-011",
+    "title": "Kukučio ir žalvarnio stepinis inkilas (Ø62 mm)",
+    "enTags": "hoopoe roller nesting box 62mm",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "bird_house",
+    "difficulty": "Pradedantysis",
+    "hours": 2.8,
+    "wood": "thermo_pine",
+    "woodLabel": "Impregnuota / termo pušis",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
+    "dims": {
+      "w": 240,
+      "d": 260,
+      "h": 410
+    },
+    "params": {
+      "boardT": 22,
+      "holeDia": 62,
+      "gableRoof": true,
+      "guardPlate": true
+    },
+    "summary": "Sustiprinta konstrukcija retiesiems Lietuvos paukščiams su metaline arba ąžuoline landos apsauga nuo kiaunių."
+  },
+  {
+    "id": 12,
+    "code": "MB-012",
+    "title": "Šikšnosparnių dviejų kamerų rievėtas inkilas",
+    "enTags": "two chamber grooved bat roost house",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "bat_house",
+    "difficulty": "Vidutinis",
+    "hours": 3.0,
+    "wood": "thermo_pine",
+    "woodLabel": "Impregnuota / termo pušis",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
+    "dims": {
+      "w": 290,
+      "d": 115,
+      "h": 560
+    },
+    "params": {
+      "boardT": 18,
+      "chambers": 2
+    },
+    "summary": "Tamsios termomedienos saulėje įšylantis inkilas su apatine tūpimo lenta ir dviem 19 mm pločio rievėtomis kameromis."
+  },
+  {
+    "id": 13,
+    "code": "MB-013",
+    "title": "Klasikinė dvišlaitė sodo lesyklėlė ant 4 kolonėlių",
+    "enTags": "classic 4 post gable garden bird feeder",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "feeder_gazebo",
+    "difficulty": "Pradedantysis",
+    "hours": 3.0,
+    "wood": "thermo_pine",
+    "woodLabel": "Impregnuota / termo pušis",
+    "isSheet": false,
+    "joineryKey": "dowel",
+    "joinery": "Kaiščiai Ø8 mm + PVA D3 klijai",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 360,
+      "d": 300,
+      "h": 310
+    },
+    "params": {
+      "boardT": 16,
+      "postT": 26,
+      "trayLip": 38
+    },
+    "summary": "Atvira iš visų keturių pusių pavėsinės stiliaus lesyklėlė su aukštais sėklų borteliais, vandens nutekėjimo kampais ir dviem tupyklomis."
+  },
+  {
+    "id": 14,
+    "code": "MB-014",
+    "title": "Didžioji sodybos parko lesyklėlė-pavėsinė (XL)",
+    "enTags": "large estate gazebo bird feeder pavilion",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "feeder_gazebo",
+    "difficulty": "Vidutinis",
+    "hours": 4.5,
+    "wood": "oak",
+    "woodLabel": "Ąžuolo masyvas",
+    "isSheet": false,
+    "joineryKey": "mt",
+    "joinery": "Dygis ir išdroža (Mortise & Tenon)",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 480,
+      "d": 400,
+      "h": 380
+    },
+    "params": {
+      "boardT": 18,
+      "postT": 34,
+      "trayLip": 45
+    },
+    "summary": "Reprezentacinė ąžuolinė lesyklėlė su didele stogo užlaida, apsauganti grūdus net per pūgą."
+  },
+  {
+    "id": 15,
+    "code": "MB-015",
+    "title": "Bunkerinė sėklų dozuojanti lesyklėlė su stiklu",
+    "enTags": "gravity hopper seed bird feeder acrylic window",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "feeder_hopper",
+    "difficulty": "Vidutinis",
+    "hours": 4.0,
+    "wood": "oak",
+    "woodLabel": "Ąžuolo masyvas",
+    "isSheet": false,
+    "joineryKey": "dado",
+    "joinery": "Išdroža (Dado) + medsraigčiai",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 340,
+      "d": 280,
+      "h": 330
+    },
+    "params": {
+      "boardT": 16,
+      "hopperCapL": 2.5
+    },
+    "summary": "Savaime byrančių saulėgrąžų bunkeris su skaidriais organinio stiklo langeliais iš abiejų pusių ir pakeliamu stogeliu papildymui."
+  },
+  {
+    "id": 16,
+    "code": "MB-016",
+    "title": "Kompaktiška kabinama bunkerinė lesyklėlė balkonui",
+    "enTags": "compact hanging hopper bird feeder",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "feeder_hopper",
+    "difficulty": "Pradedantysis",
+    "hours": 3.0,
+    "wood": "thermo_pine",
+    "woodLabel": "Impregnuota / termo pušis",
+    "isSheet": false,
+    "joineryKey": "dado",
+    "joinery": "Išdroža (Dado) + medsraigčiai",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 260,
+      "d": 230,
+      "h": 270
+    },
+    "params": {
+      "boardT": 15,
+      "hopperCapL": 1.4
+    },
+    "summary": "Švari ir ekonomiška lesyklėlė — paukščiai neiškapsto sėklų ant žemės, užtenka papildyti kartą per savaitę."
+  },
+  {
+    "id": 17,
+    "code": "MB-017",
+    "title": "Pastatoma sodo lesyklėlė ant stulpo (1500 mm)",
+    "enTags": "freestanding pedestal pole bird feeder",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "feeder_pedestal",
+    "difficulty": "Vidutinis",
+    "hours": 5.5,
+    "wood": "thermo_pine",
+    "woodLabel": "Impregnuota / termo pušis",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 540,
+      "d": 540,
+      "h": 1500
+    },
+    "params": {
+      "boardT": 18,
+      "postT": 70
+    },
+    "summary": "Pilnas pastatomas sodo kompleksas su kryžmine pėda, apsaugine apkaba nuo kačių ir dvišlaite lesykla viršuje."
+  },
+  {
+    "id": 18,
+    "code": "MB-018",
+    "title": "Žiemos taukinukų ir obuolių stotelė su stogeliu",
+    "enTags": "winter suet cake and apple bird feeder",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "feeder_suet",
+    "difficulty": "Pradedantysis",
+    "hours": 2.0,
+    "wood": "ash",
+    "woodLabel": "Uosio masyvas",
+    "isSheet": false,
+    "joineryKey": "dowel",
+    "joinery": "Kaiščiai Ø8 mm + PVA D3 klijai",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 240,
+      "d": 180,
+      "h": 290
+    },
+    "params": {
+      "boardT": 16
+    },
+    "summary": "Vertikalus rėmas riebaliniams kukuliams ir centrinis smeigtukas obuoliui su dviem patogiomis uosinėmis tupyklomis."
+  },
+  {
+    "id": 19,
+    "code": "MB-019",
+    "title": "Langinė panoraminė lesyklėlė prie stiklo",
+    "enTags": "window mount panoramic bird feeder",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "birdhouse_open_front",
+    "difficulty": "Pradedantysis",
+    "hours": 2.0,
+    "wood": "oak",
+    "woodLabel": "Ąžuolo masyvas",
+    "isSheet": false,
+    "joineryKey": "miter",
+    "joinery": "45° įstrižas pjūvis su kaiščiais",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 300,
+      "d": 160,
+      "h": 210
+    },
+    "params": {
+      "boardT": 15,
+      "frontRatio": 0.24,
+      "balcony": true
+    },
+    "summary": "Žemas priekinis sėklų bortelis ir plati apžvalgos anga leidžia iš arti stebėti zyles tiesiai pro kambario langą."
+  },
+  {
+    "id": 20,
+    "code": "MB-020",
+    "title": "Voveraičių lesyklėlė su pakeliamu dangteliu",
+    "enTags": "wooden squirrel picnic flip top feeder",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "squirrel_feeder",
+    "difficulty": "Pradedantysis",
+    "hours": 2.5,
+    "wood": "thermo_pine",
+    "woodLabel": "Impregnuota / termo pušis",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 240,
+      "d": 310,
+      "h": 270
+    },
+    "params": {
+      "boardT": 16
+    },
+    "summary": "Priekinė sėdėjimo aikštelė, skaidrus priekinis langelis riešutams matyti ir lengvas šarnyrinis dangtelis, kurį voverė pakelia pati."
+  },
+  {
+    "id": 21,
+    "code": "MB-021",
+    "title": "Dvipusė riešutų ir saulėgrąžų lesyklėlė-namelis",
+    "enTags": "dual chamber peanut sunflower hopper feeder",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "feeder_hopper",
+    "difficulty": "Vidutinis",
+    "hours": 4.5,
+    "wood": "walnut",
+    "woodLabel": "Amerikietiškas riešutmedis",
+    "isSheet": false,
+    "joineryKey": "dado",
+    "joinery": "Išdroža (Dado) + medsraigčiai",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 380,
+      "d": 290,
+      "h": 350
+    },
+    "params": {
+      "boardT": 16,
+      "dualChamber": true
+    },
+    "summary": "Vidinė pertvara leidžia vienoje pusėje pilti juodąsias saulėgrąžas, kitoje — skaldytus žemės riešutus."
+  },
+  {
+    "id": 22,
+    "code": "MB-022",
+    "title": "Šešiakampė kabinama sodo lesyklėlė-žibintas",
+    "enTags": "hexagonal hanging lantern bird feeder",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "feeder_gazebo",
+    "difficulty": "Meistras",
+    "hours": 5.5,
+    "wood": "oak",
+    "woodLabel": "Ąžuolo masyvas",
+    "isSheet": false,
+    "joineryKey": "miter",
+    "joinery": "45° įstrižas pjūvis su kaiščiais",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 340,
+      "d": 320,
+      "h": 330
+    },
+    "params": {
+      "boardT": 16,
+      "postT": 24,
+      "trayLip": 36
+    },
+    "summary": "Elegantiškos simetrijos lesyklėlė su šešiomis atramėlėmis ir vario / nerūdijančio plieno kabinimo kilpa."
+  },
+  {
+    "id": 23,
+    "code": "MB-023",
+    "title": "Kombinuota vasaros girdyklėlė ir žiemos lesyklėlė",
+    "enTags": "combo bird bath bowl and seed platform feeder",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "pet_bowl_stand",
+    "difficulty": "Pradedantysis",
+    "hours": 2.5,
+    "wood": "thermo_pine",
+    "woodLabel": "Impregnuota / termo pušis",
+    "isSheet": false,
+    "joineryKey": "dowel",
+    "joinery": "Kaiščiai Ø8 mm + PVA D3 klijai",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 420,
+      "d": 240,
+      "h": 140
+    },
+    "params": {
+      "boardT": 18,
+      "bowls": 2,
+      "bowlDia": 150
+    },
+    "summary": "Dvi Ø150 mm išpjovos: vienam dubenėliui su švariu vandeniu karštą vasarą, kitam — grūdų mišiniui."
+  },
+  {
+    "id": 24,
+    "code": "MB-024",
+    "title": "Atvira platforminė lesyklėlė ant terasos turėklo",
+    "enTags": "deck railing tray platform bird feeder",
+    "category": "birds",
+    "categoryName": "Inkilai ir lesyklėlės",
+    "archetype": "serving_tray",
+    "difficulty": "Pradedantysis",
+    "hours": 1.5,
+    "wood": "thermo_pine",
+    "woodLabel": "Impregnuota / termo pušis",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 440,
+      "d": 280,
+      "h": 65
+    },
+    "params": {
+      "boardT": 18,
+      "isTote": false
+    },
+    "summary": "Žemo profilio atvira lesimo aikštelė su drenažiniu dugnu strazdams, bukučiams ir kikiliams."
+  },
+  {
+    "id": 25,
+    "code": "MB-025",
     "title": "Klasikinis 6 vietų ąžuolinis valgomojo stalas",
     "enTags": "oak dining table 6 person apron",
     "category": "tables",
@@ -100,11 +771,11 @@ window.CATALOG_PROJECTS = [
       "overhang": 70,
       "planks": 5
     },
-    "summary": "Tvirtas šeimos valgomojo stalas su 75×75 mm kojomis ir tradiciniu rėmu (apron), tvirtinamu Z formos plokštelėmis medienos vaikščiojimui."
+    "summary": "Tvirtas šeimos valgomojo stalas su 75×75 mm kojomis ir tradiciniu rėmu (apron), tvirtinamu Z formos plokštelėmis."
   },
   {
-    "id": 2,
-    "code": "MB-002",
+    "id": 26,
+    "code": "MB-026",
     "title": "Skandinaviškas uosinis valgomojo stalas (8 vietų)",
     "enTags": "scandinavian ash dining table large",
     "category": "tables",
@@ -134,8 +805,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Erdvus šviesaus uosio stalas su centriniu skersiniu stabilumui ir švelniai nusklembtomis briaunomis."
   },
   {
-    "id": 3,
-    "code": "MB-003",
+    "id": 27,
+    "code": "MB-027",
     "title": "Kompaktiškas virtuvės stalas mažam butui",
     "enTags": "compact apartment kitchen table",
     "category": "tables",
@@ -164,8 +835,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Ergonomiškas 2–4 asmenų stalas siaurai virtuvei su greitu paslėptų varžtų surinkimu."
   },
   {
-    "id": 4,
-    "code": "MB-004",
+    "id": 28,
+    "code": "MB-028",
     "title": "Kaimiškas ožių (Trestle) valgomojo stalas",
     "enTags": "farmhouse trestle dining table",
     "category": "tables",
@@ -193,8 +864,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Storas 40 mm stalviršis ant dviejų masyvių koloninių atramų, sujungtų pleištu fiksuojamu apatiniu skersiniu."
   },
   {
-    "id": 5,
-    "code": "MB-005",
+    "id": 29,
+    "code": "MB-029",
     "title": "Kvadratinis pjedestalinis pusryčių staliukas",
     "enTags": "square pedestal bistro breakfast table",
     "category": "tables",
@@ -221,8 +892,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Centrinė kolona su kryžmine pėda palieka laisvą vietą keliams iš visų keturių pusių."
   },
   {
-    "id": 6,
-    "code": "MB-006",
+    "id": 30,
+    "code": "MB-030",
     "title": "Žemas svetainės kavos staliukas su lentyna",
     "enTags": "coffee table with lower slatted shelf",
     "category": "tables",
@@ -250,8 +921,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Klasikinių proporcijų žurnalinis staliukas su apatine groteline lentyna knygoms ir pulteliams."
   },
   {
-    "id": 7,
-    "code": "MB-007",
+    "id": 31,
+    "code": "MB-031",
     "title": "Riešutmedžio Mid-Century kavos staliukas",
     "enTags": "mid century walnut coffee table",
     "category": "tables",
@@ -280,8 +951,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Elegantiškas tamsaus riešutmedžio staliukas su lengvu išsikišimu ir subtiliu 45° apatiniu nuožulnumu."
   },
   {
-    "id": 8,
-    "code": "MB-008",
+    "id": 32,
+    "code": "MB-032",
     "title": "Kvadratinis Lounge staliukas svetainei",
     "enTags": "square low lounge coffee table",
     "category": "tables",
@@ -309,8 +980,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Platus kvadratinis kavos staliukas prie kampinės sofos su tvirta apatine lentyna."
   },
   {
-    "id": 9,
-    "code": "MB-009",
+    "id": 33,
+    "code": "MB-033",
     "title": "Pristumiamas C formos sofos staliukas kompiuteriui",
     "enTags": "c shaped sofa laptop side table",
     "category": "tables",
@@ -336,8 +1007,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Pakišama apatinė pėda leidžia prisitraukti stalviršį tiesiai virš sofos sėdynės darbui su nešiojamu kompiuteriu."
   },
   {
-    "id": 10,
-    "code": "MB-010",
+    "id": 34,
+    "code": "MB-034",
     "title": "Siaura prieškambario konsolė su dviem stalčiais",
     "enTags": "narrow entryway console table drawers",
     "category": "tables",
@@ -366,9 +1037,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Tik 340 mm gylio konsolė koridoriui su dviem stalčiais raktams ir apatine atrama."
   },
   {
-    "id": 11,
-    "code": "MB-011",
-    "title": " Konsolinis staliukas už sofos (Sofa Bar)",
+    "id": 35,
+    "code": "MB-035",
+    "title": "Konsolinis staliukas už sofos (Sofa Bar)",
     "enTags": "behind sofa console bar table",
     "category": "tables",
     "categoryName": "Stalai ir darbo vietos",
@@ -397,8 +1068,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Ilgas siauras staliukas tarp sofos ir sienos šviestuvams, knygoms ar įkrovikliams."
   },
   {
-    "id": 12,
-    "code": "MB-012",
+    "id": 36,
+    "code": "MB-036",
     "title": "Namų biuro rašomasis stalas su 2 stalčiais",
     "enTags": "home office writing desk drawers",
     "category": "tables",
@@ -427,8 +1098,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Ergonomiškas darbo stalas su plačiu stalviršiu dviem monitoriams ir dviem integruotais stalčiais."
   },
   {
-    "id": 13,
-    "code": "MB-013",
+    "id": 37,
+    "code": "MB-037",
     "title": "Kompaktiškas studento rašomasis stalas",
     "enTags": "compact student study desk",
     "category": "tables",
@@ -457,8 +1128,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Lengvas ir racionalus beržo faneros rašomasis stalas mažam kambariui."
   },
   {
-    "id": 14,
-    "code": "MB-014",
+    "id": 38,
+    "code": "MB-038",
     "title": "Architekto braižymo ir kūrybos stalas (Trestle)",
     "enTags": "architect drafting trestle desk",
     "category": "tables",
@@ -486,8 +1157,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Platus studijinis stalas ant dviejų stabilių atramų su apatine lentyna rulonams."
   },
   {
-    "id": 15,
-    "code": "MB-015",
+    "id": 39,
+    "code": "MB-039",
     "title": "Japoniškas žemas arbatos staliukas (Chabudai)",
     "enTags": "japanese low tea table chabudai",
     "category": "tables",
@@ -516,8 +1187,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tradicinių japoniškų proporcijų žemas grindų staliukas meditacijai ir arbatos ceremonijai."
   },
   {
-    "id": 16,
-    "code": "MB-016",
+    "id": 40,
+    "code": "MB-040",
     "title": "Šachmatų ir stalo žaidimų staliukas",
     "enTags": "chess game side table",
     "category": "tables",
@@ -544,8 +1215,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Kompaktiškas dvikovų staliukas su pjedestaline koja ir rėmu inkrustuotai šachmatų lentai."
   },
   {
-    "id": 17,
-    "code": "MB-017",
+    "id": 41,
+    "code": "MB-041",
     "title": "Aukštas baro stalas virtuvei (Counter Height)",
     "enTags": "high pub bar table kitchen",
     "category": "tables",
@@ -575,8 +1246,8 @@ window.CATALOG_PROJECTS = [
     "summary": "1020 mm aukščio baro stalas su apatiniu pakoju skersiniu patogiam sėdėjimui ant baro kėdžių."
   },
   {
-    "id": 18,
-    "code": "MB-018",
+    "id": 42,
+    "code": "MB-042",
     "title": "Šoninis staliukas prie fotelio su žurnalų lentyna",
     "enTags": "armchair end table with shelf",
     "category": "tables",
@@ -604,8 +1275,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Patogaus ranktūrio aukščio staliukas kavos puodeliui ir skaitomai knygai."
   },
   {
-    "id": 19,
-    "code": "MB-019",
+    "id": 43,
+    "code": "MB-043",
     "title": "Sudėtinis lizdinis staliukas – Didysis modulis",
     "enTags": "nesting table large module",
     "category": "tables",
@@ -631,8 +1302,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Atviros U/C konstrukcijos staliukas, po kuriuo telpa mažesnis lizdinis staliukas."
   },
   {
-    "id": 20,
-    "code": "MB-020",
+    "id": 44,
+    "code": "MB-044",
     "title": "Sudėtinis lizdinis staliukas – Mažasis modulis",
     "enTags": "nesting table small module",
     "category": "tables",
@@ -658,8 +1329,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Kompaktiškas antrasis lizdinio komplekto staliukas, tiksliai telpantis po didžiuoju."
   },
   {
-    "id": 21,
-    "code": "MB-021",
+    "id": 45,
+    "code": "MB-045",
     "title": "Muzikos prodiuserio ir sintezatoriaus stalas",
     "enTags": "music studio desk keyboard shelf",
     "category": "tables",
@@ -688,8 +1359,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Gilus darbo stalas garso kolonėlėms, garso plokštei ir MIDI klaviatūrai."
   },
   {
-    "id": 22,
-    "code": "MB-022",
+    "id": 46,
+    "code": "MB-046",
     "title": "Masyvus ąžuolinis pasitarimų stalas (2400 mm)",
     "enTags": "boardroom conference table oak",
     "category": "tables",
@@ -717,8 +1388,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Reprezentacinis 8–10 vietų stalas su masyviomis atramomis ir išilginiu ryšiu."
   },
   {
-    "id": 23,
-    "code": "MB-023",
+    "id": 47,
+    "code": "MB-047",
     "title": "Virtuvės salos stacionarus darbastalis-stalas",
     "enTags": "butcher block kitchen island table",
     "category": "tables",
@@ -746,8 +1417,8 @@ window.CATALOG_PROJECTS = [
     "summary": "900 mm darbinio aukščio virtuvės sala su 40 mm stalviršiu ir groteline lentyna puodams."
   },
   {
-    "id": 24,
-    "code": "MB-024",
+    "id": 48,
+    "code": "MB-048",
     "title": "Minimalistinis pusės medžio (Half-Lap) kavos staliukas",
     "enTags": "minimalist half lap coffee table",
     "category": "tables",
@@ -776,96 +1447,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Švarios skandinaviškos linijos su tiksliais pusės medžio suleidimais kampuose."
   },
   {
-    "id": 25,
-    "code": "MB-025",
-    "title": "Siauras radiatoriaus / palangės konsolinis stalas",
-    "enTags": "slim radiator hallway console table",
-    "category": "tables",
-    "categoryName": "Stalai ir darbo vietos",
-    "archetype": "apron_table",
-    "difficulty": "Pradedantysis",
-    "hours": 6,
-    "wood": "oak",
-    "woodLabel": "Ąžuolo masyvas",
-    "isSheet": false,
-    "joineryKey": "pocket",
-    "joinery": "Paslėpti varžtai (Kreg Pocket Hole)",
-    "finish": "Kietasis vaško aliejus (2 sluoksniai)",
-    "dims": {
-      "w": 1300,
-      "d": 240,
-      "h": 840
-    },
-    "params": {
-      "boardT": 24,
-      "legT": 38,
-      "apronH": 65,
-      "overhang": 20,
-      "planks": 2,
-      "stretcher": true
-    },
-    "summary": "Ypač siauras 240 mm staliukas pastatymui virš žemo radiatoriaus ar siauroje nišoje."
-  },
-  {
-    "id": 26,
-    "code": "MB-026",
-    "title": "Siuvimo ir rankdarbių pjovimo stalas",
-    "enTags": "craft sewing cutting table",
-    "category": "tables",
-    "categoryName": "Stalai ir darbo vietos",
-    "archetype": "coffee_shelf_table",
-    "difficulty": "Vidutinis",
-    "hours": 15,
-    "wood": "birch_ply",
-    "woodLabel": "Beržo fanera BB/BB",
-    "isSheet": true,
-    "joineryKey": "dowel",
-    "joinery": "Kaiščiai Ø8 mm + PVA D3 klijai",
-    "finish": "Matinis vandens pagrindo poliuretano lakas",
-    "dims": {
-      "w": 1500,
-      "d": 900,
-      "h": 880
-    },
-    "params": {
-      "boardT": 24,
-      "legT": 55,
-      "apronH": 85,
-      "shelfSlats": 7
-    },
-    "summary": "Aukštas 880 mm sukirpimo stalas patogiam darbui stovint su lentyna audinių rulonams."
-  },
-  {
-    "id": 27,
-    "code": "MB-027",
-    "title": "Pjedestalinis gėlių ir skulptūros postamentas",
-    "enTags": "tall gallery pedestal side table",
-    "category": "tables",
-    "categoryName": "Stalai ir darbo vietos",
-    "archetype": "pedestal_table",
-    "difficulty": "Pradedantysis",
-    "hours": 7,
-    "wood": "walnut",
-    "woodLabel": "Amerikietiškas riešutmedis",
-    "isSheet": false,
-    "joineryKey": "dowel",
-    "joinery": "Kaiščiai Ø8 mm + PVA D3 klijai",
-    "finish": "Kietasis vaško aliejus (2 sluoksniai)",
-    "dims": {
-      "w": 380,
-      "d": 380,
-      "h": 920
-    },
-    "params": {
-      "boardT": 24,
-      "postT": 75,
-      "baseSpan": 340
-    },
-    "summary": "Aukštas stabilus postamentas meno kūriniui, vazai ar šviestuvui ekspozicijoje."
-  },
-  {
-    "id": 28,
-    "code": "MB-028",
+    "id": 49,
+    "code": "MB-049",
     "title": "Dviejų darbo vietų ilgasis stalas (Tandem Desk)",
     "enTags": "double workstation tandem desk",
     "category": "tables",
@@ -894,8 +1477,8 @@ window.CATALOG_PROJECTS = [
     "summary": "2,1 metro ilgio rašomasis stalas dviem žmonėms su trimis stalčiais po stalviršiu."
   },
   {
-    "id": 29,
-    "code": "MB-029",
+    "id": 50,
+    "code": "MB-050",
     "title": "Klasikinė valgomojo kėdė su tašelių atlošu",
     "enTags": "classic slat back dining chair",
     "category": "seating",
@@ -923,8 +1506,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Ergonomiška valgomojo kėdė su vientisomis galinėmis kojomis ir keturiais vertikaliais atlošo tašeliais."
   },
   {
-    "id": 30,
-    "code": "MB-030",
+    "id": 51,
+    "code": "MB-051",
     "title": "Skandinaviška uosinė kėdė plačiu atlošu",
     "enTags": "scandinavian wide back dining chair",
     "category": "seating",
@@ -953,8 +1536,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Lengva šiaurietiško stiliaus kėdė su dviem plačiomis horizontaliomis nugaros juostomis."
   },
   {
-    "id": 31,
-    "code": "MB-031",
+    "id": 52,
+    "code": "MB-052",
     "title": "Tvirta ąžuolinė virtuvės taburetė",
     "enTags": "solid oak kitchen stool",
     "category": "seating",
@@ -981,8 +1564,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Kompaktiška 460 mm aukščio keturkojė taburetė su sutvirtinančiais skersiniais."
   },
   {
-    "id": 32,
-    "code": "MB-032",
+    "id": 53,
+    "code": "MB-053",
     "title": "Aukšta baro kėdė prie virtuvės salos (650 mm)",
     "enTags": "counter height bar stool 650mm",
     "category": "seating",
@@ -1009,8 +1592,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Idealiai pritaikyta prie 900 mm aukščio virtuvės salos; skirtingame aukštyje įleisti pakojai saugo kojas nuo susilpninimo."
   },
   {
-    "id": 33,
-    "code": "MB-033",
+    "id": 54,
+    "code": "MB-054",
     "title": "Aukšta pubo baro taburetė (760 mm)",
     "enTags": "tall pub bar stool 760mm",
     "category": "seating",
@@ -1037,8 +1620,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Aukšta baro taburetė 1050–1100 mm baro stalviršiams su tvirta pėdų atrama."
   },
   {
-    "id": 34,
-    "code": "MB-034",
+    "id": 55,
+    "code": "MB-055",
     "title": "Prieškambario suoliukas su batų lentyna",
     "enTags": "entryway bench with shoe rack",
     "category": "seating",
@@ -1066,8 +1649,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Patogus atsisėsti apsiaunant batus; apatinė grotelinė lentyna leidžia batams vėdintis."
   },
   {
-    "id": 35,
-    "code": "MB-035",
+    "id": 56,
+    "code": "MB-056",
     "title": "Dviejų aukštų batų suoliukas šeimai",
     "enTags": "two tier shoe rack hallway bench",
     "category": "seating",
@@ -1095,8 +1678,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Talpina iki 10–12 batų porų ant dviejų apatinių lentynų neprarandant tvirto sėdimo paviršiaus."
   },
   {
-    "id": 36,
-    "code": "MB-036",
+    "id": 57,
+    "code": "MB-057",
     "title": "Valgomojo suolas prie 1800 mm stalo",
     "enTags": "dining table bench 1500mm",
     "category": "seating",
@@ -1126,8 +1709,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Pasislenka tiesiai tarp 1800 mm valgomojo stalo kojų, kai nenaudojamas."
   },
   {
-    "id": 37,
-    "code": "MB-037",
+    "id": 58,
+    "code": "MB-058",
     "title": "Klasikinis Adirondack sodo krėslas",
     "enTags": "classic adirondack lounge chair",
     "category": "seating",
@@ -1139,7 +1722,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 780,
@@ -1154,8 +1737,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Ikoniškas pasviręs poilsio krėslas su plačiais porankiais gėrimo taurei padėti."
   },
   {
-    "id": 38,
-    "code": "MB-038",
+    "id": 59,
+    "code": "MB-059",
     "title": "Suoliukas-skrynia su atlenkiamu dangčiu",
     "enTags": "storage chest bench hallway",
     "category": "seating",
@@ -1181,8 +1764,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Uždara daiktadėžė pirštinėms, šalikams ar pledams su minkštų vyrių sėdyne."
   },
   {
-    "id": 39,
-    "code": "MB-039",
+    "id": 60,
+    "code": "MB-060",
     "title": "Virtuvės kampo suolas su nugarėle ir dėže",
     "enTags": "kitchen nook storage bench with back",
     "category": "seating",
@@ -1208,9 +1791,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Jaukus pusryčių zonos suolas su nugaros atrama ir paslėpta erdve po sėdyne."
   },
   {
-    "id": 40,
-    "code": "MB-040",
-    "title": " Dviejų pakopų virtuvinis laiptelis-kėdutė",
+    "id": 61,
+    "code": "MB-061",
+    "title": "Dviejų pakopų virtuvinis laiptelis-kėdutė",
     "enTags": "two step kitchen helper stool",
     "category": "seating",
     "categoryName": "Sėdimieji baldai",
@@ -1232,11 +1815,11 @@ window.CATALOG_PROJECTS = [
       "boardT": 22,
       "steps": 2
     },
-    "summary": " Tvirta dviejų pakopų kėdutė pasiekti aukštoms virtuvės ar bibliotekos lentynoms."
+    "summary": "Tvirta dviejų pakopų kėdutė pasiekti aukštoms virtuvės ar bibliotekos lentynoms."
   },
   {
-    "id": 41,
-    "code": "MB-041",
+    "id": 62,
+    "code": "MB-062",
     "title": "Trijų pakopų bibliotekos laipteliai",
     "enTags": "three step library ladder stool",
     "category": "seating",
@@ -1262,9 +1845,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Aukšti trijų pakopų laipteliai su įleistomis pakopomis maksimaliam saugumui."
   },
   {
-    "id": 42,
-    "code": "MB-042",
-    "title": "Pirties ir priešpirčio liepos/uosio suolas",
+    "id": 63,
+    "code": "MB-063",
+    "title": "Pirties ir priešpirčio uosio suolas",
     "enTags": "sauna bathhouse slatted bench",
     "category": "seating",
     "categoryName": "Sėdimieji baldai",
@@ -1276,7 +1859,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": false,
     "joineryKey": "pocket",
     "joinery": "Paslėpti varžtai (Kreg Pocket Hole)",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 1400,
       "d": 440,
@@ -1291,8 +1874,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Atsparus drėgmei pirties suolas su tarpais vandens nutekėjimui ir oro cirkuliacijai."
   },
   {
-    "id": 43,
-    "code": "MB-043",
+    "id": 64,
+    "code": "MB-064",
     "title": "Japoniškas meditacijos suoliukas (Seiza)",
     "enTags": "japanese meditation kneeling bench seiza",
     "category": "seating",
@@ -1321,8 +1904,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Ergonomiškas žemas klūpėjimo suoliukas taisyklingai stuburo laikysenai."
   },
   {
-    "id": 44,
-    "code": "MB-044",
+    "id": 65,
+    "code": "MB-065",
     "title": "Terasos dvivietis Lounge suolas su atlošu",
     "enTags": "two seater patio lounge bench",
     "category": "seating",
@@ -1334,7 +1917,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1220,
@@ -1350,8 +1933,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Platus dvivietis terasos suolas iš termomedienos su vėdinama tašelių nugarėle."
   },
   {
-    "id": 45,
-    "code": "MB-045",
+    "id": 66,
+    "code": "MB-066",
     "title": "Dirbtuvių meistro taburetė prie staklių",
     "enTags": "workshop craftsman shop stool",
     "category": "seating",
@@ -1364,7 +1947,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": true,
     "joineryKey": "dowel",
     "joinery": "Kaiščiai Ø8 mm + PVA D3 klijai",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 380,
       "d": 380,
@@ -1378,8 +1961,8 @@ window.CATALOG_PROJECTS = [
     "summary": "620 mm aukščio meistro kėdutė tiksliam drožybos, litavimo ar šlifavimo darbui."
   },
   {
-    "id": 46,
-    "code": "MB-046",
+    "id": 67,
+    "code": "MB-067",
     "title": "Maža vonios kambario termomedienos kėdutė",
     "enTags": "compact spa shower wood stool",
     "category": "seating",
@@ -1407,8 +1990,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Drėgmei nebijanti kompaktiška SPA kėdutė rankšluosčiams ir vonios reikmenims."
   },
   {
-    "id": 47,
-    "code": "MB-047",
+    "id": 68,
+    "code": "MB-068",
     "title": "Pianino / fortepijono koncertinis suoliukas",
     "enTags": "piano duet bench solid walnut",
     "category": "seating",
@@ -1437,37 +2020,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Klasikinių proporcijų stabilus 490 mm aukščio suoliukas muzikavimui."
   },
   {
-    "id": 48,
-    "code": "MB-048",
-    "title": "Žemas avalynės suoliukas po paltų kabykla",
-    "enTags": "low mudroom boot bench",
-    "category": "seating",
-    "categoryName": "Sėdimieji baldai",
-    "archetype": "bench_shoe_rack",
-    "difficulty": "Pradedantysis",
-    "hours": 6,
-    "wood": "pine",
-    "woodLabel": "Kalibruota pušis / eglė C24",
-    "isSheet": false,
-    "joineryKey": "pocket",
-    "joinery": "Paslėpti varžtai (Kreg Pocket Hole)",
-    "finish": "Matinis vandens pagrindo poliuretano lakas",
-    "dims": {
-      "w": 900,
-      "d": 340,
-      "h": 430
-    },
-    "params": {
-      "boardT": 24,
-      "legT": 45,
-      "shelfSlats": 3,
-      "shelves": 1
-    },
-    "summary": "Paprastas, greitai pagaminamas suoliukas sodybos ar namo tambūrui."
-  },
-  {
-    "id": 49,
-    "code": "MB-049",
+    "id": 69,
+    "code": "MB-069",
     "title": "Galerijos lankytojų suolas (Minimalistinis)",
     "enTags": "museum gallery minimalist bench",
     "category": "seating",
@@ -1495,35 +2049,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Architektūriškas masyvaus ąžuolo suolas švariomis linijomis erdviam holui."
   },
   {
-    "id": 50,
-    "code": "MB-050",
-    "title": "Balkono kampinis sėdimas modulis",
-    "enTags": "narrow balcony bench seat",
-    "category": "seating",
-    "categoryName": "Sėdimieji baldai",
-    "archetype": "storage_bench",
-    "difficulty": "Pradedantysis",
-    "hours": 9,
-    "wood": "thermo_pine",
-    "woodLabel": "Impregnuota / termo pušis",
-    "isSheet": false,
-    "joineryKey": "pocket",
-    "joinery": "Paslėpti varžtai (Kreg Pocket Hole)",
-    "finish": "Lauko terasų aliejus su UV apsauga",
-    "dims": {
-      "w": 920,
-      "d": 400,
-      "h": 460
-    },
-    "params": {
-      "boardT": 20,
-      "hasBack": false
-    },
-    "summary": "Pritaikytas siauram miesto balkonui — sėdynė ir dėžė sodo įrankiams viename."
-  },
-  {
-    "id": 51,
-    "code": "MB-051",
+    "id": 70,
+    "code": "MB-070",
     "title": "Aukšta kėdė su atlošu pusryčių barui",
     "enTags": "high back counter chair",
     "category": "seating",
@@ -1551,9 +2078,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Sujungia baro taburetės aukštį su pilnu nugaros palaikymu ilgesniems pokalbiams."
   },
   {
-    "id": 52,
-    "code": "MB-052",
-    "title": "Vaikiškas ir suaugusiųjų prieškambario dueto suolas",
+    "id": 71,
+    "code": "MB-071",
+    "title": "Šeimyninis ilgas prieškambario suolas",
     "enTags": "family entryway long bench",
     "category": "seating",
     "categoryName": "Sėdimieji baldai",
@@ -1577,11 +2104,11 @@ window.CATALOG_PROJECTS = [
       "shelfSlats": 4,
       "shelves": 1
     },
-    "summary": "Ilgas šeimyninis koridoriaus suolas, ant kurio vienu metu telpa trys žmonės."
+    "summary": "Ilgas koridoriaus suolas, ant kurio vienu metu patogiai telpa trys žmonės."
   },
   {
-    "id": 53,
-    "code": "MB-053",
+    "id": 72,
+    "code": "MB-072",
     "title": "Aukšta 5 lentynų ąžuolinė knygų spinta",
     "enTags": "tall 5 shelf oak bookcase",
     "category": "storage",
@@ -1609,8 +2136,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Klasikinė knygų lentyna su įleistomis lentynomis, kurios neišlinksta net nuo sunkių tomų."
   },
   {
-    "id": 54,
-    "code": "MB-054",
+    "id": 73,
+    "code": "MB-073",
     "title": "Žema horizontali knygų lentyna po langu",
     "enTags": "low under window bookcase",
     "category": "storage",
@@ -1638,8 +2165,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Puikiai telpa po žema palange ar palėpės šlaitu, tarnauja ir kaip ekspozicijos paviršius."
   },
   {
-    "id": 55,
-    "code": "MB-055",
+    "id": 74,
+    "code": "MB-074",
     "title": "Vinilinių plokštelių ir patefono spintelė (LP)",
     "enTags": "vinyl record player stand cabinet",
     "category": "storage",
@@ -1667,8 +2194,8 @@ window.CATALOG_PROJECTS = [
     "summary": "340 mm vidinio aukščio kubai idealiai pritaikyti 12 colių LP vinilų kolekcijai, viršus — patefonui."
   },
   {
-    "id": 56,
-    "code": "MB-056",
+    "id": 75,
+    "code": "MB-075",
     "title": "Modulinė 3×3 kubų lentyna kambario pertvarai",
     "enTags": "3x3 modular cube room divider shelf",
     "category": "storage",
@@ -1696,8 +2223,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Atvira iš abiejų pusių erdvės zonavimo lentyna svetainei arba studijai."
   },
   {
-    "id": 57,
-    "code": "MB-057",
+    "id": 76,
+    "code": "MB-076",
     "title": "Modulinė 2×4 kubų lentyna knygoms ir krepšiams",
     "enTags": "2x4 cube storage organizer",
     "category": "storage",
@@ -1725,8 +2252,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Pastatoma vertikaliai arba horizontaliai, tinka standartinėms 33×33 cm daiktų dėžėms."
   },
   {
-    "id": 58,
-    "code": "MB-058",
+    "id": 77,
+    "code": "MB-077",
     "title": "Svetainės TV komoda su dviem durelėmis ir niša",
     "enTags": "mid century tv media console cabinet",
     "category": "storage",
@@ -1754,8 +2281,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Žema medijos spintelė iki 65 colių televizoriui su atvira centrine lentyna garso aparatūrai."
   },
   {
-    "id": 59,
-    "code": "MB-059",
+    "id": 78,
+    "code": "MB-078",
     "title": "Indauja / Sideboard komoda valgomajam",
     "enTags": "dining room sideboard credenza",
     "category": "storage",
@@ -1783,8 +2310,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Talpi trijų durelių komoda stalo indams ir staltiesėms su vidinėmis lentynomis."
   },
   {
-    "id": 60,
-    "code": "MB-060",
+    "id": 79,
+    "code": "MB-079",
     "title": "4 stalčių miegamojo ar svetainės komoda",
     "enTags": "4 drawer wooden chest dresser",
     "category": "storage",
@@ -1811,8 +2338,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Klasikinė keturių gilių stalčių komoda ant paaukštintų kojelių lengvam grindų valymui."
   },
   {
-    "id": 61,
-    "code": "MB-061",
+    "id": 80,
+    "code": "MB-080",
     "title": "Siaura 5 stalčių aukšta komoda (Tallboy)",
     "enTags": "narrow 5 drawer tallboy chest",
     "category": "storage",
@@ -1839,8 +2366,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Užima vos 58 cm pločio, bet suteikia penkis pilno ištraukimo stalčius."
   },
   {
-    "id": 62,
-    "code": "MB-062",
+    "id": 81,
+    "code": "MB-081",
     "title": "Plaukiojanti ąžuolinė sieninė lentyna (1000 mm)",
     "enTags": "floating oak wall shelf concealed",
     "category": "storage",
@@ -1867,8 +2394,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tuščiavidurė dėžinė lentyna, užmaunama ant prie sienos tvirtinamo tašo be matomų laikiklių."
   },
   {
-    "id": 63,
-    "code": "MB-063",
+    "id": 82,
+    "code": "MB-082",
     "title": "Paveikslų ir knygų karnizinė lentynėlė (Picture Ledge)",
     "enTags": "wall picture frame ledge shelf",
     "category": "storage",
@@ -1895,8 +2422,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Priekinis bortelis saugo rėmelius ir knygas nuo nuslydimo, lengva keisti ekspoziciją."
   },
   {
-    "id": 64,
-    "code": "MB-064",
+    "id": 83,
+    "code": "MB-083",
     "title": "Prieškambario sieninė lentyna su 5 kabliukais",
     "enTags": "coat rack wall shelf with pegs",
     "category": "storage",
@@ -1923,8 +2450,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Viršutinė lentyna kepurėms ir penki tvirti mediniai kaiščiai striukėms bei krepšiams."
   },
   {
-    "id": 65,
-    "code": "MB-065",
+    "id": 84,
+    "code": "MB-084",
     "title": "12 butelių stalinė vyno lentyna",
     "enTags": "12 bottle countertop wine rack",
     "category": "storage",
@@ -1951,8 +2478,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Kompaktiška grotelinė vyno lentyna, laikanti butelius teisingoje horizontalioje padėtyje."
   },
   {
-    "id": 66,
-    "code": "MB-066",
+    "id": 85,
+    "code": "MB-085",
     "title": "24 butelių pastatoma vyno ir taurių spintelė",
     "enTags": "24 bottle floor wine rack bar",
     "category": "storage",
@@ -1979,8 +2506,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Pastatomas namų baro modulis su viršutiniu stalviršiu dekanteriui ir taurėms."
   },
   {
-    "id": 67,
-    "code": "MB-067",
+    "id": 86,
+    "code": "MB-086",
     "title": "Vonios kambario spintelė virš praustuvo",
     "enTags": "bathroom wall medicine cabinet",
     "category": "storage",
@@ -2008,8 +2535,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Negili kabinama vonios spintelė kosmetikai su drėgmei atsparia lako apdaila."
   },
   {
-    "id": 68,
-    "code": "MB-068",
+    "id": 87,
+    "code": "MB-087",
     "title": "Siauras vonios ar virtuvės tarpų bokštelis",
     "enTags": "slim bathroom storage tower",
     "category": "storage",
@@ -2037,8 +2564,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Išnaudoja siaurą 35 cm nišą šalia skalbyklės ar šaldytuvo rankšluosčiams bei priemonėms."
   },
   {
-    "id": 69,
-    "code": "MB-069",
+    "id": 88,
+    "code": "MB-088",
     "title": "Aukšta batų lentyna 18 porų koridoriui",
     "enTags": "tall 6 tier shoe storage rack",
     "category": "storage",
@@ -2066,9 +2593,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Atvira gerai vėdinama šešių lygių avalynės lentyna gausiai šeimai."
   },
   {
-    "id": 70,
-    "code": "MB-070",
-    "title": " Biuro dokumentų ir segtuvų spinta (A4)",
+    "id": 89,
+    "code": "MB-089",
+    "title": "Biuro dokumentų ir segtuvų spinta (A4)",
     "enTags": "office binder bookcase cabinet",
     "category": "storage",
     "categoryName": "Lentynos ir spintos",
@@ -2095,8 +2622,8 @@ window.CATALOG_PROJECTS = [
     "summary": "350 mm tarpatramis tarp lentynų tiksliai pritaikytas standartiniams A4 archyviniams segtuvams."
   },
   {
-    "id": 71,
-    "code": "MB-071",
+    "id": 90,
+    "code": "MB-090",
     "title": "Kavos stotelės spintelė (Coffee Bar)",
     "enTags": "kitchen coffee bar station cabinet",
     "category": "storage",
@@ -2124,37 +2651,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Stacionari vieta kavos aparatui, malūnėliui ir puodelių atsargoms už durelių."
   },
   {
-    "id": 72,
-    "code": "MB-072",
-    "title": "Kampuota kopėčių tipo lentyna (Ladder Shelf)",
-    "enTags": "leaning style open shelf rack",
-    "category": "storage",
-    "categoryName": "Lentynos ir spintos",
-    "archetype": "bookcase",
-    "difficulty": "Pradedantysis",
-    "hours": 8,
-    "wood": "oak",
-    "woodLabel": "Ąžuolo masyvas",
-    "isSheet": false,
-    "joineryKey": "dowel",
-    "joinery": "Kaiščiai Ø8 mm + PVA D3 klijai",
-    "finish": "Kietasis vaško aliejus (2 sluoksniai)",
-    "dims": {
-      "w": 640,
-      "d": 360,
-      "h": 1680
-    },
-    "params": {
-      "boardT": 20,
-      "shelves": 4,
-      "plinthH": 90,
-      "hasBack": false
-    },
-    "summary": "Lengva atviro silueto keturių lentynų konstrukcija augalams ir dekorui."
-  },
-  {
-    "id": 73,
-    "code": "MB-073",
+    "id": 91,
+    "code": "MB-091",
     "title": "Sieninė raktų ir laiškų dėžutė prie durų",
     "enTags": "entryway mail and key holder rack",
     "category": "storage",
@@ -2181,8 +2679,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Laiškų ir piniginės skyrelis viršuje bei 6 kabliukai namų ir automobilio raktams."
   },
   {
-    "id": 74,
-    "code": "MB-074",
+    "id": 92,
+    "code": "MB-092",
     "title": "Sandėliuko stiklainių ir atsargų stelažas",
     "enTags": "pantry heavy duty storage rack",
     "category": "storage",
@@ -2194,8 +2692,8 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Kalibruota pušis / eglė C24",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 1000,
       "d": 420,
@@ -2210,8 +2708,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tvirtas 24 mm pušies lentų stelažas konservams, kruopoms ir buitinei technikai."
   },
   {
-    "id": 75,
-    "code": "MB-075",
+    "id": 93,
+    "code": "MB-093",
     "title": "Stalinis monitoriaus paaukštinimas su lentyna",
     "enTags": "wooden dual monitor desk riser",
     "category": "storage",
@@ -2239,8 +2737,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Pakelia ekraną į akių lygį, o po apačia pasislepia klaviatūra ir užrašų knygutė."
   },
   {
-    "id": 76,
-    "code": "MB-076",
+    "id": 94,
+    "code": "MB-094",
     "title": "Malkų lentyna prie židinio svetainėje",
     "enTags": "indoor fireplace firewood rack",
     "category": "storage",
@@ -2268,95 +2766,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tvarkinga vertikali malkinė su atskiru viršutiniu skyriumi prakuroms."
   },
   {
-    "id": 77,
-    "code": "MB-077",
-    "title": "Vaistinėlės / eterinių aliejų sieninė spintelė",
-    "enTags": "essential oil wall display cabinet",
-    "category": "storage",
-    "categoryName": "Lentynos ir spintos",
-    "archetype": "cabinet_doors",
-    "difficulty": "Vidutinis",
-    "hours": 8,
-    "wood": "ash",
-    "woodLabel": "Uosio masyvas",
-    "isSheet": false,
-    "joineryKey": "miter",
-    "joinery": "45° įstrižas pjūvis su kaiščiais",
-    "finish": "Kietasis vaško aliejus (2 sluoksniai)",
-    "dims": {
-      "w": 460,
-      "d": 140,
-      "h": 560
-    },
-    "params": {
-      "boardT": 16,
-      "doors": 1,
-      "legH": 0,
-      "openCenter": false
-    },
-    "summary": "Kompaktiška rakinama arba magnetu fiksuojama sieninė spintelė smulkiems buteliukams."
-  },
-  {
-    "id": 78,
-    "code": "MB-078",
-    "title": "Virtuvinė atvira indų lentyna ant sienos",
-    "enTags": "open kitchen plate wall rack",
-    "category": "storage",
-    "categoryName": "Lentynos ir spintos",
-    "archetype": "bookcase",
-    "difficulty": "Pradedantysis",
-    "hours": 6,
-    "wood": "ash",
-    "woodLabel": "Uosio masyvas",
-    "isSheet": false,
-    "joineryKey": "dado",
-    "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Matinis vandens pagrindo poliuretano lakas",
-    "dims": {
-      "w": 900,
-      "d": 240,
-      "h": 680
-    },
-    "params": {
-      "boardT": 18,
-      "shelves": 2,
-      "plinthH": 0,
-      "hasBack": false
-    },
-    "summary": "Kabinama atvira lentyna kasdieniams dubenėliams, puodeliams ir prieskoniams."
-  },
-  {
-    "id": 79,
-    "code": "MB-079",
-    "title": "Svetainės kampinė žema medijos lentyna",
-    "enTags": "low open media shelf console",
-    "category": "storage",
-    "categoryName": "Lentynos ir spintos",
-    "archetype": "cube_grid",
-    "difficulty": "Pradedantysis",
-    "hours": 9,
-    "wood": "oak",
-    "woodLabel": "Ąžuolo masyvas",
-    "isSheet": false,
-    "joineryKey": "dado",
-    "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Kietasis vaško aliejus (2 sluoksniai)",
-    "dims": {
-      "w": 1400,
-      "d": 380,
-      "h": 460
-    },
-    "params": {
-      "boardT": 20,
-      "cols": 3,
-      "rows": 1,
-      "legH": 140
-    },
-    "summary": "Atvira trijų sekcijų žema spintelė garso sistemai ir žaidimų konsolėms."
-  },
-  {
-    "id": 80,
-    "code": "MB-080",
+    "id": 95,
+    "code": "MB-095",
     "title": "Kolekcininko vitrinos lentyna su 6 skyriais",
     "enTags": "collectors display grid shelf",
     "category": "storage",
@@ -2384,8 +2795,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Sekli sieninė eksponavimo lentyna keramikai, suvenyrams ar fotoaparatams."
   },
   {
-    "id": 81,
-    "code": "MB-081",
+    "id": 96,
+    "code": "MB-096",
     "title": "Klasikinis prancūziškas Roubo darbastalis",
     "enTags": "classic french roubo workbench",
     "category": "workshop",
@@ -2398,7 +2809,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": false,
     "joineryKey": "mt",
     "joinery": "Dygis ir išdroža (Mortise & Tenon)",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 1950,
       "d": 650,
@@ -2412,8 +2823,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Sunkiasvoris staliaus darbastalis su 75 mm klijuotu stalviršiu vienoje plokštumoje su kojomis, kurpiumi ir įrankių loveliu."
   },
   {
-    "id": 82,
-    "code": "MB-082",
+    "id": 97,
+    "code": "MB-097",
     "title": "Kompaktiškas garažo darbastalis (1400 mm)",
     "enTags": "compact garage woodworking workbench",
     "category": "workshop",
@@ -2425,8 +2836,8 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Kalibruota pušis / eglė C24",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 1400,
       "d": 600,
@@ -2440,8 +2851,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tvirtas C24 medienos ir faneros darbastalis nedidelėms dirbtuvėms ar garažui."
   },
   {
-    "id": 83,
-    "code": "MB-083",
+    "id": 98,
+    "code": "MB-098",
     "title": "Mobilus surinkimo ir šlifavimo stalas",
     "enTags": "mobile assembly outfeed table",
     "category": "workshop",
@@ -2453,8 +2864,8 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Beržo fanera BB/BB",
     "isSheet": true,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 1220,
       "d": 800,
@@ -2469,8 +2880,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tarnauja kaip surinkimo stalas ir diskinio pjūklo priėmimo (outfeed) stalas su apatine lentyna."
   },
   {
-    "id": 84,
-    "code": "MB-084",
+    "id": 99,
+    "code": "MB-099",
     "title": "Staliaus ožys sunkiems kroviniams (Sawhorse)",
     "enTags": "heavy duty carpenter sawhorse",
     "category": "workshop",
@@ -2482,8 +2893,8 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Kalibruota pušis / eglė C24",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 1000,
       "d": 480,
@@ -2496,8 +2907,8 @@ window.CATALOG_PROJECTS = [
     "summary": "I-sijos principo viršutinis tašas ir išskėstos kojos atlaiko iki 400 kg apkrovą."
   },
   {
-    "id": 85,
-    "code": "MB-085",
+    "id": 100,
+    "code": "MB-100",
     "title": "Žemas obliavimo ir pjovimo oželis (Japanese Sawhorse)",
     "enTags": "low japanese carpentry sawhorse",
     "category": "workshop",
@@ -2510,7 +2921,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": false,
     "joineryKey": "mt",
     "joinery": "Dygis ir išdroža (Mortise & Tenon)",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 720,
       "d": 420,
@@ -2523,8 +2934,8 @@ window.CATALOG_PROJECTS = [
     "summary": "520 mm aukščio oželis patogiam lentų prilaikymui keliu pjaunant rankiniu pjūklu."
   },
   {
-    "id": 86,
-    "code": "MB-086",
+    "id": 101,
+    "code": "MB-101",
     "title": "Diskinio pjūklo skersinio pjovimo rogės (Crosscut Sled)",
     "enTags": "table saw crosscut sled",
     "category": "workshop",
@@ -2537,7 +2948,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": true,
     "joineryKey": "glue",
     "joinery": "Išilginis klijavimas (Titebond III)",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 800,
       "d": 620,
@@ -2550,8 +2961,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tikslaus 90° kampo pjovimo rogės su dviem kreipiančiosiomis ir apsauginiu ašmenų bloku."
   },
   {
-    "id": 87,
-    "code": "MB-087",
+    "id": 102,
+    "code": "MB-102",
     "title": "Mažų detalių pjovimo rogės (Mini Miter Sled)",
     "enTags": "small parts table saw sled",
     "category": "workshop",
@@ -2564,7 +2975,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": true,
     "joineryKey": "glue",
     "joinery": "Išilginis klijavimas (Titebond III)",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 480,
       "d": 380,
@@ -2577,8 +2988,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Lengvos rogės smulkių dėžučių, kaiščių ir rėmelių saugiam pjovimui."
   },
   {
-    "id": 88,
-    "code": "MB-088",
+    "id": 103,
+    "code": "MB-103",
     "title": "Frezerio stalas su kreipiančiąja liniuote (Router Table)",
     "enTags": "cabinetmakers router table fence",
     "category": "workshop",
@@ -2606,8 +3017,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Stabili faneros spintelė frezeriui su dulkių nusiurbimo erdve ir antgalių stalčiais."
   },
   {
-    "id": 89,
-    "code": "MB-089",
+    "id": 104,
+    "code": "MB-104",
     "title": "Stalinis frezerio staliukas mažoms dirbtuvėms",
     "enTags": "benchtop portable router table",
     "category": "workshop",
@@ -2633,8 +3044,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Pastatomas ant darbastalio ir lengvai nukeliamas į lentyną po darbo."
   },
   {
-    "id": 90,
-    "code": "MB-090",
+    "id": 105,
+    "code": "MB-105",
     "title": "French Cleat įrankių sienelės bazinis modulis",
     "enTags": "french cleat wall tool organizer",
     "category": "workshop",
@@ -2647,7 +3058,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": true,
     "joineryKey": "dado",
     "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 1100,
       "d": 180,
@@ -2660,8 +3071,8 @@ window.CATALOG_PROJECTS = [
     "summary": "45° įstrižų kabinimo juostų sistema su keičiamais laikikliais plaktukams, replėms ir liniuotėms."
   },
   {
-    "id": 91,
-    "code": "MB-091",
+    "id": 106,
+    "code": "MB-106",
     "title": "Akumuliatorinių suktukų įkrovimo stotelė (5 vietų)",
     "enTags": "cordless drill charging station wall rack",
     "category": "workshop",
@@ -2674,7 +3085,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": true,
     "joineryKey": "dado",
     "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 640,
       "d": 250,
@@ -2687,8 +3098,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Apatiniai lizdai penkiems suktukams, vidurinė lentyna akumuliatoriams ir viršus įkrovikliams."
   },
   {
-    "id": 92,
-    "code": "MB-092",
+    "id": 107,
+    "code": "MB-107",
     "title": "Kaltų ir dildžių sieninis laikiklis (12 vietų)",
     "enTags": "chisel and rasp wall rack",
     "category": "workshop",
@@ -2701,7 +3112,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": false,
     "joineryKey": "dado",
     "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 520,
       "d": 95,
@@ -2712,11 +3123,11 @@ window.CATALOG_PROJECTS = [
       "hasLip": false,
       "hooks": 0
     },
-    "summary": " Kietmedžio juosta su išpjautomis lizdinėmis angomis kaltų ašmenų apsaugai."
+    "summary": "Kietmedžio juosta su išpjautomis lizdinėmis angomis kaltų ašmenų apsaugai."
   },
   {
-    "id": 93,
-    "code": "MB-093",
+    "id": 108,
+    "code": "MB-108",
     "title": "Spaustuvų (Clamps) sieninis laikiklis",
     "enTags": "parallel bar clamp wall rack",
     "category": "workshop",
@@ -2729,7 +3140,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": true,
     "joineryKey": "dado",
     "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 780,
       "d": 240,
@@ -2742,8 +3153,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Atlaiko sunkius lygiagrečius ir F tipo spaustuvus vienoje tvarkingoje eilėje."
   },
   {
-    "id": 94,
-    "code": "MB-094",
+    "id": 109,
+    "code": "MB-109",
     "title": "Mobilus faneros lakštų ir lentų vežimėlis",
     "enTags": "mobile lumber and plywood sheet cart",
     "category": "workshop",
@@ -2755,8 +3166,8 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Beržo fanera BB/BB",
     "isSheet": true,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 1250,
       "d": 640,
@@ -2768,8 +3179,8 @@ window.CATALOG_PROJECTS = [
     "summary": "A formos pasvirusi atrama lakštams vienoje pusėje ir lentynos likučiams kitoje."
   },
   {
-    "id": 95,
-    "code": "MB-095",
+    "id": 110,
+    "code": "MB-110",
     "title": "125 mm šlifavimo diskelių rūšiavimo dėžutė",
     "enTags": "orbital sanding disc organizer rack",
     "category": "workshop",
@@ -2782,7 +3193,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": true,
     "joineryKey": "dado",
     "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 180,
       "d": 165,
@@ -2797,8 +3208,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Atskiri skyriai P60, P80, P120, P180, P240 ir P320 šlifavimo popieriui su piršto išpjova."
   },
   {
-    "id": 96,
-    "code": "MB-096",
+    "id": 111,
+    "code": "MB-111",
     "title": "Obliavimo galų lenta (Shooting Board)",
     "enTags": "hand plane miter shooting board",
     "category": "workshop",
@@ -2811,7 +3222,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": true,
     "joineryKey": "glue",
     "joinery": "Išilginis klijavimas (Titebond III)",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 580,
       "d": 280,
@@ -2824,8 +3235,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Būtinas rankinio oblio priedas idealiai statmeniems 90° ir 45° galams priderinti."
   },
   {
-    "id": 97,
-    "code": "MB-097",
+    "id": 112,
+    "code": "MB-112",
     "title": "Torcinio pjūklo mobilus stovas su sparnais",
     "enTags": "miter saw mobile station cabinet",
     "category": "workshop",
@@ -2838,7 +3249,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": true,
     "joineryKey": "dado",
     "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 1500,
       "d": 580,
@@ -2853,8 +3264,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Centrinė pažeminta niša skersiniam pjūklui, kad pjūklo stalas sutaptų su šoniniais stalviršiais."
   },
   {
-    "id": 98,
-    "code": "MB-098",
+    "id": 113,
+    "code": "MB-113",
     "title": "Staliaus medinis plaktukas (Joiner's Mallet)",
     "enTags": "woodworkers joiners mallet",
     "category": "workshop",
@@ -2867,7 +3278,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": false,
     "joineryKey": "mt",
     "joinery": "Dygis ir išdroža (Mortise & Tenon)",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 155,
       "d": 70,
@@ -2882,8 +3293,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Masyvi ąžuolinė galva su pleištu įtvirtintu uosiniu kotu darbui su kaltais."
   },
   {
-    "id": 99,
-    "code": "MB-099",
+    "id": 114,
+    "code": "MB-114",
     "title": "Nešiojama atvira staliaus įrankių dėžė (Tote)",
     "enTags": "traditional carpenter tool tote box",
     "category": "workshop",
@@ -2896,7 +3307,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": false,
     "joineryKey": "dado",
     "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 560,
       "d": 260,
@@ -2909,8 +3320,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Klasikinė nešiojama dėžė su aukšta centrine rankena montavimo darbams objekte."
   },
   {
-    "id": 100,
-    "code": "MB-100",
+    "id": 115,
+    "code": "MB-115",
     "title": "4 stalčių matavimo įrankių spintelė",
     "enTags": "machinist woodworker 4 drawer tool chest",
     "category": "workshop",
@@ -2937,8 +3348,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tiksli stalinė spintelė slankmačiams, kampainiams, žymėjimo peiliams ir grąžtams."
   },
   {
-    "id": 101,
-    "code": "MB-101",
+    "id": 116,
+    "code": "MB-116",
     "title": "Dulkių siurblio ir ciklono dviaukštis vežimėlis",
     "enTags": "shop vac cyclone dust cart",
     "category": "workshop",
@@ -2950,8 +3361,8 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Beržo fanera BB/BB",
     "isSheet": true,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 520,
       "d": 480,
@@ -2966,35 +3377,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Apatinėje dalyje stovi dirbtuvių siurblys, viršuje — cikloninis pjuvenų separatorius."
   },
   {
-    "id": 102,
-    "code": "MB-102",
-    "title": "Pjovimo aukščio ir kampo kalibravimo trinkelės",
-    "enTags": "router table saw setup gauge blocks",
-    "category": "workshop",
-    "categoryName": "Dirbtuvių įranga",
-    "archetype": "cutting_board",
-    "difficulty": "Pradedantysis",
-    "hours": 2,
-    "wood": "walnut",
-    "woodLabel": "Amerikietiškas riešutmedis",
-    "isSheet": false,
-    "joineryKey": "glue",
-    "joinery": "Išilginis klijavimas (Titebond III)",
-    "finish": "Kietasis vaško aliejus (2 sluoksniai)",
-    "dims": {
-      "w": 220,
-      "d": 120,
-      "h": 24
-    },
-    "params": {
-      "strips": 6,
-      "groove": false
-    },
-    "summary": "Tiksliai sukalibruotų kietmedžio tašelių komplektas greitam frezos gylio nustatymui."
-  },
-  {
-    "id": 103,
-    "code": "MB-103",
+    "id": 117,
+    "code": "MB-117",
     "title": "Veržliarakčių ir atsuktuvų stalinis stovas",
     "enTags": "benchtop screwdriver chisel organizer",
     "category": "workshop",
@@ -3007,7 +3391,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": false,
     "joineryKey": "dado",
     "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 420,
       "d": 160,
@@ -3020,34 +3404,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Pakopinis organizatorius ant darbastalio dažniausiai naudojamiems rankiniams įrankiams."
   },
   {
-    "id": 104,
-    "code": "MB-104",
-    "title": "Didelis klijavimo presas skydams (Panel Clamping Rack)",
-    "enTags": "panel glue up rack frame",
-    "category": "workshop",
-    "categoryName": "Dirbtuvių įranga",
-    "archetype": "lumber_cart",
-    "difficulty": "Vidutinis",
-    "hours": 6,
-    "wood": "pine",
-    "woodLabel": "Kalibruota pušis / eglė C24",
-    "isSheet": false,
-    "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Linų sėmenų aliejus darbastaliams",
-    "dims": {
-      "w": 1400,
-      "d": 450,
-      "h": 1100
-    },
-    "params": {
-      "boardT": 28
-    },
-    "summary": "Pasviręs rėmas lygiagretiems stalviršių ir durų skydų klijavimo darbams taupant dirbtuvių plotą."
-  },
-  {
-    "id": 105,
-    "code": "MB-105",
+    "id": 118,
+    "code": "MB-118",
     "title": "Gręžimo staklių staliukas su T-grioveliais",
     "enTags": "drill press table with fence",
     "category": "workshop",
@@ -3073,9 +3431,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Praplečia gręžimo staklių atramą, turi reguliuojamą atraminę liniuotę ir keičiamą centrinį įdėklą."
   },
   {
-    "id": 106,
-    "code": "MB-106",
-    "title": "Aerozolių, klijų ir aliejų sieninė lentynėlė",
+    "id": 119,
+    "code": "MB-119",
+    "title": "Klijų ir alyvų sieninė dirbtuvių lentynėlė",
     "enTags": "workshop finish glue bottle wall shelf",
     "category": "workshop",
     "categoryName": "Dirbtuvių įranga",
@@ -3087,7 +3445,7 @@ window.CATALOG_PROJECTS = [
     "isSheet": true,
     "joineryKey": "dado",
     "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Linų sėmenų aliejus darbastaliams",
+    "finish": "Natūrali neobliuota / sėmenų aliejus išorei",
     "dims": {
       "w": 680,
       "d": 150,
@@ -3102,8 +3460,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Negili dviejų aukštų lentynėlė, kad kiekvienas klijų ar aliejaus buteliukas stovėtų pirmoje eilėje."
   },
   {
-    "id": 107,
-    "code": "MB-107",
+    "id": 120,
+    "code": "MB-120",
     "title": "Skersinio pluošto (End-Grain) mėsininko pjaustymo lenta",
     "enTags": "end grain oak walnut butcher block",
     "category": "kitchen",
@@ -3129,8 +3487,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Stora 42 mm skersinio pluošto lenta, tausojanti virtuvinių peilių ašmenis, su sulčių grioveliu."
   },
   {
-    "id": 108,
-    "code": "MB-108",
+    "id": 121,
+    "code": "MB-121",
     "title": "Kasdienė uosinė pjaustymo lentelė su rankenėlėmis",
     "enTags": "edge grain ash cutting board",
     "category": "kitchen",
@@ -3156,8 +3514,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Lengvesnė išilginio pluošto lentelė su patogiomis išfrezuotomis šoninėmis įdubomis pirštams."
   },
   {
-    "id": 109,
-    "code": "MB-109",
+    "id": 122,
+    "code": "MB-122",
     "title": "Riešutmedžio šachmatinė pjaustymo lenta",
     "enTags": "checkerboard walnut butcher block",
     "category": "kitchen",
@@ -3183,8 +3541,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Dekoratyvi ir ilgaamžė šachmatinio rašto lenta ant neslystančių guminių kojelių."
   },
   {
-    "id": 110,
-    "code": "MB-110",
+    "id": 123,
+    "code": "MB-123",
     "title": "Ilgas užkandžių ir sūrių serviravimo lėkštas (Charcuterie)",
     "enTags": "long charcuterie cheese board",
     "category": "kitchen",
@@ -3210,8 +3568,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Įspūdinga 68 cm serviravimo lenta šventiniam stalui iš tamsaus riešutmedžio."
   },
   {
-    "id": 111,
-    "code": "MB-111",
+    "id": 124,
+    "code": "MB-124",
     "title": "Pusryčių padėklas į lovą su rankenomis",
     "enTags": "wooden breakfast serving tray",
     "category": "kitchen",
@@ -3237,8 +3595,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Klasikinis serviravimo padėklas su paaukštintais borteliais ir patogiomis šoninėmis rankenomis."
   },
   {
-    "id": 112,
-    "code": "MB-112",
+    "id": 125,
+    "code": "MB-125",
     "title": "Pusryčių padėklas su atlenkiamomis kojelėmis",
     "enTags": "bed breakfast tray with legs",
     "category": "kitchen",
@@ -3267,8 +3625,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Stabilus mini staliukas-padėklas darbui ar pusryčiams lovoje."
   },
   {
-    "id": 113,
-    "code": "MB-113",
+    "id": 126,
+    "code": "MB-126",
     "title": "Klasikinė stalviršio duoninė su nuožulniu dangčiu",
     "enTags": "countertop wooden bread box",
     "category": "kitchen",
@@ -3293,8 +3651,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Natūralaus medžio duoninė palaiko optimalią drėgmę, kad duona ilgiau išliktų minkšta."
   },
   {
-    "id": 114,
-    "code": "MB-114",
+    "id": 127,
+    "code": "MB-127",
     "title": "Dviejų aukštų duoninė su pjaustymo dugnu",
     "enTags": "double bread box bakery keeper",
     "category": "kitchen",
@@ -3319,8 +3677,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Erdvesnė duoninė kepiniams ir bandelėms su išimama apatine trupinių lentele."
   },
   {
-    "id": 115,
-    "code": "MB-115",
+    "id": 128,
+    "code": "MB-128",
     "title": "Stalinis magnetinis peilių stovas (6 peiliams)",
     "enTags": "countertop magnetic knife block stand",
     "category": "kitchen",
@@ -3346,8 +3704,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Pasviręs riešutmedžio skydas su paslėptais neodimo magnetais — higieniška alternatyva plyšiniam blokui."
   },
   {
-    "id": 116,
-    "code": "MB-116",
+    "id": 129,
+    "code": "MB-129",
     "title": "Sieninė magnetinė peilių juosta (450 mm)",
     "enTags": "wall magnetic knife strip walnut",
     "category": "kitchen",
@@ -3374,8 +3732,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Minimalistinė riešutmedžio juosta su iš galo įfrezuotais galingais magnetais."
   },
   {
-    "id": 117,
-    "code": "MB-117",
+    "id": 130,
+    "code": "MB-130",
     "title": "Prieskonių indelių trijų pakopų stovelis stalčiui",
     "enTags": "3 tier spice jar rack organizer",
     "category": "kitchen",
@@ -3401,8 +3759,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Pakopinis prieskonių stovas stalviršiui ar spintelei, kad matytųsi visos etiketės."
   },
   {
-    "id": 118,
-    "code": "MB-118",
+    "id": 131,
+    "code": "MB-131",
     "title": "Sieninė dviejų aukštų prieskonių lentynėlė",
     "enTags": "wall mounted kitchen spice rack",
     "category": "kitchen",
@@ -3430,8 +3788,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Kompaktiška virtuvės prieskonių ir alyvuogių aliejaus lentynėlė prie viryklės."
   },
   {
-    "id": 119,
-    "code": "MB-119",
+    "id": 132,
+    "code": "MB-132",
     "title": "Arbatos pakelių dėžutė su 6 skyreliais",
     "enTags": "wooden tea bag organizer box 6 compartment",
     "category": "kitchen",
@@ -3456,11 +3814,11 @@ window.CATALOG_PROJECTS = [
       "rows": 2,
       "legH": 0
     },
-    "summary": " Tvarkinga stalo dėžutė skirtingoms arbatos rūšims su tiksliomis vidinėmis pertvaromis."
+    "summary": "Tvarkinga stalo dėžutė skirtingoms arbatos rūšims su tiksliomis vidinėmis pertvaromis."
   },
   {
-    "id": 120,
-    "code": "MB-120",
+    "id": 133,
+    "code": "MB-133",
     "title": "Virtuvės stalo įrankių dėklas į stalčių",
     "enTags": "cutlery drawer organizer tray",
     "category": "kitchen",
@@ -3488,8 +3846,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Ilgaamžis medinis įdėklas šaukštams, šakutėms ir peiliams vietoj plastikinio."
   },
   {
-    "id": 121,
-    "code": "MB-121",
+    "id": 134,
+    "code": "MB-134",
     "title": "Popierinio rankšluosčio vertikalus laikiklis",
     "enTags": "wooden paper towel holder stand",
     "category": "kitchen",
@@ -3514,11 +3872,11 @@ window.CATALOG_PROJECTS = [
       "baseSpan": 170,
       "isHolder": true
     },
-    "summary": "Sunkus ąžuolinis pagrindas ir tekintas centrinis strypas vienos rankos nuplėšimui."
+    "summary": "Sunkus ąžuolinis pagrindas ir centrinis strypas vienos rankos nuplėšimui."
   },
   {
-    "id": 122,
-    "code": "MB-122",
+    "id": 135,
+    "code": "MB-135",
     "title": "Šventinis torto ir desertų stovas ant kojos",
     "enTags": "wooden pedestal cake stand",
     "category": "kitchen",
@@ -3545,9 +3903,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Pakeltas serviravimo postamentas tortui, pyragams ar vaisių kompozicijai."
   },
   {
-    "id": 123,
-    "code": "MB-123",
-    "title": "Plona ąžuolinė picos ližė (Pizza Peel)",
+    "id": 136,
+    "code": "MB-136",
+    "title": "Plona uosinė picos ližė (Pizza Peel)",
     "enTags": "wooden pizza peel paddle",
     "category": "kitchen",
     "categoryName": "Virtuvė ir stalo gaminiai",
@@ -3572,8 +3930,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Nuožulnus priekinis kraštas lengvai palenda po picos ar duonos kepalu krosnyje."
   },
   {
-    "id": 124,
-    "code": "MB-124",
+    "id": 137,
+    "code": "MB-137",
     "title": "Karštų puodų grotelinis padėkliukas (Trivet)",
     "enTags": "wooden slatted hot pot trivet",
     "category": "kitchen",
@@ -3600,62 +3958,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Kryžminio pusės medžio suleidimo padėkliukas apsaugo stalviršį nuo įkaitusio ketaus puodo."
   },
   {
-    "id": 125,
-    "code": "MB-125",
-    "title": "6 puodelių medinis padėkliukų rinkinys su dėklu",
-    "enTags": "wooden drink coasters with holder",
-    "category": "kitchen",
-    "categoryName": "Virtuvė ir stalo gaminiai",
-    "archetype": "serving_tray",
-    "difficulty": "Pradedantysis",
-    "hours": 2,
-    "wood": "walnut",
-    "woodLabel": "Amerikietiškas riešutmedis",
-    "isSheet": false,
-    "joineryKey": "miter",
-    "joinery": "45° įstrižas pjūvis su kaiščiais",
-    "finish": "Maistinis mineralinis aliejus + bičių vaškas",
-    "dims": {
-      "w": 125,
-      "d": 125,
-      "h": 75
-    },
-    "params": {
-      "boardT": 10,
-      "isTote": false
-    },
-    "summary": "Kompaktiškas dėkliukas su šešiais 100×100 mm kietmedžio padėkliukais gėrimams."
-  },
-  {
-    "id": 126,
-    "code": "MB-126",
-    "title": "Druskos ir pipirų malūnėlių padėkliukas",
-    "enTags": "salt and pepper mill wooden tray",
-    "category": "kitchen",
-    "categoryName": "Virtuvė ir stalo gaminiai",
-    "archetype": "serving_tray",
-    "difficulty": "Pradedantysis",
-    "hours": 1.5,
-    "wood": "oak",
-    "woodLabel": "Ąžuolo masyvas",
-    "isSheet": false,
-    "joineryKey": "dado",
-    "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Maistinis mineralinis aliejus + bičių vaškas",
-    "dims": {
-      "w": 230,
-      "d": 110,
-      "h": 28
-    },
-    "params": {
-      "boardT": 12,
-      "isTote": false
-    },
-    "summary": "Surenka malūnėlių likučius, kad stalviršis aplink viryklę liktų švarus."
-  },
-  {
-    "id": 127,
-    "code": "MB-127",
+    "id": 138,
+    "code": "MB-138",
     "title": "Receptų knygos ir planšetės stovas virtuvei",
     "enTags": "kitchen cookbook tablet stand",
     "category": "kitchen",
@@ -3681,8 +3985,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Patogiu kampu laiko atverstą kulinarinę knygą arba planšetę gaminimo metu."
   },
   {
-    "id": 128,
-    "code": "MB-128",
+    "id": 139,
+    "code": "MB-139",
     "title": "Pour-Over kavos ruošimo medinis stovas",
     "enTags": "pour over coffee dripper stand",
     "category": "kitchen",
@@ -3708,8 +4012,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Elegantiškas C formos kavos piltuvėlio laikiklis virš puodelio ar kavinuko."
   },
   {
-    "id": 129,
-    "code": "MB-129",
+    "id": 140,
+    "code": "MB-140",
     "title": "Vaisių ir daržovių vėdinama dviejų aukštų dėžė",
     "enTags": "two tier wooden fruit vegetable basket",
     "category": "kitchen",
@@ -3737,8 +4041,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Grotelinės lentynėlės užtikrina oro srautą obuoliams, svogūnams ir bulvėms."
   },
   {
-    "id": 130,
-    "code": "MB-130",
+    "id": 141,
+    "code": "MB-141",
     "title": "Virtuvinių pjaustymo lentelių džiovinimo stovas",
     "enTags": "countertop cutting board drying rack",
     "category": "kitchen",
@@ -3764,8 +4068,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Laiko 3 pjaustymo lenteles vertikaliai su oro tarpais, kad jos neišsikreiptų džiūdamos."
   },
   {
-    "id": 131,
-    "code": "MB-131",
+    "id": 142,
+    "code": "MB-142",
     "title": "Sodo pavėsinė – Pergolė terasai (3×3 m)",
     "enTags": "outdoor timber garden pergola 3x3m",
     "category": "outdoor",
@@ -3792,8 +4096,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tvirta 100×100 mm kolonų pergolė su dvigubomis sijomis, gegnėmis ir kampiniais spyriais vėjo apkrovoms."
   },
   {
-    "id": 132,
-    "code": "MB-132",
+    "id": 143,
+    "code": "MB-143",
     "title": "Siaura takelio arkos pergolė vijokliams",
     "enTags": "garden walkway arbor pergola",
     "category": "outdoor",
@@ -3805,7 +4109,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1500,
@@ -3820,8 +4124,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Sodo vartelių ir rožių ar vynuogių atramos arka virš pėsčiųjų takelio."
   },
   {
-    "id": 133,
-    "code": "MB-133",
+    "id": 144,
+    "code": "MB-144",
     "title": "Klasikinis pikniko stalas su integruotais suolais",
     "enTags": "classic a frame outdoor picnic table",
     "category": "outdoor",
@@ -3833,7 +4137,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1800,
@@ -3847,9 +4151,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Stabilus šešiavietis sodybos pikniko stalas, neapvirstantis net sėdint tik vienoje pusėje."
   },
   {
-    "id": 134,
-    "code": "MB-134",
-    "title": "Vaikiškas smėlio ir kiemo pikniko staliukas",
+    "id": 145,
+    "code": "MB-145",
+    "title": "Vaikiškas kiemo pikniko staliukas su suoliukais",
     "enTags": "kids outdoor picnic table",
     "category": "outdoor",
     "categoryName": "Lauko ir sodo projektai",
@@ -3860,7 +4164,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Kalibruota pušis / eglė C24",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1050,
@@ -3874,8 +4178,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Sumažintų proporcijų saugus lauko staliukas vaikų žaidimams ir užkandžiams kieme."
   },
   {
-    "id": 135,
-    "code": "MB-135",
+    "id": 146,
+    "code": "MB-146",
     "title": "Pakelta daržo lysvė su apdailos borteliu (2000×1000)",
     "enTags": "raised wooden garden bed 2x1m",
     "category": "outdoor",
@@ -3887,7 +4191,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 2000,
@@ -3903,9 +4207,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Patogi ravėti pakelta lysvė daržovėms ir prieskoninėms žolelėms su viršutiniu sėdimu apvadu."
   },
   {
-    "id": 136,
-    "code": "MB-136",
-    "title": "Aukšta ergonomiška lysvė ant kojų balkonui",
+    "id": 147,
+    "code": "MB-147",
+    "title": "Aukšta ergonomiška lysvė ant kojų terasai",
     "enTags": "elevated standing planter box table",
     "category": "outdoor",
     "categoryName": "Lauko ir sodo projektai",
@@ -3916,7 +4220,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1200,
@@ -3930,11 +4234,11 @@ window.CATALOG_PROJECTS = [
       "legH": 440,
       "capTrim": true
     },
-    "summary": "Pakelta iki juosmens lygio — nereikia lankstytis, puikiai tinka terasoje salotoms ir braškėms."
+    "summary": "Pakelta iki juosmens lygio — nereikia lankstytis, puikiai tinka salotoms ir braškėms."
   },
   {
-    "id": 137,
-    "code": "MB-137",
+    "id": 148,
+    "code": "MB-148",
     "title": "Kvadratinis terasos vazonas dekoratyviniams augalams",
     "enTags": "square wooden patio planter box",
     "category": "outdoor",
@@ -3963,8 +4267,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Klasikinis medinis vazonas su drenažiniu groteliniu dugnu tujoms ar hortenzijoms."
   },
   {
-    "id": 138,
-    "code": "MB-138",
+    "id": 149,
+    "code": "MB-149",
     "title": "Ilgas terasos atitvarinis vazonas (1200 mm)",
     "enTags": "long patio privacy trough planter",
     "category": "outdoor",
@@ -3993,8 +4297,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Zonuoja terasos kraštą ir sukuria žalią užuolaidą su smilgomis ar levandomis."
   },
   {
-    "id": 139,
-    "code": "MB-139",
+    "id": 150,
+    "code": "MB-150",
     "title": "Malkinė su nuožulniu stogu (2,5 erdm.)",
     "enTags": "outdoor firewood storage shed",
     "category": "outdoor",
@@ -4006,7 +4310,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Kalibruota pušis / eglė C24",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1900,
@@ -4022,8 +4326,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Pakeltos grindys ir grotelinės šoninės sienelės užtikrina greitą malkų džiūvimą po stogu."
   },
   {
-    "id": 140,
-    "code": "MB-140",
+    "id": 151,
+    "code": "MB-151",
     "title": "Kompaktiška malkinė prie namo sienos",
     "enTags": "compact porch firewood shelter",
     "category": "outdoor",
@@ -4035,7 +4339,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1200,
@@ -4051,8 +4355,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tvarkinga vienos žiemos atsargų malkinė šalia įėjimo ar pirties."
   },
   {
-    "id": 141,
-    "code": "MB-141",
+    "id": 152,
+    "code": "MB-152",
     "title": "Dviejų šiukšliadėžių medinė slėptuvė",
     "enTags": "double wheelie bin wooden storage cover",
     "category": "outdoor",
@@ -4064,7 +4368,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1480,
@@ -4080,8 +4384,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Estetiškai paslepia du 240 L buitinių atliekų konteinerius kiemo priekyje."
   },
   {
-    "id": 142,
-    "code": "MB-142",
+    "id": 153,
+    "code": "MB-153",
     "title": "Sodo komposto dėžė iš vėdinamų lentelių (800 L)",
     "enTags": "slatted wooden garden compost bin",
     "category": "outdoor",
@@ -4093,7 +4397,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Kalibruota pušis / eglė C24",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1000,
@@ -4110,8 +4414,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tarpai tarp lentų aprūpina kompostą deguonimi greitam humuso susidarymui."
   },
   {
-    "id": 143,
-    "code": "MB-143",
+    "id": 154,
+    "code": "MB-154",
     "title": "Terasos šezlongas su plačiu gultu",
     "enTags": "wooden patio sun lounger bed",
     "category": "outdoor",
@@ -4123,7 +4427,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1950,
@@ -4137,11 +4441,11 @@ window.CATALOG_PROJECTS = [
       "shelfSlats": 0,
       "slatTop": 14
     },
-    "summary": " Tvirtas saulės gultas prie baseino ar pirties tvenkinio iš vandenį atstumiančios medienos."
+    "summary": "Tvirtas saulės gultas prie baseino ar pirties tvenkinio iš vandenį atstumiančios medienos."
   },
   {
-    "id": 144,
-    "code": "MB-144",
+    "id": 155,
+    "code": "MB-155",
     "title": "Lauko kepsninės (Kamado / BBQ) darbastalis",
     "enTags": "kamado grill outdoor bbq table",
     "category": "outdoor",
@@ -4153,7 +4457,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1500,
@@ -4169,8 +4473,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Patogus lauko virtuvės stalas su apatine lentyna anglims, grotelėms ir indams."
   },
   {
-    "id": 145,
-    "code": "MB-145",
+    "id": 156,
+    "code": "MB-156",
     "title": "Sodo persodinimo stalas (Potting Bench)",
     "enTags": "garden potting bench with upper shelf",
     "category": "outdoor",
@@ -4182,7 +4486,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1150,
@@ -4199,8 +4503,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Aukštas sodo darbastalis daigų sodinimui, žemių maišymui ir sodo įrankių laikymui."
   },
   {
-    "id": 146,
-    "code": "MB-146",
+    "id": 157,
+    "code": "MB-157",
     "title": "Dekoratyvus sodo tiltelis per upelį (1800 mm)",
     "enTags": "garden stream wooden footbridge",
     "category": "outdoor",
@@ -4212,7 +4516,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1800,
@@ -4228,8 +4532,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tvirtos išilginės sijos su skersinėmis pakloto lentomis ir apsauginiais borteliais."
   },
   {
-    "id": 147,
-    "code": "MB-147",
+    "id": 158,
+    "code": "MB-158",
     "title": "Trijų pakopų lauko laipteliai terasai ar kubilui",
     "enTags": "outdoor hot tub deck 3 step stairs",
     "category": "outdoor",
@@ -4241,7 +4545,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 780,
@@ -4255,8 +4559,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Platūs neslidūs 780 mm pločio laiptai patogiam įlipimui į kubilą ar aukštą terasą."
   },
   {
-    "id": 148,
-    "code": "MB-148",
+    "id": 159,
+    "code": "MB-159",
     "title": "Trijų pakopų vazonų ekspozicijos stovas",
     "enTags": "3 tier outdoor plant display stand",
     "category": "outdoor",
@@ -4282,9 +4586,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Kaskadinis stovas gėlėms ir prieskoniniams vazonėliams, kad kiekvienas gautų saulės."
   },
   {
-    "id": 149,
-    "code": "MB-149",
-    "title": "Balkono pakabinamas ar pristumiamas baro staliukas",
+    "id": 160,
+    "code": "MB-160",
+    "title": "Balkono pristumiamas lauko baro staliukas",
     "enTags": "balcony railing narrow bar table",
     "category": "outdoor",
     "categoryName": "Lauko ir sodo projektai",
@@ -4295,7 +4599,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 900,
@@ -4309,8 +4613,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Kompaktiškas lauko kavos staliukas rytiniam puodeliui net ir mažame balkone."
   },
   {
-    "id": 150,
-    "code": "MB-150",
+    "id": 161,
+    "code": "MB-161",
     "title": "Lauko dušo grotelinis pagrindas (900×900)",
     "enTags": "outdoor shower wooden duckboard mat",
     "category": "outdoor",
@@ -4322,7 +4626,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 900,
@@ -4334,39 +4638,11 @@ window.CATALOG_PROJECTS = [
       "groove": false,
       "slatted": true
     },
-    "summary": " Pakeltos termomedienos grotelės pėdoms prie lauko dušo, pirties ar kubilo."
+    "summary": "Pakeltos termomedienos grotelės pėdoms prie lauko dušo, pirties ar kubilo."
   },
   {
-    "id": 151,
-    "code": "MB-151",
-    "title": "Sodo žarnos ir laistytuvo sieninis laikiklis",
-    "enTags": "wooden garden hose wall holder",
-    "category": "outdoor",
-    "categoryName": "Lauko ir sodo projektai",
-    "archetype": "floating_shelf",
-    "difficulty": "Pradedantysis",
-    "hours": 2.5,
-    "wood": "thermo_pine",
-    "woodLabel": "Impregnuota / termo pušis",
-    "isSheet": false,
-    "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Lauko terasų aliejus su UV apsauga",
-    "dims": {
-      "w": 420,
-      "d": 220,
-      "h": 280
-    },
-    "params": {
-      "boardT": 24,
-      "hasLip": true,
-      "hooks": 3
-    },
-    "summary": " Tvirtas laikiklis laistymo žarnai suvynioti ir purkštukų antgaliams sukabinti."
-  },
-  {
-    "id": 152,
-    "code": "MB-152",
+    "id": 162,
+    "code": "MB-162",
     "title": "Šiltnamio daigų stelažas (3 pakopų)",
     "enTags": "greenhouse 3 shelf seedling rack",
     "category": "outdoor",
@@ -4378,7 +4654,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1200,
@@ -4394,8 +4670,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Atsparus drėgmei šiltnamio stelažas daigykloms ankstyvą pavasarį."
   },
   {
-    "id": 153,
-    "code": "MB-153",
+    "id": 163,
+    "code": "MB-163",
     "title": "Lauko baro stacionari spintelė terasai",
     "enTags": "outdoor patio bar counter",
     "category": "outdoor",
@@ -4407,7 +4683,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1250,
@@ -4423,65 +4699,8 @@ window.CATALOG_PROJECTS = [
     "summary": "1040 mm aukščio lauko baras su viršutiniu stalviršiu ir vidinėmis lentynomis iš barmenio pusės."
   },
   {
-    "id": 154,
-    "code": "MB-154",
-    "title": "Dvivietis Adirondack staliukas-jungtis",
-    "enTags": "adirondack outdoor side table",
-    "category": "outdoor",
-    "categoryName": "Lauko ir sodo projektai",
-    "archetype": "coffee_shelf_table",
-    "difficulty": "Pradedantysis",
-    "hours": 4,
-    "wood": "thermo_pine",
-    "woodLabel": "Impregnuota / termo pušis",
-    "isSheet": false,
-    "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Lauko terasų aliejus su UV apsauga",
-    "dims": {
-      "w": 480,
-      "d": 480,
-      "h": 460
-    },
-    "params": {
-      "boardT": 22,
-      "legT": 45,
-      "apronH": 55,
-      "shelfSlats": 4
-    },
-    "summary": "Derantis prie sodo krėslų kvadratinis staliukas gėrimams ir žibintui."
-  },
-  {
-    "id": 155,
-    "code": "MB-155",
-    "title": "Medinis pašto dėžutės stulpas su skersine sija",
-    "enTags": "wooden mailbox post crossarm",
-    "category": "outdoor",
-    "categoryName": "Lauko ir sodo projektai",
-    "archetype": "pedestal_table",
-    "difficulty": "Pradedantysis",
-    "hours": 4,
-    "wood": "thermo_pine",
-    "woodLabel": "Impregnuota / termo pušis",
-    "isSheet": false,
-    "joineryKey": "halflap",
-    "joinery": "Pusės medžio suleidimas (Half-Lap)",
-    "finish": "Lauko terasų aliejus su UV apsauga",
-    "dims": {
-      "w": 560,
-      "d": 240,
-      "h": 1350
-    },
-    "params": {
-      "boardT": 28,
-      "postT": 95,
-      "baseSpan": 420
-    },
-    "summary": "Estetiškas įvažiavimo stulpas pašto dėžutei ir namo numeriui."
-  },
-  {
-    "id": 156,
-    "code": "MB-156",
+    "id": 164,
+    "code": "MB-164",
     "title": "Dviračių priekinio rato stovas (3 dviračiams)",
     "enTags": "wooden 3 bike floor parking rack",
     "category": "outdoor",
@@ -4493,7 +4712,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1050,
@@ -4507,64 +4726,38 @@ window.CATALOG_PROJECTS = [
     "summary": "Tvarkinga medinė dviračių parkavimo stotelė kieme ar stoginėje."
   },
   {
-    "id": 157,
-    "code": "MB-157",
-    "title": "Lauko žaidimo Kubb medinių kaladėlių rinkinys",
-    "enTags": "viking kubb lawn game wood set",
-    "category": "outdoor",
-    "categoryName": "Lauko ir sodo projektai",
-    "archetype": "cutting_board",
-    "difficulty": "Pradedantysis",
-    "hours": 4,
-    "wood": "ash",
-    "woodLabel": "Uosio masyvas",
-    "isSheet": false,
-    "joineryKey": "glue",
-    "joinery": "Išilginis klijavimas (Titebond III)",
-    "finish": "Lauko terasų aliejus su UV apsauga",
-    "dims": {
-      "w": 300,
-      "d": 240,
-      "h": 90
-    },
-    "params": {
-      "strips": 6,
-      "groove": false
-    },
-    "summary": "Skandinaviško vejos žaidimo karalius, 10 bokštelių ir 6 metimo lazdelės iš tvirto uosio."
-  },
-  {
-    "id": 158,
-    "code": "MB-158",
-    "title": "Vasaros terasos vazoninė sienelė-pertvara",
-    "enTags": "patio planter trellis screen",
+    "id": 165,
+    "code": "MB-165",
+    "title": "Sodo vabzdžių ir laukinės faunos viešbutis",
+    "enTags": "wooden garden insect bee hotel",
     "category": "outdoor",
     "categoryName": "Lauko ir sodo projektai",
     "archetype": "gable_shed",
-    "difficulty": "Vidutinis",
-    "hours": 11,
-    "wood": "thermo_pine",
-    "woodLabel": "Impregnuota / termo pušis",
+    "difficulty": "Pradedantysis",
+    "hours": 4,
+    "wood": "pine",
+    "woodLabel": "Kalibruota pušis / eglė C24",
     "isSheet": false,
-    "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joineryKey": "dado",
+    "joinery": "Išdroža (Dado) + medsraigčiai",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
-      "w": 1200,
-      "d": 420,
-      "h": 1750
+      "w": 380,
+      "d": 160,
+      "h": 520
     },
     "params": {
-      "boardT": 20,
-      "postT": 60,
-      "monoPitch": true,
-      "slatted": true
+      "boardT": 18,
+      "postT": 24,
+      "monoPitch": false,
+      "slatted": false,
+      "isDollhouse": true
     },
-    "summary": "Apjungia apatinį gėlių lovelį su aukšta ažūrine tašelių sienele privatumui."
+    "summary": "Skyriai nendrėms, kankorėžiams ir išgręžtoms kietmedžio kaladėlėms laukinėms bitėms."
   },
   {
-    "id": 159,
-    "code": "MB-159",
+    "id": 166,
+    "code": "MB-166",
     "title": "Montessori virtuvės pagalbininko bokštelis (Learning Tower)",
     "enTags": "montessori kitchen helper learning tower",
     "category": "kids",
@@ -4590,8 +4783,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Saugus bokštelis su apsauginiu skersiniu ir reguliuojamo aukščio platforma, kad vaikas pasiektų virtuvės stalviršį."
   },
   {
-    "id": 160,
-    "code": "MB-160",
+    "id": 167,
+    "code": "MB-167",
     "title": "Sulankstomas Piklerio laipiojimo trikampis",
     "enTags": "pikler climbing triangle montessori",
     "category": "kids",
@@ -4618,8 +4811,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Motoriką lavinantis laipynės rėmas su Ø28 mm uosio skersiniais saugiam lipimui namuose."
   },
   {
-    "id": 161,
-    "code": "MB-161",
+    "id": 168,
+    "code": "MB-168",
     "title": "Vaikiška namelio formos lova ant grindų (160×80)",
     "enTags": "kids montessori house floor bed",
     "category": "kids",
@@ -4648,8 +4841,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Žema savarankiškumą skatinanti Montessori namelio rėmo lova su dvišlaičiu stogelio siluetu."
   },
   {
-    "id": 162,
-    "code": "MB-162",
+    "id": 169,
+    "code": "MB-169",
     "title": "Knygų vitrina vaikams viršeliais į priekį",
     "enTags": "front facing montessori kids bookshelf",
     "category": "kids",
@@ -4675,8 +4868,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Keturių pakopų ekspozicinė lentynėlė — vaikas pats mato knygelių iliustracijas ir lengvai pasirenka."
   },
   {
-    "id": 163,
-    "code": "MB-163",
+    "id": 170,
+    "code": "MB-170",
     "title": "Žaislų dėžė ant ratukų su virveline rankena",
     "enTags": "rolling wooden kids toy box",
     "category": "kids",
@@ -4705,8 +4898,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Suapvalintais kampais lengvai riedanti dėžė konstruktoriams ir pliušiniams žaislams."
   },
   {
-    "id": 164,
-    "code": "MB-164",
+    "id": 171,
+    "code": "MB-171",
     "title": "Vaikiškas kūrybos ir piešimo staliukas",
     "enTags": "kids play and art table",
     "category": "kids",
@@ -4735,9 +4928,9 @@ window.CATALOG_PROJECTS = [
     "summary": "520 mm aukščio staliukas 2–6 metų vaikams piešimui, lipdymui ir dėlionių dėliojimui."
   },
   {
-    "id": 165,
-    "code": "MB-165",
-    "title": "Vaikiška ąžuolinė kėdutė su triušio / lankelio atlošu",
+    "id": 172,
+    "code": "MB-172",
+    "title": "Vaikiška uosinė kėdutė prie staliuko",
     "enTags": "toddler wooden play chair",
     "category": "kids",
     "categoryName": "Vaikams ir Montessori",
@@ -4764,8 +4957,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tvirta nesvyranti vaikiška kėdutė su užapvalintomis briaunomis prie 520 mm staliuko."
   },
   {
-    "id": 166,
-    "code": "MB-166",
+    "id": 173,
+    "code": "MB-173",
     "title": "Trijų aukštų medinis lėlių namelis",
     "enTags": "3 story wooden dollhouse",
     "category": "kids",
@@ -4794,8 +4987,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Atviras trijų aukštų namelis su mansarda ir kambarių pertvaromis kūrybiniams žaidimams."
   },
   {
-    "id": 167,
-    "code": "MB-167",
+    "id": 174,
+    "code": "MB-174",
     "title": "Jaunojo meistro vaikiškas darbastalis",
     "enTags": "kids wooden toy workbench",
     "category": "kids",
@@ -4822,8 +5015,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tikro darbastalio sumažinta versija su spaustuvu, įrankių sienele ir apatine lentyna."
   },
   {
-    "id": 168,
-    "code": "MB-168",
+    "id": 175,
+    "code": "MB-175",
     "title": "Vaikiška žaislinė medinė virtuvėlė",
     "enTags": "wooden kids play kitchen",
     "category": "kids",
@@ -4851,8 +5044,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Kaitlentės stalviršis, dubenėlio kriauklės vieta, orkaitės durelės ir viršutinė lentynėlė."
   },
   {
-    "id": 169,
-    "code": "MB-169",
+    "id": 176,
+    "code": "MB-176",
     "title": "Dvipusis vaikų piešimo molbertas",
     "enTags": "double sided kids art easel",
     "category": "kids",
@@ -4864,7 +5057,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Kalibruota pušis / eglė C24",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "EN 71-3 sertifikuotas saugus vaškas žaislams",
     "dims": {
       "w": 600,
@@ -4875,11 +5068,11 @@ window.CATALOG_PROJECTS = [
       "beamH": 50,
       "boardT": 22
     },
-    "summary": "A formos stabilus stovas su kreidos lenta vienoje pusėje, popieriaus rulonu ir dažų indeliu."
+    "summary": "A formos stabilus stovas su kreidos lenta vienoje pusėje ir popieriaus rulonu."
   },
   {
-    "id": 170,
-    "code": "MB-170",
+    "id": 177,
+    "code": "MB-177",
     "title": "Montessori žema drabužių spinta vaikui",
     "enTags": "montessori toddler wardrobe rack",
     "category": "kids",
@@ -4907,8 +5100,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Vaiko ūgiui pritaikyta spintelė, kad mažylis pats pasiektų pakabintus drabužėlius ir batus."
   },
   {
-    "id": 171,
-    "code": "MB-171",
+    "id": 178,
+    "code": "MB-178",
     "title": "Vaikiškas žaislų ir kaladėlių stelažas (6 skyriai)",
     "enTags": "montessori open toy shelf",
     "category": "kids",
@@ -4936,8 +5129,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Žema atvira dviejų lentynų spintelė tvarkingai Montessori priemonių rotacijai."
   },
   {
-    "id": 172,
-    "code": "MB-172",
+    "id": 179,
+    "code": "MB-179",
     "title": "Prausyklės dviejų pakopų laiptelis vaikui",
     "enTags": "kids bathroom sink step stool",
     "category": "kids",
@@ -4963,9 +5156,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Su šoninėmis rankenėlėmis lengvam pernešimui prie vonios kriauklės dantukų valymui."
   },
   {
-    "id": 173,
-    "code": "MB-173",
-    "title": "Medinis stumdukas – lėlių ir kaladėlių vežimėlis",
+    "id": 180,
+    "code": "MB-180",
+    "title": "Medinis stumdukas – kaladėlių vežimėlis",
     "enTags": "wooden baby push walker wagon",
     "category": "kids",
     "categoryName": "Vaikams ir Montessori",
@@ -4989,9 +5182,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Plati ratų bazė ir pasvirusi rankena saugiems pirmiesiems žingsniams."
   },
   {
-    "id": 174,
-    "code": "MB-174",
-    "title": "Kiemo smėlio dėžė su atsisėdimo kampais (140×140)",
+    "id": 181,
+    "code": "MB-181",
+    "title": "Kiemo smėlio dėžė su atsisėdimo bortais (140×140)",
     "enTags": "backyard kids wooden sandbox",
     "category": "kids",
     "categoryName": "Vaikams ir Montessori",
@@ -5002,7 +5195,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1400,
@@ -5018,36 +5211,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Platus šlifuotas viršutinis rėmas atstoja suoliuką visame smėlio dėžės perimetre."
   },
   {
-    "id": 175,
-    "code": "MB-175",
-    "title": "Medinių statybinių kaladėlių rinkinys dėžutėje (48 vnt.)",
-    "enTags": "wooden unit building blocks tray",
-    "category": "kids",
-    "categoryName": "Vaikams ir Montessori",
-    "archetype": "serving_tray",
-    "difficulty": "Pradedantysis",
-    "hours": 5,
-    "wood": "ash",
-    "woodLabel": "Uosio masyvas",
-    "isSheet": false,
-    "joineryKey": "glue",
-    "joinery": "Išilginis klijavimas (Titebond III)",
-    "finish": "EN 71-3 sertifikuotas saugus vaškas žaislams",
-    "dims": {
-      "w": 420,
-      "d": 320,
-      "h": 68
-    },
-    "params": {
-      "boardT": 12,
-      "isTote": false
-    },
-    "summary": "Tiksliai pagal 40 mm modulį supjaustytos uosinės arkos, kolonos ir kaladėlės dėkle."
-  },
-  {
-    "id": 176,
-    "code": "MB-176",
-    "title": "Mokyklinio amžiaus vaiko augantis darbo stalas",
+    "id": 182,
+    "code": "MB-182",
+    "title": "Mokyklinio amžiaus vaiko darbo stalas",
     "enTags": "kids study desk with drawer",
     "category": "kids",
     "categoryName": "Vaikams ir Montessori",
@@ -5075,9 +5241,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Tarpinio 680 mm aukščio pradinuko rašomasis stalas su stalčiumi sąsiuviniams."
   },
   {
-    "id": 177,
-    "code": "MB-177",
-    "title": "Sieninė vaiko trofėjų, Lego ir knygų lentynėlė",
+    "id": 183,
+    "code": "MB-183",
+    "title": "Sieninė vaiko Lego ir trofėjų lentynėlė",
     "enTags": "kids lego display wall shelf",
     "category": "kids",
     "categoryName": "Vaikams ir Montessori",
@@ -5103,9 +5269,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Apsauginis bortelis surinktiems konstruktoriams ir kabliukai kuprinei ar medaliams."
   },
   {
-    "id": 178,
-    "code": "MB-178",
-    "title": "Balansavimo lenta / tiltelis aktyviems žaidimams",
+    "id": 184,
+    "code": "MB-184",
+    "title": "Balansavimo sija aktyviems žaidimams",
     "enTags": "kids indoor wooden balance beam",
     "category": "kids",
     "categoryName": "Vaikams ir Montessori",
@@ -5131,8 +5297,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Žema 11 cm pusiausvyros sija saugiam koordinacijos lavinimui kambaryje."
   },
   {
-    "id": 179,
-    "code": "MB-179",
+    "id": 185,
+    "code": "MB-185",
     "title": "Dvigulės ąžuolinės lovos rėmas 160×200 su galvūgaliu",
     "enTags": "queen size solid oak platform bed frame",
     "category": "bedroom",
@@ -5144,7 +5310,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Ąžuolo masyvas",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Kietasis vaško aliejus (2 sluoksniai)",
     "dims": {
       "w": 1680,
@@ -5160,8 +5326,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Masyvus girgždėjimui atsparus lovos rėmas su centrine sija, 13 grotelių ir tašelių galvūgaliu."
   },
   {
-    "id": 180,
-    "code": "MB-180",
+    "id": 186,
+    "code": "MB-186",
     "title": "Plati Karališka lova 180×200 (King Size)",
     "enTags": "king size walnut platform bed",
     "category": "bedroom",
@@ -5173,7 +5339,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Amerikietiškas riešutmedis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Kietasis vaško aliejus (2 sluoksniai)",
     "dims": {
       "w": 1880,
@@ -5189,8 +5355,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Prabangaus riešutmedžio rėmas 180×200 cm čiužiniui su tvirtomis plieninėmis lovos kabėmis."
   },
   {
-    "id": 181,
-    "code": "MB-181",
+    "id": 187,
+    "code": "MB-187",
     "title": "Japoniško stiliaus žema platforminė lova (Tatami)",
     "enTags": "low japanese minimalist platform bed",
     "category": "bedroom",
@@ -5218,8 +5384,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Žemo profilio minimalistinė lova su plačiu perimetriniu apvadu."
   },
   {
-    "id": 182,
-    "code": "MB-182",
+    "id": 188,
+    "code": "MB-188",
     "title": "Viengulė jaunuolio ar svečių lova 90×200",
     "enTags": "single guest bed frame 90x200",
     "category": "bedroom",
@@ -5231,7 +5397,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Kalibruota pušis / eglė C24",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Matinis vandens pagrindo poliuretano lakas",
     "dims": {
       "w": 980,
@@ -5247,8 +5413,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tvirta 90×200 cm lova, po kuria lieka 20 cm erdvė patalynės dėžėms."
   },
   {
-    "id": 183,
-    "code": "MB-183",
+    "id": 189,
+    "code": "MB-189",
     "title": "Naktinis staliukas su stalčiumi ir atvira lentyna",
     "enTags": "bedside nightstand drawer and shelf",
     "category": "bedroom",
@@ -5275,8 +5441,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Aukštos kojelės, atvira apatinė niša knygai ir uždaras viršutinis stalčius smulkmenoms."
   },
   {
-    "id": 184,
-    "code": "MB-184",
+    "id": 190,
+    "code": "MB-190",
     "title": "Kabinamas plaukiojantis naktinis staliukas",
     "enTags": "floating wall mounted nightstand",
     "category": "bedroom",
@@ -5304,8 +5470,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Tvirtinamas prie sienos šalia lovos — grindys po juo lieka visiškai laisvos robotui siurbliui."
   },
   {
-    "id": 185,
-    "code": "MB-185",
+    "id": 191,
+    "code": "MB-191",
     "title": "Dviejų stalčių klasikinė miegamojo spintelė",
     "enTags": "2 drawer solid ash nightstand",
     "category": "bedroom",
@@ -5332,8 +5498,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Talpi dviejų stalčių spintelė patogaus čiužinio aukštyje."
   },
   {
-    "id": 186,
-    "code": "MB-186",
+    "id": 192,
+    "code": "MB-192",
     "title": "Sieninis vertikalių tašelių lovos galvūgalis",
     "enTags": "slatted oak wall mounted headboard",
     "category": "bedroom",
@@ -5359,8 +5525,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Montuojamas ant sienos už bet kokio bazinio lovos rėmo, suteikia šilumos ir akustikos."
   },
   {
-    "id": 187,
-    "code": "MB-187",
+    "id": 193,
+    "code": "MB-193",
     "title": "Tualetinis kosmetikos staliukas su stalčiais",
     "enTags": "bedroom vanity dressing table",
     "category": "bedroom",
@@ -5389,8 +5555,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Elegantiškas miegamojo grožio staliukas su dviem skyreliniais stalčiais kosmetikai."
   },
   {
-    "id": 188,
-    "code": "MB-188",
+    "id": 194,
+    "code": "MB-194",
     "title": "Patalynės ir pledų skrynia lovos kojūgalyje",
     "enTags": "end of bed blanket hope chest",
     "category": "bedroom",
@@ -5416,8 +5582,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Klasikinė kojūgalio skrynia su lėtai nusileidžiančiu dangčio laikikliu."
   },
   {
-    "id": 189,
-    "code": "MB-189",
+    "id": 195,
+    "code": "MB-195",
     "title": "Džentelmeno drabužių stovas (Valet Stand)",
     "enTags": "wooden suit valet clothes stand",
     "category": "bedroom",
@@ -5444,36 +5610,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Stovas rytdienos švarkui, kelnėms ir laikrodžio bei sąsagų dėkliukui."
   },
   {
-    "id": 190,
-    "code": "MB-190",
-    "title": "Viso ūgio pastatomas veidrodžio rėmas su lentyna",
-    "enTags": "full length floor mirror wooden frame",
-    "category": "bedroom",
-    "categoryName": "Miegamasis ir prieškambaris",
-    "archetype": "workshop_organizer",
-    "difficulty": "Pradedantysis",
-    "hours": 6,
-    "wood": "oak",
-    "woodLabel": "Ąžuolo masyvas",
-    "isSheet": false,
-    "joineryKey": "miter",
-    "joinery": "45° įstrižas pjūvis su kaiščiais",
-    "finish": "Kietasis vaško aliejus (2 sluoksniai)",
-    "dims": {
-      "w": 580,
-      "d": 360,
-      "h": 1720
-    },
-    "params": {
-      "boardT": 24,
-      "bays": 1
-    },
-    "summary": "Atramomis paremtas pilno ūgio veidrodžio rėmas su apatine lentyna krepšiui."
-  },
-  {
-    "id": 191,
-    "code": "MB-191",
-    "title": "Atvira drabužių kabykla su apatine batų lentyna",
+    "id": 196,
+    "code": "MB-196",
+    "title": "Atvira drabužių kabykla su batų lentyna",
     "enTags": "open wooden garment clothes rack",
     "category": "bedroom",
     "categoryName": "Miegamasis ir prieškambaris",
@@ -5484,7 +5623,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Uosio masyvas",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Kietasis vaško aliejus (2 sluoksniai)",
     "dims": {
       "w": 1050,
@@ -5497,9 +5636,9 @@ window.CATALOG_PROJECTS = [
     "summary": "Skandinaviškas A formos drabužių stovas kapsulinei spintai su Ø30 mm skersiniu pakaboms."
   },
   {
-    "id": 192,
-    "code": "MB-192",
-    "title": "Miegamojo suoliukas su pintos / tašelių sėdyne",
+    "id": 197,
+    "code": "MB-197",
+    "title": "Miegamojo kojūgalio suoliukas",
     "enTags": "end of bed slatted bedroom bench",
     "category": "bedroom",
     "categoryName": "Miegamasis ir prieškambaris",
@@ -5526,38 +5665,8 @@ window.CATALOG_PROJECTS = [
     "summary": "Lengvo silueto kojūgalio suoliukas drabužiams pasidėti ir apatine lentyna šlepetėms."
   },
   {
-    "id": 193,
-    "code": "MB-193",
-    "title": "Po lova įstumiama patalynės dėžė ant ratukų",
-    "enTags": "underbed rolling linen storage drawer",
-    "category": "bedroom",
-    "categoryName": "Miegamasis ir prieškambaris",
-    "archetype": "raised_bed",
-    "difficulty": "Pradedantysis",
-    "hours": 4,
-    "wood": "birch_ply",
-    "woodLabel": "Beržo fanera BB/BB",
-    "isSheet": true,
-    "joineryKey": "dado",
-    "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Matinis vandens pagrindo poliuretano lakas",
-    "dims": {
-      "w": 920,
-      "d": 620,
-      "h": 165
-    },
-    "params": {
-      "boardT": 15,
-      "postT": 24,
-      "hasFloor": true,
-      "legH": 25,
-      "capTrim": false
-    },
-    "summary": "Žemo profilio dėžė ant paslėptų ratukų, išnaudojanti erdvę po lova."
-  },
-  {
-    "id": 194,
-    "code": "MB-194",
+    "id": 198,
+    "code": "MB-198",
     "title": "Prieškambario paltų kabykla-medis (Coat Tree)",
     "enTags": "freestanding wooden coat rack tree",
     "category": "bedroom",
@@ -5584,12 +5693,12 @@ window.CATALOG_PROJECTS = [
     "summary": "Stabilus kryžminio pagrindo stovas su viršutiniais kaiščiais paltams ir kepurėms."
   },
   {
-    "id": 195,
-    "code": "MB-195",
+    "id": 199,
+    "code": "MB-199",
     "title": "Apšiltinama dvišlaitė šuns būda vidutiniam šuniui",
     "enTags": "insulated gable roof dog house",
     "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
+    "categoryName": "Augintiniams",
     "archetype": "gable_shed",
     "difficulty": "Vidutinis",
     "hours": 14,
@@ -5597,7 +5706,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1050,
@@ -5614,12 +5723,12 @@ window.CATALOG_PROJECTS = [
     "summary": "Pakelta nuo žemės drėgmės, su dvišlaičiu nuimamu stogu lengvam vidaus išvalymui."
   },
   {
-    "id": 196,
-    "code": "MB-196",
-    "title": "Moderni plokščio stogo terasos šuns būda (XL)",
+    "id": 200,
+    "code": "MB-200",
+    "title": "Moderni vienšlaitė terasos šuns būda (XL)",
     "enTags": "modern mono pitch large dog house",
     "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
+    "categoryName": "Augintiniams",
     "archetype": "gable_shed",
     "difficulty": "Vidutinis",
     "hours": 16,
@@ -5627,7 +5736,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Impregnuota / termo pušis",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Lauko terasų aliejus su UV apsauga",
     "dims": {
       "w": 1280,
@@ -5644,12 +5753,12 @@ window.CATALOG_PROJECTS = [
     "summary": "Šiuolaikiškos architektūros erdvi būda didelės veislės šuniui su stogelio užlaida virš įėjimo."
   },
   {
-    "id": 197,
-    "code": "MB-197",
+    "id": 201,
+    "code": "MB-201",
     "title": "Pakeltas dviejų dubenėlių stovas dideliam šuniui",
     "enTags": "elevated double dog bowl feeder stand",
     "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
+    "categoryName": "Augintiniams",
     "archetype": "pet_bowl_stand",
     "difficulty": "Pradedantysis",
     "hours": 3.5,
@@ -5672,12 +5781,12 @@ window.CATALOG_PROJECTS = [
     "summary": "280 mm aukštis mažina kaklo apkrovą ėdant; dvi Ø200 mm išpjovos nerūdijančio plieno dubenims."
   },
   {
-    "id": 198,
-    "code": "MB-198",
+    "id": 202,
+    "code": "MB-202",
     "title": "Žemas dubenėlių stovas katei ar mažam šuniukui",
     "enTags": "small pet cat double bowl stand",
     "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
+    "categoryName": "Augintiniams",
     "archetype": "pet_bowl_stand",
     "difficulty": "Pradedantysis",
     "hours": 2.5,
@@ -5700,12 +5809,12 @@ window.CATALOG_PROJECTS = [
     "summary": "Kompaktiškas drėgmei atsparus stovelis dviem mažiems dubenėliams, kad jie neslidinėtų virtuvėje."
   },
   {
-    "id": 199,
-    "code": "MB-199",
+    "id": 203,
+    "code": "MB-203",
     "title": "Trijų lygių modernus medinis kačių bokštas",
     "enTags": "modern wooden 3 level cat tree tower",
     "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
+    "categoryName": "Augintiniams",
     "archetype": "cat_tower",
     "difficulty": "Vidutinis",
     "hours": 11,
@@ -5713,7 +5822,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Beržo fanera BB/BB",
     "isSheet": true,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "EN 71-3 sertifikuotas saugus vaškas žaislams",
     "dims": {
       "w": 620,
@@ -5727,12 +5836,12 @@ window.CATALOG_PROJECTS = [
     "summary": "Stabilus sunkus pagrindas, stulpai sizalio virvei apvynioti, trys apžvalgos aikštelės ir namelio kubas."
   },
   {
-    "id": 200,
-    "code": "MB-200",
+    "id": 204,
+    "code": "MB-204",
     "title": "Kačių kraiko dėžutės paslėpimo spintelė-staliukas",
     "enTags": "hidden cat litter box enclosure cabinet",
     "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
+    "categoryName": "Augintiniams",
     "archetype": "cabinet_doors",
     "difficulty": "Vidutinis",
     "hours": 10,
@@ -5756,12 +5865,12 @@ window.CATALOG_PROJECTS = [
     "summary": "Šoninė kačių įėjimo anga ir priekinės durelės valymui — atrodo kaip tvarkingas koridoriaus baldas."
   },
   {
-    "id": 201,
-    "code": "MB-201",
-    "title": "Sieninių kačių laipiojimo lentynėlių rinkinys (3 vnt.)",
+    "id": 205,
+    "code": "MB-205",
+    "title": "Sieninių kačių laipiojimo lentynėlių rinkinys",
     "enTags": "cat wall climbing steps shelf",
     "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
+    "categoryName": "Augintiniams",
     "archetype": "floating_shelf",
     "difficulty": "Pradedantysis",
     "hours": 3,
@@ -5784,179 +5893,12 @@ window.CATALOG_PROJECTS = [
     "summary": "Tvirtos sieninės pakopos aktyvioms katėms keliauti aukščiau grindų lygio."
   },
   {
-    "id": 202,
-    "code": "MB-202",
-    "title": "Klasikinis zylės ir musinukės inkilas (Ø32 mm)",
-    "enTags": "classic titmouse wooden birdhouse 32mm",
-    "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
-    "archetype": "bird_house",
-    "difficulty": "Pradedantysis",
-    "hours": 2,
-    "wood": "pine",
-    "woodLabel": "Kalibruota pušis / eglė C24",
-    "isSheet": false,
-    "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Linų sėmenų aliejus darbastaliams",
-    "dims": {
-      "w": 165,
-      "d": 185,
-      "h": 290
-    },
-    "params": {
-      "boardT": 20,
-      "holeDia": 32
-    },
-    "summary": "Ornitologų rekomenduojamų matmenų neobliuoto vidaus inkilas su atidaromu šonu valymui rudenį."
-  },
-  {
-    "id": 203,
-    "code": "MB-203",
-    "title": "Varnėno inkilas su apsauginiais stogelio kraštais (Ø48 mm)",
-    "enTags": "starling wooden nesting box 48mm",
-    "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
-    "archetype": "bird_house",
-    "difficulty": "Pradedantysis",
-    "hours": 2.5,
-    "wood": "pine",
-    "woodLabel": "Kalibruota pušis / eglė C24",
-    "isSheet": false,
-    "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Linų sėmenų aliejus darbastaliams",
-    "dims": {
-      "w": 210,
-      "d": 230,
-      "h": 360
-    },
-    "params": {
-      "boardT": 22,
-      "holeDia": 48
-    },
-    "summary": "Gilesnis lizdas su Ø48 mm landa pavasariniams varnėnams sode."
-  },
-  {
-    "id": 204,
-    "code": "MB-204",
-    "title": "Pelėdos / klykuolės didysis inkilas (Ø85 mm)",
-    "enTags": "large owl goldeneye nesting box",
-    "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
-    "archetype": "bird_house",
-    "difficulty": "Pradedantysis",
-    "hours": 3.5,
-    "wood": "pine",
-    "woodLabel": "Kalibruota pušis / eglė C24",
-    "isSheet": false,
-    "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Linų sėmenų aliejus darbastaliams",
-    "dims": {
-      "w": 280,
-      "d": 300,
-      "h": 520
-    },
-    "params": {
-      "boardT": 24,
-      "holeDia": 85
-    },
-    "summary": "Didelio tūrio inkilas kabinimui aukštai sodybos ar pamiškės medžiuose."
-  },
-  {
-    "id": 205,
-    "code": "MB-205",
-    "title": "Dvišlaitė žiemos paukščių lesyklėlė",
-    "enTags": "gable roof wooden bird feeder",
-    "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
-    "archetype": "gable_shed",
-    "difficulty": "Pradedantysis",
-    "hours": 3,
-    "wood": "thermo_pine",
-    "woodLabel": "Impregnuota / termo pušis",
-    "isSheet": false,
-    "joineryKey": "dowel",
-    "joinery": "Kaiščiai Ø8 mm + PVA D3 klijai",
-    "finish": "Lauko terasų aliejus su UV apsauga",
-    "dims": {
-      "w": 340,
-      "d": 280,
-      "h": 300
-    },
-    "params": {
-      "boardT": 15,
-      "postT": 28,
-      "monoPitch": false,
-      "slatted": true
-    },
-    "summary": "Atvira iš keturių pusių su borteliais sėkloms ir plačiu stogeliu nuo sniego."
-  },
-  {
     "id": 206,
     "code": "MB-206",
-    "title": "Sodo vabzdžių ir laukinės faunos viešbutis",
-    "enTags": "wooden garden insect bee hotel",
-    "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
-    "archetype": "gable_shed",
-    "difficulty": "Pradedantysis",
-    "hours": 4,
-    "wood": "pine",
-    "woodLabel": "Kalibruota pušis / eglė C24",
-    "isSheet": false,
-    "joineryKey": "dado",
-    "joinery": "Išdroža (Dado) + medsraigčiai",
-    "finish": "Lauko terasų aliejus su UV apsauga",
-    "dims": {
-      "w": 380,
-      "d": 160,
-      "h": 520
-    },
-    "params": {
-      "boardT": 18,
-      "postT": 24,
-      "monoPitch": false,
-      "slatted": false,
-      "isDollhouse": true
-    },
-    "summary": "Skyriai nendrėms, kankorėžiams ir išgręžtoms kietmedžio kaladėlėms laukinėms bitėms."
-  },
-  {
-    "id": 207,
-    "code": "MB-207",
-    "title": "Šikšnosparnių dviejų kamerų inkilas",
-    "enTags": "two chamber wooden bat house",
-    "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
-    "archetype": "bird_house",
-    "difficulty": "Pradedantysis",
-    "hours": 3,
-    "wood": "thermo_pine",
-    "woodLabel": "Impregnuota / termo pušis",
-    "isSheet": false,
-    "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
-    "finish": "Lauko terasų aliejus su UV apsauga",
-    "dims": {
-      "w": 280,
-      "d": 110,
-      "h": 540
-    },
-    "params": {
-      "boardT": 18,
-      "holeDia": 0
-    },
-    "summary": "Apatinio įskridimo plyšio dviejų kamerų namelis natūraliems uodų naikintojams."
-  },
-  {
-    "id": 208,
-    "code": "MB-208",
-    "title": "Augintinio laipteliai užlipti ant sofos ar lovos",
+    "title": "Augintinio 3 pakopų laipteliai prie sofos ar lovos",
     "enTags": "wooden 3 step dog pet sofa stairs",
     "category": "pets",
-    "categoryName": "Augintiniams ir gamtai",
+    "categoryName": "Augintiniams",
     "archetype": "step_stool",
     "difficulty": "Pradedantysis",
     "hours": 4.5,
@@ -5975,7 +5917,63 @@ window.CATALOG_PROJECTS = [
       "boardT": 18,
       "steps": 3
     },
-    "summary": " Tausoja vyresnių ar trumpakojų šuniukų sąnarius lipant ant aukštos lovos."
+    "summary": "Tausoja vyresnių ar trumpakojų šuniukų sąnarius lipant ant aukštos lovos."
+  },
+  {
+    "id": 207,
+    "code": "MB-207",
+    "title": "Šuns guolio paaukštinta medinė lova su borteliais",
+    "enTags": "raised wooden dog bed frame",
+    "category": "pets",
+    "categoryName": "Augintiniams",
+    "archetype": "serving_tray",
+    "difficulty": "Pradedantysis",
+    "hours": 4.0,
+    "wood": "oak",
+    "woodLabel": "Ąžuolo masyvas",
+    "isSheet": false,
+    "joineryKey": "dowel",
+    "joinery": "Kaiščiai Ø8 mm + PVA D3 klijai",
+    "finish": "Kietasis vaško aliejus (2 sluoksniai)",
+    "dims": {
+      "w": 880,
+      "d": 640,
+      "h": 180
+    },
+    "params": {
+      "boardT": 20,
+      "isTote": false
+    },
+    "summary": "Tvirta čiužinuko lova augintiniui su žemesniu priekiniu įlipimu ir oro cirkuliacija iš apačios."
+  },
+  {
+    "id": 208,
+    "code": "MB-208",
+    "title": "Lauko triušio ar jūrų kiaulytės dviaukštis namelis",
+    "enTags": "wooden outdoor rabbit hutch shelter",
+    "category": "pets",
+    "categoryName": "Augintiniams",
+    "archetype": "gable_shed",
+    "difficulty": "Vidutinis",
+    "hours": 10,
+    "wood": "thermo_pine",
+    "woodLabel": "Impregnuota / termo pušis",
+    "isSheet": false,
+    "joineryKey": "bolt",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
+    "finish": "Lauko terasų aliejus su UV apsauga",
+    "dims": {
+      "w": 960,
+      "d": 580,
+      "h": 780
+    },
+    "params": {
+      "boardT": 18,
+      "postT": 45,
+      "monoPitch": true,
+      "slatted": true
+    },
+    "summary": "Pakeltas nuo žolės drėgmės saugus namelis su nuožulniu stogeliu ir vėdinamu fasadu."
   },
   {
     "id": 209,
@@ -6060,7 +6058,7 @@ window.CATALOG_PROJECTS = [
   {
     "id": 212,
     "code": "MB-212",
-    "title": "Stalinė medinio rėmo vakaro lempa ( Lantern Lamp)",
+    "title": "Stalinė medinio rėmo vakaro lempa (Lantern Lamp)",
     "enTags": "wooden lantern bedside table lamp",
     "category": "decor",
     "categoryName": "Dekoras ir apšvietimas",
@@ -6097,7 +6095,7 @@ window.CATALOG_PROJECTS = [
     "woodLabel": "Ąžuolo masyvas",
     "isSheet": false,
     "joineryKey": "bolt",
-    "joinery": "Konstrukciniai medsraigčiai Ø6–8 mm",
+    "joinery": "Konstrukciniai medsraigčiai Ø5–8 mm",
     "finish": "Kietasis vaško aliejus (2 sluoksniai)",
     "dims": {
       "w": 600,

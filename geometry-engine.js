@@ -62,10 +62,15 @@
       const ey = opts.ey !== undefined ? opts.ey : (cy > H * 0.65 ? 0.85 : cy < H * 0.2 ? -0.35 : 0.15);
       const ez = opts.ez !== undefined ? opts.ez : (Math.abs(cz) > 20 ? Math.sign(cz) * 0.55 : 0);
 
+      const rawAngle = Math.max(Math.abs(rx), Math.abs(rz));
+      const bevelDeg = opts.bevelDeg !== undefined ? opts.bevelDeg : (rawAngle > 0.04 ? Math.round((rawAngle * 180) / Math.PI) : 0);
+
       parts.push({
         uid: "P" + (parts.length + 1),
         name: opts.name || "Detalė",
         role: opts.role || "panel",
+        shape: opts.shape || "box",
+        cylAxis: opts.cylAxis || grain,
         material: opts.material || project.wood,
         x: cx,
         y: cy,
@@ -80,6 +85,7 @@
         cutL,
         cutW,
         cutT,
+        bevelDeg,
         explodeVec: [ex, ey, ez],
         holes: opts.holes || [],
         noCollide: !!opts.noCollide,
@@ -1803,48 +1809,566 @@
     bird_house(ctx) {
       const { W, D, H, p, addBounds, addPart, addSubDim } = ctx;
       const t = clamp(p.boardT || 20, 14, 26);
-      const boxW = W - 24;
-      const boxD = D - 32;
-      const frontH = Math.round(H * 0.78);
-      const backH = H - t * 2;
-      const holeR = (p.holeDia || 0) / 2;
+      const boxW = W - 26;
+      const perchOut = p.hasPerch ? 36 : 0;
+      const boxD = D - 28 - perchOut;
+      const zShift = -perchOut / 2;
+      const botY = p.isClock ? 0 : 18;
+      const eaveY = Math.round(H * (p.gableRoof ? 0.74 : 0.78));
+      const backTop = p.isClock ? eaveY : H;
+      const holeR = Math.min((boxW - 2 * t - 12) / 2, (p.holeDia || 0) / 2);
 
-      // Back mounting board (extends slightly top/bottom unless clock)
-      addBounds(p.isClock ? "Galinis dangtelis" : "Galinė tvirtinimo lenta", "back", -boxW / 2, boxW / 2, 0, p.isClock ? frontH : H, -boxD / 2, -boxD / 2 + t, {
-        grain: "y", ex: 0, ey: 0, ez: -0.9
+      // Full-height rear tree-mounting batten / back wall
+      addBounds(p.isClock ? "Galinis dangtelis" : "Galinė tvirtinimo lenta", "back", -boxW / 2, boxW / 2, 0, backTop, zShift - boxD / 2, zShift - boxD / 2 + t, {
+        grain: "y", ex: 0, ey: 0, ez: -0.95
       });
-      // Recessed drainage floor
-      addBounds("Vidinis dugnas", "shelf", -boxW / 2 + t, boxW / 2 - t, 14, 14 + t, -boxD / 2 + t, boxD / 2 - t, {
-        grain: "x", ex: 0, ey: -0.7, ez: 0
+
+      // Recessed drainage floor (inset 10mm above wall bottom so rainwater drips off!)
+      const floorY = botY + 8;
+      addBounds("Įleistas drenažinis dugnas", "shelf", -boxW / 2 + t, boxW / 2 - t, floorY, floorY + t, zShift - boxD / 2 + t, zShift + boxD / 2 - t, {
+        grain: "x", ex: 0, ey: -0.75, ez: 0
       });
-      // Sides
+
+      // Side walls (one side pivots open on upper nail/screws for autumn cleaning)
       for (const sx of [-1, 1]) {
-        addBounds("Šoninė sienelė", "side", sx > 0 ? boxW / 2 - t : -boxW / 2, sx > 0 ? boxW / 2 : -boxW / 2 + t, 14, frontH, -boxD / 2 + t, boxD / 2 - t, {
+        addBounds(sx > 0 ? "Atidaroma šoninė valymo sienelė" : "Šoninė sienelė", "side", sx > 0 ? boxW / 2 - t : -boxW / 2, sx > 0 ? boxW / 2 : -boxW / 2 + t, botY, eaveY, zShift - boxD / 2 + t, zShift + boxD / 2 - t, {
           grain: "y", ex: sx * 0.85, ey: 0, ez: 0
         });
       }
-      // Front face with entrance hole / clock dial cutout
-      const holeY = p.isClock ? frontH * 0.56 : frontH * 0.68;
-      const holes = holeR > 4 ? [{ face: "front", r: holeR, ox: 0, oy: holeY - (14 + frontH) / 2 }] : [];
-      addBounds(p.isClock ? "Laikrodžio ciferblato fasadas" : "Priekinė landos lenta", "door", -boxW / 2, boxW / 2, 14, frontH, boxD / 2 - t, boxD / 2, {
+
+      // Front face with predator-safe entrance height
+      const frontMidY = (botY + eaveY) / 2;
+      const holeWorldY = p.isClock ? botY + (eaveY - botY) * 0.54 : Math.min(eaveY - holeR - 22, botY + (eaveY - botY) * 0.70);
+      const holes = holeR > 4 ? [{ face: "front", r: holeR, ox: 0, oy: holeWorldY - frontMidY }] : [];
+      addBounds(p.isClock ? "Laikrodžio ciferblato fasadas" : "Priekinė landos lenta", "door", -boxW / 2, boxW / 2, botY, eaveY, zShift + boxD / 2 - t, zShift + boxD / 2, {
         grain: "y", ex: 0, ey: 0, ez: 0.95, holes
       });
 
-      // Sloped overhanging roof (or flat crown for clock)
-      if (p.isClock) {
-        addBounds("Laikrodžio karūnėlė", "top", -W / 2, W / 2, frontH, H, -D / 2, D / 2, { grain: "x", ex: 0, ey: 0.9, ez: 0 });
-      } else {
-        const rise = backH - frontH;
-        const rLen = Math.hypot(D, rise);
-        const rAng = Math.atan2(rise, D);
-        addPart({
-          name: "Nuožulnus stogelis su užlaida", role: "roof",
-          x: 0, y: (frontH + backH) / 2 + t * 0.6, z: 8,
-          sx: W, sy: t, sz: rLen, rx: rAng,
-          grain: "x", ex: 0, ey: 1.0, ez: 0.2, noCollide: true
+      // Optional hardwood predator guard plate around entrance hole
+      if (p.guardPlate && holeR > 4) {
+        const gpSize = Math.min(boxW - 12, holeR * 2 + 28);
+        addBounds("Ąžuolinė landos apsauga nuo genio", "apron", -gpSize / 2, gpSize / 2, holeWorldY - gpSize / 2, holeWorldY + gpSize / 2, zShift + boxD / 2, zShift + boxD / 2 + 8, {
+          material: "oak", grain: "x", ex: 0, ey: 0, ez: 1.25,
+          holes: [{ face: "front", r: holeR, ox: 0, oy: 0 }]
         });
       }
-      if (holeR > 4) addSubDim("front", "y", 14, roundInt(holeY), W / 2, `Ø${p.holeDia}`);
+
+      // Optional cylindrical perch stick below entrance hole
+      if (p.hasPerch && holeR > 4) {
+        const perchY = Math.max(floorY + t + 18, holeWorldY - holeR - 20);
+        const perchLen = perchOut + t + 10;
+        addPart({
+          name: "Apvali tupykla Ø12 mm", role: "rail", shape: "cylinder", cylAxis: "z",
+          x: 0, y: perchY, z: zShift + boxD / 2 - t / 2 + perchLen / 2,
+          sx: 12, sy: 12, sz: perchLen,
+          grain: "z", cutL: perchLen, cutW: 12, cutT: 12,
+          ex: 0, ey: -0.1, ez: 1.35, noCollide: true
+        });
+      }
+
+      // Roof: Clock flat crown, Gable roof, or Sloped overhanging mono-pitch roof
+      if (p.isClock) {
+        addBounds("Laikrodžio karūnėlė", "top", -W / 2, W / 2, eaveY, H, -D / 2, D / 2, { grain: "x", ex: 0, ey: 0.9, ez: 0 });
+      } else if (p.gableRoof) {
+        const rise = H - t - eaveY;
+        const rLen = Math.hypot(W / 2, rise);
+        const rAng = Math.atan2(rise, W / 2);
+        for (const sx of [-1, 1]) {
+          addPart({
+            name: "Dvišlaičio stogelio šlaitas", role: "roof",
+            x: sx * (W / 4), y: eaveY + rise / 2 + t * 0.4, z: zShift + 6,
+            sx: rLen, sy: t, sz: D - perchOut + 14, rz: -sx * rAng,
+            grain: "z", ex: sx * 0.35, ey: 1.0, ez: 0, noCollide: true
+          });
+        }
+      } else {
+        const rise = Math.max(22, H - t * 2.2 - eaveY);
+        const roofD = D - perchOut + 12;
+        const rLen = Math.hypot(roofD, rise);
+        const rAng = Math.atan2(rise, roofD);
+        addPart({
+          name: "Nuožulnus stogelis su užlaida", role: "roof",
+          x: 0, y: eaveY + rise / 2 + t * 0.5, z: zShift + 8,
+          sx: W, sy: t, sz: rLen, rx: rAng,
+          grain: "x", ex: 0, ey: 1.0, ez: 0.15, noCollide: true
+        });
+      }
+
+      if (holeR > 4) {
+        addSubDim("front", "y", floorY + t, roundInt(holeWorldY), W / 2, `${roundInt(holeWorldY - (floorY + t))}`);
+        addSubDim("side", "y", botY, eaveY, D / 2, `${eaveY - botY}`);
+      }
+    },
+
+    birdhouse_open_front(ctx) {
+      const { W, D, H, p, addBounds, addPart, addSubDim } = ctx;
+      const t = clamp(p.boardT || 18, 14, 22);
+      const boxW = W - 24;
+      const boxD = D - 28;
+      const botY = 14;
+      const eaveY = Math.round(H * 0.78);
+      const frontH = Math.round((eaveY - botY) * clamp(p.frontRatio || 0.45, 0.22, 0.62));
+
+      addBounds("Galinė tvirtinimo sienelė", "back", -boxW / 2, boxW / 2, 0, H, -boxD / 2, -boxD / 2 + t, {
+        grain: "y", ex: 0, ey: 0, ez: -0.95
+      });
+      addBounds("Drenažinis dugnas", "shelf", -boxW / 2 + t, boxW / 2 - t, botY, botY + t, -boxD / 2 + t, boxD / 2 - t, {
+        grain: "x", ex: 0, ey: -0.75, ez: 0
+      });
+      for (const sx of [-1, 1]) {
+        addBounds("Šoninė sienelė", "side", sx > 0 ? boxW / 2 - t : -boxW / 2, sx > 0 ? boxW / 2 : -boxW / 2 + t, botY, eaveY, -boxD / 2 + t, boxD / 2 - t, {
+          grain: "y", ex: sx * 0.85, ey: 0, ez: 0
+        });
+      }
+      // Half-height breast wall leaving panoramic upper entrance open
+      addBounds("Priekinis apatinis bortelis", "door", -boxW / 2, boxW / 2, botY, botY + frontH, boxD / 2 - t, boxD / 2, {
+        grain: "x", ex: 0, ey: 0, ez: 0.95
+      });
+
+      if (p.balcony) {
+        addPart({
+          name: "Priekinė tūpimo kartelė Ø14 mm", role: "rail", shape: "cylinder", cylAxis: "x",
+          x: 0, y: botY + frontH + 6, z: boxD / 2 + 12,
+          sx: boxW, sy: 14, sz: 14,
+          grain: "x", cutL: boxW, cutW: 14, cutT: 14,
+          ex: 0, ey: 0.1, ez: 1.2, noCollide: true
+        });
+      }
+
+      const rise = Math.max(20, H - t * 1.8 - eaveY);
+      const rLen = Math.hypot(D, rise);
+      const rAng = Math.atan2(rise, D);
+      addPart({
+        name: "Platus apsauginis stogelis", role: "roof",
+        x: 0, y: eaveY + rise / 2 + t * 0.4, z: 10,
+        sx: W, sy: t, sz: rLen, rx: rAng,
+        grain: "x", ex: 0, ey: 1.0, ez: 0.2, noCollide: true
+      });
+      addSubDim("front", "y", botY + frontH, eaveY, W / 2, `Anga ${eaveY - (botY + frontH)}`);
+    },
+
+    birdhouse_wedge(ctx) {
+      const { W, D, H, p, addBounds, addPart, addSubDim } = ctx;
+      const t = clamp(p.boardT || 18, 15, 22);
+      const backW = W - 20;
+      const eaveY = Math.round(H * 0.80);
+      const wedgeH = eaveY - 28;
+
+      // Tree-bark rear mounting batten
+      addBounds("Kamieno tvirtinimo lenta", "back", -backW / 2, backW / 2, 0, H, -D / 2, -D / 2 + t, {
+        grain: "y", ex: 0, ey: 0, ez: -0.95
+      });
+
+      // Side cheeks tapering toward bottom, right side has side bark-entrance notch/hole!
+      const holeR = (p.holeDia || 30) / 2;
+      for (const sx of [-1, 1]) {
+        const holes = sx > 0 ? [{ face: "front", r: holeR, ox: 0, oy: wedgeH * 0.22 }] : [];
+        addBounds(sx > 0 ? "Šoninė sienelė su šonine landa" : "Kairioji pleišto sienelė", "side",
+          sx > 0 ? backW / 2 - t : -backW / 2, sx > 0 ? backW / 2 : -backW / 2 + t,
+          28, eaveY, -D / 2 + t, D / 2 - 24, {
+            grain: "y", ex: sx * 0.85, ey: 0, ez: 0, holes
+          });
+      }
+
+      // Angled wedge front panel sloping down toward the tree trunk
+      const dz = D - 28 - t;
+      const fLen = Math.hypot(wedgeH, dz * 0.65);
+      const tilt = Math.atan2(dz * 0.65, wedgeH);
+      addPart({
+        name: "Pleištinė priekinė lenta", role: "door",
+        x: 0, y: 28 + wedgeH / 2, z: -D / 2 + t + dz * 0.58,
+        sx: backW - 2 * t, sy: fLen, sz: t, rx: -tilt,
+        grain: "y", ex: 0, ey: -0.15, ez: 1.0, noCollide: true
+      });
+
+      // Sloped overhanging roof
+      const rise = Math.max(22, H - t * 1.8 - eaveY);
+      const rLen = Math.hypot(D, rise);
+      addPart({
+        name: "Viršutinis stogelis", role: "roof",
+        x: 0, y: eaveY + rise / 2 + t * 0.4, z: 6,
+        sx: W, sy: t, sz: rLen, rx: Math.atan2(rise, D),
+        grain: "x", ex: 0, ey: 1.0, ez: 0.15, noCollide: true
+      });
+      addSubDim("side", "y", 28, eaveY, D / 2, `${wedgeH}`);
+    },
+
+    birdhouse_horizontal(ctx) {
+      const { W, D, H, p, addBounds, addPart, addSubDim } = ctx;
+      const t = clamp(p.boardT || 20, 16, 24);
+      const boxW = W - 24;
+      const boxD = D - 24;
+      const eaveY = H - t * 1.8;
+      const holeR = (p.holeDia || 46) / 2;
+
+      addBounds(" Ilgoji dugno lenta", "shelf", -boxW / 2, boxW / 2, 0, t, -boxD / 2, boxD / 2, {
+        grain: "x", ex: 0, ey: -0.8, ez: 0
+      });
+      addBounds("Galinė sienelė", "back", -boxW / 2, boxW / 2, t, eaveY + 12, -boxD / 2, -boxD / 2 + t, {
+        grain: "x", ex: 0, ey: 0, ez: -0.85
+      });
+      for (const sx of [-1, 1]) {
+        addBounds("Šoninis galas", "side", sx > 0 ? boxW / 2 - t : -boxW / 2, sx > 0 ? boxW / 2 : -boxW / 2 + t, t, eaveY, -boxD / 2 + t, boxD / 2 - t, {
+          grain: "z", ex: sx * 0.85, ey: 0, ez: 0
+        });
+      }
+      // Offset low entrance hole on front face (swift anti-predator layout)
+      const frontH = eaveY - t;
+      addBounds("Priekinis fasadas su šonine landa", "door", -boxW / 2, boxW / 2, t, eaveY, boxD / 2 - t, boxD / 2, {
+        grain: "x", ex: 0, ey: 0, ez: 0.95,
+        holes: [{ face: "front", r: holeR, ox: boxW * 0.26, oy: -frontH * 0.12 }]
+      });
+
+      const rLen = Math.hypot(D, 14);
+      addPart({
+        name: "Pastogės nuožulnus dangtis", role: "roof",
+        x: 0, y: eaveY + t * 0.8, z: 4,
+        sx: W, sy: t, sz: rLen, rx: Math.atan2(14, D),
+        grain: "x", ex: 0, ey: 1.0, ez: 0, noCollide: true
+      });
+      addSubDim("front", "x", 0, roundInt(boxW * 0.26), H, `Ø${p.holeDia || 46}`);
+    },
+
+    bat_house(ctx) {
+      const { W, D, H, p, addBounds, addPart, addSubDim } = ctx;
+      const t = clamp(p.boardT || 18, 15, 22);
+      const boxW = W - 24;
+      const landH = 95;
+      const eaveY = H - t * 2;
+
+      // Full-height grooved rear landing + roosting board
+      addBounds("Rievėta tūpimo ir nugaros lenta", "back", -boxW / 2, boxW / 2, 0, H, -D / 2, -D / 2 + t, {
+        grain: "y", ex: 0, ey: 0, ez: -0.95
+      });
+      for (const sx of [-1, 1]) {
+        addBounds("Šoninė kameros juosta", "side", sx > 0 ? boxW / 2 - t : -boxW / 2, sx > 0 ? boxW / 2 : -boxW / 2 + t, landH, eaveY, -D / 2 + t, D / 2 - t - 10, {
+          grain: "y", ex: sx * 0.85, ey: 0, ez: 0
+        });
+      }
+      // Internal roosting partition (creates 2 narrow 19mm thermal chambers; bottom left open for bat entry!)
+      addBounds("Vidinė rievėta kameros pertvara", "shelf", -boxW / 2 + t, boxW / 2 - t, landH + 22, eaveY - 14, -4, 6, {
+        grain: "y", ex: 0, ey: 0.15, ez: 0.35
+      });
+      // Front solar faceplate + ventilation slot gap
+      addBounds("Viršutinė priekinė plokštė", "door", -boxW / 2, boxW / 2, landH + 110, eaveY, D / 2 - t - 10, D / 2 - 10, {
+        grain: "y", ex: 0, ey: 0.1, ez: 0.95
+      });
+      addBounds("Apatinė priekinė plokštė (vėdinimo plyšys)", "door", -boxW / 2, boxW / 2, landH, landH + 104, D / 2 - t - 10, D / 2 - 10, {
+        grain: "x", ex: 0, ey: -0.1, ez: 0.95
+      });
+
+      const rLen = Math.hypot(D, 24);
+      addPart({
+        name: "Apsauginis stogelis", role: "roof",
+        x: 0, y: eaveY + t, z: 4,
+        sx: W, sy: t, sz: rLen, rx: Math.atan2(24, D),
+        grain: "x", ex: 0, ey: 1.0, ez: 0, noCollide: true
+      });
+      addSubDim("front", "y", 0, landH, -W / 2, `Tūpimas ${landH}`);
+    },
+
+    feeder_gazebo(ctx) {
+      const { W, D, H, p, addBounds, addPart, addSubDim } = ctx;
+      const t = clamp(p.boardT || 16, 12, 22);
+      const postT = clamp(p.postT || 26, 20, 40);
+      const lipH = clamp(p.trayLip || 38, 28, 55);
+      const trayW = W - 56;
+      const trayD = D - 48;
+      const eaveY = Math.round(H * 0.66);
+
+      // Seed platform floor
+      addBounds("Lesyklos dugno skydas", "shelf", -trayW / 2, trayW / 2, 0, t, -trayD / 2, trayD / 2, {
+        grain: "x", ex: 0, ey: -0.75, ez: 0
+      });
+
+      const px = trayW / 2 - postT / 2;
+      const pz = trayD / 2 - postT / 2;
+      const lipSpanX = trayW - 2 * postT - 8; // 4mm snowmelt drainage gap next to each post
+      const lipSpanZ = trayD - 2 * postT - 8;
+
+      for (const sz of [-1, 1]) {
+        addBounds("Išilginis sėklų bortelis", "apron", -lipSpanX / 2, lipSpanX / 2, t, t + lipH, sz > 0 ? trayD / 2 - t : -trayD / 2, sz > 0 ? trayD / 2 : -trayD / 2 + t, {
+          grain: "x", ex: 0, ey: -0.2, ez: sz * 0.85
+        });
+        addPart({
+          name: "Tūpimo lazdelė Ø12 mm", role: "rail", shape: "cylinder", cylAxis: "x",
+          x: 0, y: t + lipH * 0.72, z: sz * (trayD / 2 + 16),
+          sx: trayW - 24, sy: 12, sz: 12,
+          grain: "x", cutL: trayW - 24, cutW: 12, cutT: 12,
+          ex: 0, ey: 0, ez: sz * 1.15, noCollide: true
+        });
+      }
+      for (const sx of [-1, 1]) {
+        addBounds("Šoninis sėklų bortelis", "apron", sx > 0 ? trayW / 2 - t : -trayW / 2, sx > 0 ? trayW / 2 : -trayW / 2 + t, t, t + lipH, -lipSpanZ / 2, lipSpanZ / 2, {
+          grain: "z", ex: sx * 0.85, ey: -0.2, ez: 0
+        });
+      }
+
+      // 4 Corner Pavilion Posts
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          addBounds("Pavėsinės kolonėlė", "leg", sx * px - postT / 2, sx * px + postT / 2, t, eaveY, sz * pz - postT / 2, sz * pz + postT / 2, {
+            grain: "y", ex: sx * 0.55, ey: 0, ez: sz * 0.55
+          });
+        }
+        addBounds("Gegnės atraminė sija", "rail", sx * px - postT / 2, sx * px + postT / 2, eaveY - 22, eaveY, -trayD / 2, trayD / 2, {
+          grain: "z", ex: sx * 0.45, ey: 0.35, ez: 0, noCollide: true
+        });
+      }
+
+      // Pitched Gable Roof + Ridge Cap
+      const rise = H - eaveY - t * 0.6;
+      const slopeLen = Math.hypot(W / 2, rise);
+      const slopeAng = Math.atan2(rise, W / 2);
+      for (const sx of [-1, 1]) {
+        addPart({
+          name: "Dvišlaičio stogo plokštuma", role: "roof",
+          x: sx * (W / 4), y: eaveY + rise / 2, z: 0,
+          sx: slopeLen, sy: t, sz: D, rz: -sx * slopeAng,
+          grain: "z", ex: sx * 0.35, ey: 1.0, ez: 0, noCollide: true
+        });
+      }
+      addBounds("Kraigo jungiamoji juosta", "top", -18, 18, H - t * 1.2, H, -D / 2, D / 2, {
+        grain: "z", ex: 0, ey: 1.25, ez: 0, noCollide: true
+      });
+
+      addSubDim("front", "y", 0, eaveY, -W / 2, `${eaveY}`);
+      addSubDim("front", "y", 0, t + lipH, W / 2, `Bortas ${t + lipH}`);
+    },
+
+    feeder_hopper(ctx) {
+      const { W, D, H, p, addBounds, addPart, addSubDim } = ctx;
+      const t = clamp(p.boardT || 16, 12, 20);
+      const trayW = W - 36;
+      const trayD = D - 24;
+      const eaveY = Math.round(H * 0.70);
+      const hopD = Math.round(trayD * 0.54);
+      const lipH = 34;
+
+      // Wide feeding tray floor + front/back seed lips + perches
+      addBounds("Lesimo lovelio dugnas", "shelf", -trayW / 2, trayW / 2, 0, t, -trayD / 2, trayD / 2, {
+        grain: "x", ex: 0, ey: -0.8, ez: 0
+      });
+      for (const sz of [-1, 1]) {
+        addBounds("Lovelio priekinis bortelis", "apron", -trayW / 2, trayW / 2, t, t + lipH, sz > 0 ? trayD / 2 - t : -trayD / 2, sz > 0 ? trayD / 2 : -trayD / 2 + t, {
+          grain: "x", ex: 0, ey: -0.25, ez: sz * 0.9
+        });
+        addPart({
+          name: "Tūpimo lazdelė Ø10 mm", role: "rail", shape: "cylinder", cylAxis: "x",
+          x: 0, y: t + lipH * 0.75, z: sz * (trayD / 2 + 14),
+          sx: trayW - 20, sy: 10, sz: 10,
+          grain: "x", cutL: trayW - 20, cutW: 10, cutT: 10,
+          ex: 0, ey: 0, ez: sz * 1.15, noCollide: true
+        });
+      }
+
+      // 2 Gable Hopper End Walls
+      const hopW = trayW - 24;
+      for (const sx of [-1, 1]) {
+        addBounds("Bunkerio šoninė sienelė", "side", sx > 0 ? hopW / 2 - t : -hopW / 2, sx > 0 ? hopW / 2 : -hopW / 2 + t, t, eaveY + 24, -hopD / 2, hopD / 2, {
+          grain: "y", ex: sx * 0.85, ey: 0, ez: 0
+        });
+      }
+      if (p.dualChamber) {
+        addBounds("Centrinė sėklų pertvara", "side", -t / 2, t / 2, t, eaveY + 18, -hopD / 2 + 8, hopD / 2 - 8, {
+          grain: "y", ex: 0, ey: 0.3, ez: 0
+        });
+      }
+
+      // Inverted-V internal seed deflector + Clear Acrylic Viewing Windows (with 18mm bottom seed metering gap!)
+      const inHopW = hopW - 2 * t;
+      for (const sz of [-1, 1]) {
+        addPart({
+          name: "Sėklų piltuvo vidinė nuožulna", role: "shelf",
+          x: 0, y: t + 28, z: sz * (hopD * 0.16),
+          sx: inHopW, sy: 56, sz: 10, rx: sz * 0.62,
+          grain: "x", ex: 0, ey: -0.1, ez: sz * 0.3, noCollide: true
+        });
+        addBounds("Skaidrus organinio stiklo langelis (4 mm)", "door", -inHopW / 2 + 4, inHopW / 2 - 4, t + 20, eaveY, sz * (hopD / 2 - 6) - 2, sz * (hopD / 2 - 6) + 2, {
+          material: "acrylic", grain: "x", cutL: inHopW - 8, cutW: eaveY - (t + 20), cutT: 4,
+          ex: 0, ey: 0.15, ez: sz * 0.95
+        });
+      }
+
+      // Removable Gable Roof for Seed Refilling
+      const rise = H - eaveY;
+      const slopeLen = Math.hypot(W / 2, rise);
+      const slopeAng = Math.atan2(rise, W / 2);
+      for (const sx of [-1, 1]) {
+        addPart({
+          name: "Nuimamo stogelio šlaitas (papildymui)", role: "roof",
+          x: sx * (W / 4), y: eaveY + rise / 2, z: 0,
+          sx: slopeLen, sy: t, sz: D, rz: -sx * slopeAng,
+          grain: "z", ex: sx * 0.25, ey: 1.15, ez: 0, noCollide: true
+        });
+      }
+      addSubDim("side", "y", t, t + 20, D / 2, "Dozatorius 20");
+      addSubDim("front", "y", 0, eaveY, -W / 2, `${eaveY}`);
+    },
+
+    feeder_pedestal(ctx) {
+      const { W, D, H, p, addBounds, addPart, addSubDim } = ctx;
+      const t = clamp(p.boardT || 18, 15, 24);
+      const postT = clamp(p.postT || 70, 55, 90);
+      const footH = 45;
+      const houseBotY = H - 320;
+      const eaveY = H - 110;
+      const houseW = Math.round(W * 0.72);
+      const houseD = Math.round(D * 0.68);
+
+      // Cruciform Ground Base + 4 Angled Braces
+      addBounds("Kryžminė pėda X", "leg", -W / 2, W / 2, 0, footH, -postT / 2, postT / 2, { grain: "x", ex: 0, ey: -0.6, ez: 0 });
+      addBounds("Kryžminė pėda K", "leg", -postT / 2, postT / 2, 0, footH, postT / 2, D / 2, { grain: "z", ex: 0, ey: -0.6, ez: 0.5 });
+      addBounds("Kryžminė pėda G", "leg", -postT / 2, postT / 2, 0, footH, -D / 2, -postT / 2, { grain: "z", ex: 0, ey: -0.6, ez: -0.5 });
+
+      // Central Post
+      addBounds("Centrinis stulpas", "leg", -postT / 2, postT / 2, footH, houseBotY, -postT / 2, postT / 2, {
+        grain: "y", ex: 0, ey: -0.15, ez: 0
+      });
+      for (const sx of [-1, 1]) {
+        addPart({
+          name: "Apatinis stulpo spyris", role: "rail",
+          x: sx * (postT / 2 + 65), y: footH + 85, z: 0,
+          sx: 185, sy: 34, sz: 28, rz: -sx * 0.78,
+          grain: "x", ex: sx * 0.5, ey: -0.3, ez: 0, noCollide: true
+        });
+      }
+
+      // Anti-Cat Guard Collar midway up the post
+      const guardY = Math.round(houseBotY * 0.62);
+      addBounds("Apsauginis skydas nuo kačių", "shelf", -145, 145, guardY, guardY + t, -145, 145, {
+        grain: "x", ex: 0, ey: 0, ez: 0.6, noCollide: true
+      });
+
+      // Top Feeder House
+      addBounds("Lesyklos aikštelė", "shelf", -houseW / 2, houseW / 2, houseBotY, houseBotY + t, -houseD / 2, houseD / 2, {
+        grain: "x", ex: 0, ey: 0.35, ez: 0
+      });
+      const cpx = houseW / 2 - 14, cpz = houseD / 2 - 14;
+      for (const sz of [-1, 1]) {
+        addBounds("Aikštelės bortelis", "apron", -cpx + 16, cpx - 16, houseBotY + t, houseBotY + t + 34, sz > 0 ? houseD / 2 - t : -houseD / 2, sz > 0 ? houseD / 2 : -houseD / 2 + t, {
+          grain: "x", ex: 0, ey: 0.4, ez: sz * 0.7
+        });
+      }
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          addBounds("Kampinė kolonėlė", "side", sx * cpx - 13, sx * cpx + 13, houseBotY + t, eaveY, sz * cpz - 13, sz * cpz + 13, {
+            grain: "y", ex: sx * 0.5, ey: 0.5, ez: sz * 0.5
+          });
+        }
+      }
+      const rise = H - eaveY;
+      const rLen = Math.hypot(houseW * 0.58, rise);
+      const rAng = Math.atan2(rise, houseW * 0.58);
+      for (const sx of [-1, 1]) {
+        addPart({
+          name: "Viršutinio stogelio šlaitas", role: "roof",
+          x: sx * (houseW * 0.29), y: eaveY + rise / 2, z: 0,
+          sx: rLen, sy: t, sz: houseD + 44, rz: -sx * rAng,
+          grain: "z", ex: sx * 0.35, ey: 1.1, ez: 0, noCollide: true
+        });
+      }
+      addSubDim("front", "y", 0, houseBotY, -W / 2, `${houseBotY}`);
+      addSubDim("front", "y", 0, guardY, W / 2, `Apsauga ${guardY}`);
+    },
+
+    feeder_suet(ctx) {
+      const { W, D, H, p, addBounds, addPart, addSubDim } = ctx;
+      const t = clamp(p.boardT || 16, 14, 20);
+      const trayW = W - 28;
+      const eaveY = H - 52;
+
+      addBounds("Apatinis trupinių padėklas", "shelf", -trayW / 2, trayW / 2, 0, t, -D / 2 + 12, D / 2 - 12, {
+        grain: "x", ex: 0, ey: -0.75, ez: 0
+      });
+      for (const sx of [-1, 1]) {
+        addBounds("Šoninė rėmo statramsčio juosta", "side", sx > 0 ? trayW / 2 - t : -trayW / 2, sx > 0 ? trayW / 2 : -trayW / 2 + t, t, eaveY, -24, 24, {
+          grain: "y", ex: sx * 0.85, ey: 0, ez: 0
+        });
+        addBounds("Taukinuko prilaikymo grotelė", "rail", sx * (trayW * 0.24) - 6, sx * (trayW * 0.24) + 6, t, t + 95, -26, -16, {
+          grain: "y", ex: 0, ey: 0, ez: -0.75
+        });
+      }
+      // Central fruit/suet dowel skewer + 2 perches
+      addPart({
+        name: "Obuolių ir kukulių smeigtukas Ø10 mm", role: "rail", shape: "cylinder", cylAxis: "x",
+        x: 0, y: Math.round(eaveY * 0.52), z: 0,
+        sx: trayW - 2 * t, sy: 10, sz: 10,
+        grain: "x", cutL: trayW - 2 * t, cutW: 10, cutT: 10,
+        ex: 0, ey: 0.2, ez: 0.6
+      });
+      for (const sz of [-1, 1]) {
+        addPart({
+          name: "Tūpimo lazdelė Ø12 mm", role: "rail", shape: "cylinder", cylAxis: "x",
+          x: 0, y: t + 26, z: sz * (D / 2 - 10),
+          sx: trayW, sy: 12, sz: 12,
+          grain: "x", cutL: trayW, cutW: 12, cutT: 12,
+          ex: 0, ey: -0.2, ez: sz * 0.95, noCollide: true
+        });
+      }
+
+      const rise = H - eaveY;
+      const rLen = Math.hypot(W / 2, rise);
+      const rAng = Math.atan2(rise, W / 2);
+      for (const sx of [-1, 1]) {
+        addPart({
+          name: "Dvišlaičio stogelio lentelė", role: "roof",
+          x: sx * (W / 4), y: eaveY + rise / 2, z: 0,
+          sx: rLen, sy: t, sz: D, rz: -sx * rAng,
+          grain: "z", ex: sx * 0.35, ey: 1.0, ez: 0, noCollide: true
+        });
+      }
+      addSubDim("front", "y", 0, eaveY, -W / 2, `${eaveY}`);
+    },
+
+    squirrel_feeder(ctx) {
+      const { W, D, H, p, addBounds, addPart, addSubDim } = ctx;
+      const t = clamp(p.boardT || 16, 14, 20);
+      const boxD = Math.round(D * 0.56);
+      const porchD = D - boxD;
+      const boxZ0 = -D / 2;
+      const boxZ1 = boxZ0 + boxD;
+      const frontTopY = Math.round(H * 0.72);
+
+      // Full base floor extending forward to form the squirrel sitting porch!
+      addBounds("Bendra dugno ir verandos lenta", "shelf", -W / 2 + 10, W / 2 - 10, 0, t, -D / 2, D / 2, {
+        grain: "z", ex: 0, ey: -0.8, ez: 0
+      });
+      addBounds("Galinė tvirtinimo sienelė", "back", -W / 2 + 10, W / 2 - 10, t, H - t, boxZ0, boxZ0 + t, {
+        grain: "y", ex: 0, ey: 0, ez: -0.9
+      });
+      for (const sx of [-1, 1]) {
+        addBounds("Šoninė sienelė", "side", sx > 0 ? W / 2 - 10 - t : -W / 2 + 10, sx > 0 ? W / 2 - 10 : -W / 2 + 10 + t, t, frontTopY + 24, boxZ0 + t, boxZ1, {
+          grain: "y", ex: sx * 0.85, ey: 0, ez: 0
+        });
+        addBounds("Verandos šoninis bortelis", "rail", sx > 0 ? W / 2 - 10 - t : -W / 2 + 10, sx > 0 ? W / 2 - 10 : -W / 2 + 10 + t, t, t + 36, boxZ1, D / 2 - 10, {
+          grain: "z", ex: sx * 0.75, ey: -0.2, ez: 0.3
+        });
+      }
+      // Clear acrylic front shield leaving upper nose-entry gap under hinged lid!
+      const inW = W - 20 - 2 * t;
+      addBounds("Skaidrus riešutų langelis (4 mm)", "door", -inW / 2, inW / 2, t, frontTopY - 22, boxZ1 - 6, boxZ1 - 2, {
+        material: "acrylic", grain: "x", cutL: inW, cutW: frontTopY - 22 - t, cutT: 4,
+        ex: 0, ey: 0, ez: 0.85
+      });
+      addPart({
+        name: "Sėdėjimo verandos skersinis Ø16 mm", role: "rail", shape: "cylinder", cylAxis: "x",
+        x: 0, y: t + 22, z: D / 2 - 22,
+        sx: inW, sy: 16, sz: 16,
+        grain: "x", cutL: inW, cutW: 16, cutT: 16,
+        ex: 0, ey: 0, ez: 1.0
+      });
+
+      // Hinged Flip-Top Lid
+      const rise = H - t - frontTopY;
+      const lidLen = Math.hypot(boxD + 32, rise);
+      addPart({
+        name: "Pakeliamas šarnyrinis dangtelis", role: "roof",
+        x: 0, y: (frontTopY + H) / 2, z: boxZ0 + (boxD + 26) / 2,
+        sx: W, sy: t, sz: lidLen, rx: Math.atan2(rise, boxD + 32),
+        grain: "x", ex: 0, ey: 1.05, ez: 0.25, noCollide: true
+      });
+      addSubDim("side", "z", boxZ1, D / 2, 0, `Veranda ${porchD}`);
     },
 
     learning_tower(ctx) {
