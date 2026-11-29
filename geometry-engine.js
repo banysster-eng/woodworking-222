@@ -1645,8 +1645,8 @@
         const fw = (spanZ - 10 * (nFloor - 1)) / nFloor;
         for (let f = 0; f < nFloor; f++) {
           const z0 = -spanZ / 2 + f * (fw + 10);
-          addBounds("Dugno drenažo lenta", "shelf", -spanX / 2 + postT, spanX / 2 - postT, wallBot, wallBot + t, z0, z0 + fw, {
-            grain: "x", ex: 0, ey: -0.35, ez: 0
+          addBounds("Dugno drenažo lenta", "shelf", -spanX / 2 + postT / 2, spanX / 2 - postT / 2, wallBot, wallBot + t, z0, z0 + fw, {
+            grain: "x", ex: 0, ey: -0.35, ez: 0, noCollide: true
           });
         }
       }
@@ -1682,14 +1682,14 @@
               grain: "y", ex: sx * 0.5, ey: -0.2, ez: sz * 0.5
             });
           }
-          // Gable rafters
+          // Gable rafters (/\) rising from eaves (±D/2) up to central ridge beam!
           const rLen = Math.hypot(D / 2, H - eaveH);
           const rAng = Math.atan2(H - eaveH, D / 2);
           for (const sz of [-1, 1]) {
             addPart({
               name: "Stogelio gegnė", role: "roof",
               x: sx * (W / 2 - postT / 2), y: eaveH + (H - eaveH) / 2, z: sz * (D / 4),
-              sx: postT, sy: postT, sz: rLen, rx: -sz * rAng,
+              sx: postT, sy: postT, sz: rLen, rx: sz * rAng,
               grain: "z", ex: sx * 0.4, ey: 0.85, ez: sz * 0.2, noCollide: true
             });
           }
@@ -1706,7 +1706,7 @@
         const nSlats = 11;
         for (let i = 0; i < nSlats; i++) {
           const sx = -W / 2 + postT + 40 + i * ((W - 2 * postT - 80) / (nSlats - 1));
-          addBounds(" Čiužinio grotelė", "shelf", sx - 32, sx + 32, 35, 35 + t, -D / 2 + postT, D / 2 - postT, { grain: "z", ex: 0, ey: 0.2, ez: 0 });
+          addBounds("Čiužinio grotelė", "shelf", sx - 32, sx + 32, 35, 35 + t, -D / 2 + postT / 2, D / 2 - postT / 2, { grain: "z", ex: 0, ey: 0.2, ez: 0, noCollide: true });
         }
         addSubDim("side", "y", 0, eaveH, D / 2, `${eaveH}`);
         return;
@@ -1714,18 +1714,22 @@
 
       if (p.isDollhouse) {
         const eaveH = Math.round(H * 0.72);
+        const rise = H - eaveH;
+        const rAng = Math.atan2(rise, W / 2);
         addBounds("Šoninė sienelė K", "side", -W / 2, -W / 2 + t, t, eaveH, -D / 2, D / 2, { grain: "y", ex: -0.8, ey: 0, ez: 0 });
         addBounds("Šoninė sienelė D", "side", W / 2 - t, W / 2, t, eaveH, -D / 2, D / 2, { grain: "y", ex: 0.8, ey: 0, ez: 0 });
         addBounds("Pagrindo plokštė", "shelf", -W / 2, W / 2, 0, t, -D / 2, D / 2, { grain: "x", ex: 0, ey: -0.6, ez: 0 });
         addBounds("2 aukšto perdanga", "shelf", -W / 2 + t, W / 2 - t, Math.round(eaveH * 0.48), Math.round(eaveH * 0.48) + t, -D / 2 + t, D / 2, { grain: "x", ex: 0, ey: 0.1, ez: 0.4 });
         addBounds("Mansardos perdanga", "shelf", -W / 2 + t, W / 2 - t, eaveH - t, eaveH, -D / 2 + t, D / 2, { grain: "x", ex: 0, ey: 0.3, ez: 0.4 });
-        addBounds("Galinė sienelė", "back", -W / 2 + t, W / 2 - t, t, eaveH, -D / 2, -D / 2 + t, { grain: "y", ex: 0, ey: 0, ez: -0.85 });
-        const rLen = Math.hypot(W / 2 + 20, H - eaveH);
-        const rAng = Math.atan2(H - eaveH, W / 2);
+        addBounds("Galinė frontoninė sienelė", "back", -W / 2 + t, W / 2 - t, t, H - t * 0.6, -D / 2, -D / 2 + t, {
+          shape: "gable_wall", eaveFrac: +((eaveH - t) / (H - t * 1.6)).toFixed(3), bevelDeg: Math.round((rAng * 180) / Math.PI),
+          grain: "y", ex: 0, ey: 0, ez: -0.85
+        });
+        const rLen = Math.hypot(W / 2 + 20, rise);
         for (const sx of [-1, 1]) {
           addPart({
             name: "Dvišlaičio stogelio plokštuma", role: "roof",
-            x: sx * (W / 4), y: eaveH + (H - eaveH) / 2, z: 0,
+            x: sx * (W / 4), y: eaveH + rise / 2, z: 0,
             sx: rLen, sy: t, sz: D + 16, rz: -sx * rAng,
             grain: "z", ex: sx * 0.35, ey: 0.95, ez: 0, noCollide: true
           });
@@ -1733,7 +1737,7 @@
         return;
       }
 
-      // Shed / Doghouse / Feeder
+      // Shed / Doghouse / Woodshed
       const skidH = Math.min(55, Math.round(H * 0.08));
       const eaveH = p.monoPitch ? Math.round(H * 0.84) : Math.round(H * 0.72);
       const inW = W - 80;
@@ -1752,7 +1756,7 @@
       // 4 Corner posts
       for (const sx of [-1, 1]) {
         for (const sz of [-1, 1]) {
-          const postTop = p.monoPitch && sz < 0 ? H - t * 2 : eaveH;
+          const postTop = p.monoPitch && sz < 0 ? H - t * 1.8 : eaveH;
           addBounds("Kampinis karkaso stulpas", "leg", sx * (inW / 2 - postT / 2) - postT / 2, sx * (inW / 2 - postT / 2) + postT / 2, skidH + t, postTop, sz * (inD / 2 - postT / 2) - postT / 2, sz * (inD / 2 - postT / 2) + postT / 2, {
             grain: "y", ex: sx * 0.5, ey: 0, ez: sz * 0.5
           });
@@ -1775,32 +1779,47 @@
           grain: "x", ex: 0, ey: 0, ez: -0.85
         });
         if (p.doorOpen) {
-          // Doghouse front wall with doorway opening on left/center
           addBounds("Priekinio fasado lentelė", "side", inW * 0.08, inW / 2, y0, y0 + boardH, inD / 2, inD / 2 + t, {
             grain: "x", ex: 0.2, ey: 0, ez: 0.85
           });
         }
       }
 
-      // Roof (mono-pitch or gable)
+      // Roof (mono-pitch or gable) + upper fascia/gable closure
       if (p.monoPitch) {
-        const rRise = H - t - eaveH;
+        const rRise = H - t * 1.4 - eaveH;
         const rLen = Math.hypot(D, rRise);
         const rAng = Math.atan2(rRise, D);
+        if (rRise > 16) {
+          addBounds("Galinė pastogės juosta", "back", -inW / 2, inW / 2, eaveH, H - t * 1.6, -inD / 2 - t, -inD / 2, {
+            grain: "x", ex: 0, ey: 0.4, ez: -0.85
+          });
+        }
         addPart({
           name: "Vienšlaičio stogo skydas", role: "roof",
-          x: 0, y: (eaveH + H) / 2, z: 0,
+          x: 0, y: eaveH + rRise / 2 + t * 0.4, z: 0,
           sx: W, sy: t * 1.3, sz: rLen, rx: rAng,
           grain: "x", ex: 0, ey: 1.0, ez: 0, noCollide: true
         });
       } else {
-        const rRise = H - eaveH;
+        const rRise = H - t - eaveH;
         const rLen = Math.hypot(W / 2, rRise);
         const rAng = Math.atan2(rRise, W / 2);
+        const peakY = eaveH + rRise * (inW / W);
+        addBounds("Galinis frontonas", "back", -inW / 2, inW / 2, eaveH - 4, peakY, -inD / 2 - t, -inD / 2, {
+          shape: "gable_wall", eaveFrac: 0.22, bevelDeg: Math.round((rAng * 180) / Math.PI),
+          grain: "x", ex: 0, ey: 0.5, ez: -0.85, noCollide: true
+        });
+        if (p.doorOpen) {
+          addBounds("Priekinis frontonas", "side", -inW / 2, inW / 2, eaveH - 4, peakY, inD / 2, inD / 2 + t, {
+            shape: "gable_wall", eaveFrac: 0.22, bevelDeg: Math.round((rAng * 180) / Math.PI),
+            grain: "x", ex: 0, ey: 0.5, ez: 0.85, noCollide: true
+          });
+        }
         for (const sx of [-1, 1]) {
           addPart({
             name: "Dvišlaičio stogo šlaitas", role: "roof",
-            x: sx * (W / 4), y: eaveH + rRise / 2, z: 0,
+            x: sx * (W / 4), y: eaveH + rRise / 2 + t * 0.2, z: 0,
             sx: rLen, sy: t * 1.2, sz: D, rz: -sx * rAng,
             grain: "z", ex: sx * 0.35, ey: 1.0, ez: 0, noCollide: true
           });
@@ -1895,13 +1914,13 @@
           });
         }
       } else {
-        const rise = Math.max(22, H - t * 2.2 - eaveY);
+        const rise = Math.max(20, H - t * 2.0 - eaveY);
         const roofD = D - perchOut + 12;
         const rLen = Math.hypot(roofD, rise);
         const rAng = Math.atan2(rise, roofD);
         addPart({
           name: "Nuožulnus stogelis su užlaida", role: "roof",
-          x: 0, y: eaveY + rise / 2 + t * 0.5, z: zShift + 8,
+          x: 0, y: eaveY + rise / 2 + t * 0.2, z: zShift + 6,
           sx: W, sy: t, sz: rLen, rx: rAng,
           grain: "x", ex: 0, ey: 1.0, ez: 0.15, noCollide: true
         });
@@ -1941,7 +1960,7 @@
       if (p.balcony) {
         addPart({
           name: "Priekinė tūpimo kartelė Ø14 mm", role: "rail", shape: "cylinder", cylAxis: "x",
-          x: 0, y: botY + frontH + 6, z: boxD / 2 + 12,
+          x: 0, y: botY + frontH + 4, z: boxD / 2 + 4,
           sx: boxW, sy: 14, sz: 14,
           grain: "x", cutL: boxW, cutW: 14, cutT: 14,
           ex: 0, ey: 0.1, ez: 1.2, noCollide: true
@@ -1953,7 +1972,7 @@
       const rAng = Math.atan2(rise, D);
       addPart({
         name: "Platus apsauginis stogelis", role: "roof",
-        x: 0, y: eaveY + rise / 2 + t * 0.4, z: 10,
+        x: 0, y: eaveY + rise / 2 + t * 0.25, z: 8,
         sx: W, sy: t, sz: rLen, rx: rAng,
         grain: "x", ex: 0, ey: 1.0, ez: 0.2, noCollide: true
       });
@@ -1972,7 +1991,7 @@
         grain: "y", ex: 0, ey: 0, ez: -0.95
       });
 
-      // Side cheeks tapering toward bottom, right side has side bark-entrance notch/hole!
+      // Side cheeks, right side has side bark-entrance hole!
       const holeR = (p.holeDia || 30) / 2;
       for (const sx of [-1, 1]) {
         const holes = sx > 0 ? [{ face: "side", r: holeR, oz: 0, oy: wedgeH * 0.22 }] : [];
@@ -1983,23 +2002,23 @@
           });
       }
 
-      // Angled wedge front panel sloping down toward the tree trunk
-      const dz = D - 28 - t;
+      // Angled wedge front panel: wide at top (+Z) tapering down to tree trunk (-Z) at bottom (+tilt!)
+      const dz = D - 24 - t;
       const fLen = Math.hypot(wedgeH, dz * 0.65);
       const tilt = Math.atan2(dz * 0.65, wedgeH);
       addPart({
         name: "Pleištinė priekinė lenta", role: "door",
-        x: 0, y: 28 + wedgeH / 2, z: -D / 2 + t + dz * 0.58,
-        sx: backW - 2 * t, sy: fLen, sz: t, rx: -tilt,
+        x: 0, y: 28 + wedgeH / 2, z: -D / 2 + t + dz * 0.62,
+        sx: backW - 2 * t, sy: fLen, sz: t, rx: tilt,
         grain: "y", ex: 0, ey: -0.15, ez: 1.0, noCollide: true
       });
 
       // Sloped overhanging roof
-      const rise = Math.max(22, H - t * 1.8 - eaveY);
+      const rise = Math.max(20, H - t * 1.8 - eaveY);
       const rLen = Math.hypot(D, rise);
       addPart({
         name: "Viršutinis stogelis", role: "roof",
-        x: 0, y: eaveY + rise / 2 + t * 0.4, z: 6,
+        x: 0, y: eaveY + rise / 2 + t * 0.2, z: 6,
         sx: W, sy: t, sz: rLen, rx: Math.atan2(rise, D),
         grain: "x", ex: 0, ey: 1.0, ez: 0.15, noCollide: true
       });
@@ -2014,7 +2033,7 @@
       const eaveY = H - t * 1.8;
       const holeR = (p.holeDia || 46) / 2;
 
-      addBounds(" Ilgoji dugno lenta", "shelf", -boxW / 2, boxW / 2, 0, t, -boxD / 2, boxD / 2, {
+      addBounds("Ilgoji dugno lenta", "shelf", -boxW / 2, boxW / 2, 0, t, -boxD / 2, boxD / 2, {
         grain: "x", ex: 0, ey: -0.8, ez: 0
       });
       addBounds("Galinė sienelė", "back", -boxW / 2, boxW / 2, t, eaveY + 12, -boxD / 2, -boxD / 2 + t, {
@@ -2035,7 +2054,7 @@
       const rLen = Math.hypot(D, 14);
       addPart({
         name: "Pastogės nuožulnus dangtis", role: "roof",
-        x: 0, y: eaveY + t * 0.8, z: 4,
+        x: 0, y: eaveY + t * 0.7, z: 4,
         sx: W, sy: t, sz: rLen, rx: Math.atan2(14, D),
         grain: "x", ex: 0, ey: 1.0, ez: 0, noCollide: true
       });
@@ -2073,7 +2092,7 @@
       const rLen = Math.hypot(D, 24);
       addPart({
         name: "Apsauginis stogelis", role: "roof",
-        x: 0, y: eaveY + t, z: 4,
+        x: 0, y: eaveY + t * 0.85, z: 4,
         sx: W, sy: t, sz: rLen, rx: Math.atan2(24, D),
         grain: "x", ex: 0, ey: 1.0, ez: 0, noCollide: true
       });
@@ -2105,7 +2124,7 @@
         });
         addPart({
           name: "Tūpimo lazdelė Ø12 mm", role: "rail", shape: "cylinder", cylAxis: "x",
-          x: 0, y: t + lipH * 0.72, z: sz * (trayD / 2 + 16),
+          x: 0, y: t + lipH * 0.72, z: sz * (trayD / 2 + 5),
           sx: trayW - 24, sy: 12, sz: 12,
           grain: "x", cutL: trayW - 24, cutW: 12, cutT: 12,
           ex: 0, ey: 0, ez: sz * 1.15, noCollide: true
@@ -2158,7 +2177,7 @@
       const hopD = Math.round(trayD * 0.54);
       const lipH = 34;
 
-      // Wide feeding tray floor + front/back seed lips + perches
+      // Wide feeding tray floor + front/back seed lips + flush perches
       addBounds("Lesimo lovelio dugnas", "shelf", -trayW / 2, trayW / 2, 0, t, -trayD / 2, trayD / 2, {
         grain: "x", ex: 0, ey: -0.8, ez: 0
       });
@@ -2168,7 +2187,7 @@
         });
         addPart({
           name: "Tūpimo lazdelė Ø10 mm", role: "rail", shape: "cylinder", cylAxis: "x",
-          x: 0, y: t + lipH * 0.75, z: sz * (trayD / 2 + 14),
+          x: 0, y: t + lipH * 0.75, z: sz * (trayD / 2 + 4),
           sx: trayW - 20, sy: 10, sz: 10,
           grain: "x", cutL: trayW - 20, cutW: 10, cutT: 10,
           ex: 0, ey: 0, ez: sz * 1.15, noCollide: true
@@ -2200,13 +2219,13 @@
         });
       }
 
-      // Inverted-V internal seed deflector + Clear Acrylic Viewing Windows (with 20mm bottom seed metering gap!)
+      // Inverted-V internal seed deflector (/\) directing seeds cleanly toward both side feeding trays!
       const inHopW = hopW - 2 * t;
       for (const sz of [-1, 1]) {
         addPart({
           name: "Sėklų piltuvo vidinė nuožulna", role: "shelf",
-          x: 0, y: t + 28, z: sz * (hopD * 0.16),
-          sx: inHopW, sy: 56, sz: 10, rx: sz * 0.62,
+          x: 0, y: t + 26, z: sz * (hopD * 0.14),
+          sx: inHopW, sy: 54, sz: 10, rx: -sz * 0.62,
           grain: "x", ex: 0, ey: -0.1, ez: sz * 0.3, noCollide: true
         });
         addBounds("Skaidrus organinio stiklo langelis (4 mm)", "door", -inHopW / 2 + 4, inHopW / 2 - 4, t + 20, shoulderHopY, sz * (hopD / 2 - 6) - 2, sz * (hopD / 2 - 6) + 2, {
@@ -2239,7 +2258,7 @@
       const houseW = Math.round(W * 0.72);
       const houseD = Math.round(D * 0.68);
 
-      // Cruciform Ground Base + 4 Angled Braces
+      // Cruciform Ground Base + 2 Diagonal Braces
       addBounds("Kryžminė pėda X", "leg", -W / 2, W / 2, 0, footH, -postT / 2, postT / 2, { grain: "x", ex: 0, ey: -0.6, ez: 0 });
       addBounds("Kryžminė pėda K", "leg", -postT / 2, postT / 2, 0, footH, postT / 2, D / 2, { grain: "z", ex: 0, ey: -0.6, ez: 0.5 });
       addBounds("Kryžminė pėda G", "leg", -postT / 2, postT / 2, 0, footH, -D / 2, -postT / 2, { grain: "z", ex: 0, ey: -0.6, ez: -0.5 });
@@ -2251,7 +2270,7 @@
       for (const sx of [-1, 1]) {
         addPart({
           name: "Apatinis stulpo spyris", role: "rail",
-          x: sx * (postT / 2 + 65), y: footH + 85, z: 0,
+          x: sx * (postT / 2 + 65), y: footH + 65, z: 0,
           sx: 185, sy: 34, sz: 28, rz: -sx * 0.78,
           grain: "x", ex: sx * 0.5, ey: -0.3, ez: 0, noCollide: true
         });
@@ -2312,7 +2331,7 @@
           grain: "y", ex: 0, ey: 0, ez: -0.75
         });
       }
-      // Central fruit/suet dowel skewer + 2 perches
+      // Central fruit/suet dowel skewer + 2 flush perches
       addPart({
         name: "Obuolių ir kukulių smeigtukas Ø10 mm", role: "rail", shape: "cylinder", cylAxis: "x",
         x: 0, y: Math.round(eaveY * 0.52), z: 0,
@@ -2323,7 +2342,7 @@
       for (const sz of [-1, 1]) {
         addPart({
           name: "Tūpimo lazdelė Ø12 mm", role: "rail", shape: "cylinder", cylAxis: "x",
-          x: 0, y: t + 26, z: sz * (D / 2 - 10),
+          x: 0, y: t + 6, z: sz * (D / 2 - 12),
           sx: trayW, sy: 12, sz: 12,
           grain: "x", cutL: trayW, cutW: 12, cutT: 12,
           ex: 0, ey: -0.2, ez: sz * 0.95, noCollide: true
@@ -2336,7 +2355,7 @@
       for (const sx of [-1, 1]) {
         addPart({
           name: "Dvišlaičio stogelio lentelė", role: "roof",
-          x: sx * (W / 4), y: eaveY + rise / 2, z: 0,
+          x: sx * (W / 4), y: eaveY + rise / 2 - 4, z: 0,
           sx: rLen, sy: t, sz: D, rz: -sx * rAng,
           grain: "z", ex: sx * 0.35, ey: 1.0, ez: 0, noCollide: true
         });
