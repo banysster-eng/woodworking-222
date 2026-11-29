@@ -18,7 +18,8 @@
     bpView: "front",
     bpShowHidden: true,
     bpShowCallouts: true,
-    bpPaper: false,
+    bpPaper: true,
+    darkTheme: localStorage.getItem("ww222_theme") === "dark",
     bpZoom: 1,
     bpPanX: 0,
     bpPanY: 0,
@@ -201,7 +202,7 @@
     const isMobile = window.innerWidth <= 768;
     const panLayer = document.getElementById("bp-pan-layer");
     const viewport = document.getElementById("bp-viewport");
-    viewport.style.background = state.bpPaper ? "#f8fafc" : "#0b1622";
+    viewport.style.background = state.bpPaper ? "#fbfaf6" : "#0b1622";
 
     const opts = {
       selectedCode: state.selectedCode,
@@ -373,7 +374,26 @@
     }, { passive: false });
   }
 
+  function applyTheme(dark, syncBlueprint) {
+    state.darkTheme = !!dark;
+    document.documentElement.dataset.theme = state.darkTheme ? "dark" : "light";
+    localStorage.setItem("ww222_theme", state.darkTheme ? "dark" : "light");
+    const btn = document.getElementById("btn-theme-toggle");
+    if (btn) btn.textContent = state.darkTheme ? "🌙" : "☀";
+    const metaTheme = document.getElementById("meta-theme-color");
+    if (metaTheme) metaTheme.setAttribute("content", state.darkTheme ? "#0f161d" : "#f6f3ec");
+    if (syncBlueprint) {
+      state.bpPaper = !state.darkTheme;
+      const bpBtn = document.getElementById("btn-bp-paper");
+      if (bpBtn) bpBtn.dataset.active = String(state.bpPaper);
+    }
+  }
+
   function init() {
+    applyTheme(state.darkTheme, false);
+    const bpPaperBtn = document.getElementById("btn-bp-paper");
+    if (bpPaperBtn) bpPaperBtn.dataset.active = String(state.bpPaper);
+
     saveFavs();
     renderCategoryStrip();
     filterAndRenderCatalog();
@@ -385,6 +405,20 @@
     });
 
     bindBlueprintTouchGestures();
+
+    // Daylight / Dark Workshop Theme Toggle
+    const themeBtn = document.getElementById("btn-theme-toggle");
+    if (themeBtn) {
+      themeBtn.addEventListener("click", () => {
+        applyTheme(!state.darkTheme, true);
+        filterAndRenderCatalog();
+        if (state.activeAssembly) {
+          renderBlueprintPane();
+          renderCutAndNestPane();
+        }
+        if (viewer3D) viewer3D.requestRender();
+      });
+    }
 
     // Category click
     document.getElementById("category-strip").addEventListener("click", (e) => {

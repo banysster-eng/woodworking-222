@@ -42,6 +42,55 @@
     });
   }
 
+  function getPartVertices3D(pt, explodeFactor) {
+    if (pt.shape !== "gable_wall") return getPartCorners3D(pt, explodeFactor);
+    const ef = explodeFactor || 0;
+    const dist = ef * 90;
+    const cx = pt.x + (pt.explodeVec ? pt.explodeVec[0] * dist : 0);
+    const cy = pt.y + (pt.explodeVec ? pt.explodeVec[1] * dist : 0);
+    const cz = pt.z + (pt.explodeVec ? pt.explodeVec[2] * dist : 0);
+    const hx = pt.sx / 2, hy = pt.sy / 2, hz = pt.sz / 2;
+    const eaveFrac = Math.max(0.22, Math.min(0.95, pt.eaveFrac || 0.72));
+    const shY = -hy + pt.sy * eaveFrac;
+    const alongZ = pt.cylAxis === "z" || pt.sx < pt.sz * 0.5;
+    let raw;
+    if (alongZ) {
+      // Pentagon lies in Y-Z plane, extruded along X (-hx..+hx)
+      raw = [
+        [-hx, -hy, -hz], [-hx, -hy, hz], [-hx, shY, hz], [-hx, hy, 0], [-hx, shY, -hz],
+        [hx, -hy, -hz], [hx, -hy, hz], [hx, shY, hz], [hx, hy, 0], [hx, shY, -hz],
+      ];
+    } else {
+      // Pentagon lies in X-Y plane, extruded along Z (-hz..+hz)
+      raw = [
+        [-hx, -hy, -hz], [hx, -hy, -hz], [hx, shY, -hz], [0, hy, -hz], [-hx, shY, -hz],
+        [-hx, -hy, hz], [hx, -hy, hz], [hx, shY, hz], [0, hy, hz], [-hx, shY, hz],
+      ];
+    }
+    return raw.map(([lx, ly, lz]) => {
+      const [rx, ry, rz] = rotPoint(lx, ly, lz, pt.rx, pt.ry, pt.rz);
+      return [cx + rx, cy + ry, cz + rz];
+    });
+  }
+
+  const GABLE_FACES_X = [
+    { idx: [5, 6, 7, 8, 9], shade: "front" },
+    { idx: [4, 3, 2, 1, 0], shade: "back" },
+    { idx: [6, 1, 2, 7], shade: "right" },
+    { idx: [0, 5, 9, 4], shade: "left" },
+    { idx: [7, 2, 3, 8], shade: "top" },
+    { idx: [8, 3, 4, 9], shade: "top" },
+  ];
+
+  const GABLE_FACES_Z = [
+    { idx: [5, 6, 7, 8, 9], shade: "right" },
+    { idx: [4, 3, 2, 1, 0], shade: "left" },
+    { idx: [6, 1, 2, 7], shade: "front" },
+    { idx: [0, 5, 9, 4], shade: "back" },
+    { idx: [7, 2, 3, 8], shade: "top" },
+    { idx: [8, 3, 4, 9], shade: "top" },
+  ];
+
   function projectPoint(p3, view) {
     const [x, y, z] = p3;
     if (view === "front") return { u: x, v: -y, depth: z };
@@ -91,7 +140,7 @@
     let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
 
     for (const pt of assembly.parts) {
-      const corners = getPartCorners3D(pt, 0);
+      const corners = getPartVertices3D(pt, 0);
       const proj = corners.map((c) => projectPoint(c, "iso"));
       for (const p of proj) {
         if (p.u < minU) minU = p.u;
@@ -99,11 +148,14 @@
         if (p.v < minV) minV = p.v;
         if (p.v > maxV) maxV = p.v;
       }
-      for (const fd of ISO_CARD_FACES) {
+      const fDefs = pt.shape === "gable_wall"
+        ? ((pt.cylAxis === "z" || pt.sx < pt.sz * 0.5) ? GABLE_FACES_Z : GABLE_FACES_X)
+        : ISO_CARD_FACES;
+      for (const fd of fDefs) {
         const q = fd.idx.map((i) => proj[i]);
         const area2 = (q[1].u - q[0].u) * (q[2].v - q[0].v) - (q[2].u - q[0].u) * (q[1].v - q[0].v);
         if (area2 > 0.2) continue; // backface cull
-        const depth = (q[0].depth + q[1].depth + q[2].depth + q[3].depth) / 4;
+        const depth = q.reduce((s, p) => s + p.depth, 0) / q.length;
         faces.push({ pt, q, shade: fd.shade, depth });
       }
     }
@@ -150,7 +202,7 @@
   function isOccludedByFrontParts(target, allItems) {
     const areaT = Math.max(1, (target.u1 - target.u0) * (target.v1 - target.v0));
     for (const other of allItems) {
-      if (other === target) continue;
+      if (other === target || other.pt.material === "acrylic") continue;
       // Other part is strictly closer to the camera along viewing axis
       if (other.minDepth >= target.maxDepth - 2) {
         const ou = Math.max(0, Math.min(target.u1, other.u1) - Math.max(target.u0, other.u0));
@@ -161,23 +213,30 @@
     return false;
   }
 
-  function renderPartHolesSVG(pt, projView, tx, ty, scale, strokeMain, hiddenStroke, showHidden) {
+  function renderPartHolesSVG(pt, projView, tx, ty, scale, strokeMain, hiddenStroke, showHidden, paperTheme) {
     if (!pt.holes || pt.holes.length === 0 || projView === "iso") return "";
     let out = "";
     const clDash = "8 2.5 2 2.5";
+    const holeFill = paperTheme ? "rgba(20,58,97,0.12)" : "rgba(8,15,24,0.65)";
     for (const h of pt.holes) {
       const rPx = Math.max(2.5, h.r * scale);
       const ext = rPx + 6;
       if (h.face === "front" && projView === "front") {
         const cx = tx(pt.x + (h.ox || 0));
         const cy = ty(-(pt.y + (h.oy || 0)));
-        out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="rgba(8,15,24,0.65)" stroke="${strokeMain}" stroke-width="1.35"/>`;
+        out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="${holeFill}" stroke="${strokeMain}" stroke-width="1.4"/>`;
+        out += `<line x1="${(cx - ext).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + ext).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
+        out += `<line x1="${cx.toFixed(1)}" y1="${(cy - ext).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(cy + ext).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
+      } else if (h.face === "side" && projView === "side") {
+        const cx = tx(pt.z + (h.oz || 0));
+        const cy = ty(-(pt.y + (h.oy || 0)));
+        out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="${holeFill}" stroke="${strokeMain}" stroke-width="1.4"/>`;
         out += `<line x1="${(cx - ext).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + ext).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
         out += `<line x1="${cx.toFixed(1)}" y1="${(cy - ext).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(cy + ext).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
       } else if (h.face === "top" && projView === "top") {
         const cx = tx(pt.x + (h.ox || 0));
         const cy = ty(pt.z + (h.oz || 0));
-        out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="rgba(8,15,24,0.55)" stroke="${strokeMain}" stroke-width="1.35"/>`;
+        out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="${holeFill}" stroke="${strokeMain}" stroke-width="1.4"/>`;
         out += `<line x1="${(cx - ext).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + ext).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
         out += `<line x1="${cx.toFixed(1)}" y1="${(cy - ext).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(cy + ext).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
       } else if (showHidden) {
@@ -187,6 +246,12 @@
           out += `<line x1="${z0.toFixed(1)}" y1="${(cy - rPx).toFixed(1)}" x2="${z1.toFixed(1)}" y2="${(cy - rPx).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
           out += `<line x1="${z0.toFixed(1)}" y1="${(cy + rPx).toFixed(1)}" x2="${z1.toFixed(1)}" y2="${(cy + rPx).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
           out += `<line x1="${(z0 - 5).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(z1 + 5).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
+        } else if (h.face === "side" && projView === "front") {
+          const cy = ty(-(pt.y + (h.oy || 0)));
+          const x0 = tx(pt.x - pt.sx / 2), x1 = tx(pt.x + pt.sx / 2);
+          out += `<line x1="${x0.toFixed(1)}" y1="${(cy - rPx).toFixed(1)}" x2="${x1.toFixed(1)}" y2="${(cy - rPx).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
+          out += `<line x1="${x0.toFixed(1)}" y1="${(cy + rPx).toFixed(1)}" x2="${x1.toFixed(1)}" y2="${(cy + rPx).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
+          out += `<line x1="${(x0 - 5).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(x1 + 5).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}"/>`;
         } else if (h.face === "top" && (projView === "front" || projView === "side")) {
           const centerCoord = projView === "front" ? pt.x + (h.ox || 0) : pt.z + (h.oz || 0);
           const cx = tx(centerCoord);
@@ -203,15 +268,15 @@
   function renderJoineryDetailSVG(assembly, options) {
     const vw = options.width || (options.isMobile ? 430 : 680);
     const vh = options.height || (options.isMobile ? 395 : 460);
-    const strokeMain = options.paperTheme ? "#0f2942" : "#7dd3fc";
+    const strokeMain = options.paperTheme ? "#143a61" : "#7dd3fc";
     const dimColor = options.paperTheme ? "#b45309" : "#fbbf24";
-    const subColor = options.paperTheme ? "#0369a1" : "#38bdf8";
-    const bgFill = options.paperTheme ? "#f8fafc" : "#0b1622";
-    const partFillA = options.paperTheme ? "#dce9f5" : "#163049";
-    const partFillB = options.paperTheme ? "#e8f1f8" : "#12263a";
-    const pinFill = options.paperTheme ? "#fde68a" : "#855a16";
-    const hatchStroke = options.paperTheme ? "rgba(15,41,66,0.25)" : "rgba(186,230,253,0.24)";
-    const gridStroke = options.paperTheme ? "rgba(15,41,66,0.07)" : "rgba(125,211,252,0.08)";
+    const subColor = options.paperTheme ? "#185fa3" : "#38bdf8";
+    const bgFill = options.paperTheme ? "#fbfaf6" : "#0b1622";
+    const partFillA = options.paperTheme ? "#efe5d4" : "#163049";
+    const partFillB = options.paperTheme ? "#e6eef6" : "#12263a";
+    const pinFill = options.paperTheme ? "#f5d08a" : "#855a16";
+    const hatchStroke = options.paperTheme ? "rgba(20,58,97,0.22)" : "rgba(186,230,253,0.24)";
+    const gridStroke = options.paperTheme ? "rgba(20,58,97,0.065)" : "rgba(125,211,252,0.08)";
 
     const jKey = assembly.project.joineryKey || "dowel";
     const partA = assembly.cutList[0] || { code: "A", thk: 24, wid: 70 };
@@ -333,7 +398,7 @@
       showCallouts: true,
       showGrain: true,
       isMobile: false,
-      paperTheme: false,
+      paperTheme: true,
     }, opts || {});
 
     if (view === "detail") {
@@ -352,8 +417,8 @@
     let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
 
     for (const pt of assembly.parts) {
-      const corners = getPartCorners3D(pt, ef);
-      const proj = corners.map((c) => projectPoint(c, projView));
+      const verts = getPartVertices3D(pt, ef);
+      const proj = verts.map((c) => projectPoint(c, projView));
       const hull = convexHull2D(proj);
       let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity, dSum = 0;
       let minDepth = Infinity, maxDepth = -Infinity;
@@ -370,7 +435,7 @@
       if (u1 > maxU) maxU = u1;
       if (v0 < minV) minV = v0;
       if (v1 > maxV) maxV = v1;
-      items.push({ pt, hull, u0, u1, v0, v1, minDepth, maxDepth, depth: dSum / proj.length });
+      items.push({ pt, proj, hull, u0, u1, v0, v1, minDepth, maxDepth, depth: dSum / proj.length });
     }
 
     items.sort((a, b) => a.depth - b.depth);
@@ -389,11 +454,11 @@
     const tx = (u) => ox + u * scale;
     const ty = (v) => oy + v * scale;
 
-    const strokeMain = options.paperTheme ? "#0f2942" : "#7dd3fc";
-    const hiddenStroke = options.paperTheme ? "rgba(30,64,105,0.52)" : "rgba(125,211,252,0.52)";
+    const strokeMain = options.paperTheme ? "#143a61" : "#7dd3fc";
+    const hiddenStroke = options.paperTheme ? "rgba(20,58,97,0.48)" : "rgba(125,211,252,0.52)";
     const dimColor = options.paperTheme ? "#b45309" : "#fbbf24";
-    const gridStroke = options.paperTheme ? "rgba(15,41,66,0.07)" : "rgba(125,211,252,0.08)";
-    const bgFill = options.paperTheme ? "#f8fafc" : "#0b1622";
+    const gridStroke = options.paperTheme ? "rgba(20,58,97,0.065)" : "rgba(125,211,252,0.08)";
+    const bgFill = options.paperTheme ? "#fbfaf6" : "#0b1622";
 
     const roleFillsDark = {
       top: "#17324b",
@@ -409,21 +474,21 @@
       back: "#0e1f30",
     };
     const roleFillsPaper = {
-      top: "#e2edf7",
-      roof: "#ddeaf6",
-      leg: "#edf3f9",
-      side: "#e8f0f8",
-      shelf: "#e6eef7",
-      door: "#dce9f5",
-      drawer: "#dce9f5",
-      apron: "#eaf1f8",
-      rail: "#ecf3f9",
-      slat: "#e4eef7",
-      back: "#f1f5f9",
+      top: "#efe4d2",
+      roof: "#ebe0cd",
+      leg: "#f3ece0",
+      side: "#f1e8da",
+      shelf: "#ede5d7",
+      door: "#e8eff7",
+      drawer: "#e8eff7",
+      apron: "#f0e8db",
+      rail: "#f4eee3",
+      slat: "#efe7d9",
+      back: "#f5f1e9",
     };
 
     function getPartGrainPatternId(pt) {
-      if (!options.showGrain || projView === "iso") return null;
+      if (!options.showGrain || projView === "iso" || pt.material === "acrylic") return null;
       const camAxis = projView === "front" ? "z" : projView === "side" ? "x" : "y";
       const uAxis = projView === "side" ? "z" : "x";
       if (pt.grain === camAxis) {
@@ -432,27 +497,111 @@
       return pt.grain === uAxis ? "bp-grain-h" : "bp-grain-v";
     }
 
-    // Pass 1: Opaque visible solids + Wood Grain / End-Grain Architectural Hatching
-    const solidSvg = items.map((it) => {
-      const { pt, hull } = it;
-      const isSel = options.selectedCode && pt.code === options.selectedCode;
-      const pts = hull.map((p) => `${tx(p.u).toFixed(1)},${ty(p.v).toFixed(1)}`).join(" ");
-      const fill = isSel
-        ? (options.paperTheme ? "#fde68a" : "#785314")
-        : (options.paperTheme ? (roleFillsPaper[pt.role] || "#eaf1f8") : (roleFillsDark[pt.role] || "#13283c"));
-      const sw = isSel ? 2.3 : 1.35;
-      const sc = isSel ? "#fbbf24" : strokeMain;
-      const patId = getPartGrainPatternId(pt);
-      const patOverlay = patId && (it.u1 - it.u0) * scale > 8 && (it.v1 - it.v0) * scale > 6
-        ? `<polygon points="${pts}" fill="url(#${patId})" stroke="none" pointer-events="none"/>`
-        : "";
-      const holesSvg = renderPartHolesSVG(pt, projView, tx, ty, scale, sc, hiddenStroke, options.showHidden);
-      return `<g class="bp-part-group" data-code="${pt.code}">
-        <polygon class="bp-part" data-code="${pt.code}" points="${pts}" fill="${fill}" stroke="${sc}" stroke-width="${sw}" stroke-linejoin="round"/>
-        ${patOverlay}
-        ${holesSvg}
-      </g>`;
-    }).join("");
+    // Pass 1: Accurate Multi-Face ISO / Orthographic Solids + Cylinders + Acrylic Glass + Holes
+    let solidSvg = "";
+    if (projView === "iso") {
+      // Render true 3D visible faces per part so angled roofs, gables & hexagons show crisp CAD depth!
+      const isoFaces = [];
+      for (const it of items) {
+        const pt = it.pt;
+        const fDefs = pt.shape === "gable_wall"
+          ? ((pt.cylAxis === "z" || pt.sx < pt.sz * 0.5) ? GABLE_FACES_Z : GABLE_FACES_X)
+          : ISO_CARD_FACES;
+        for (const fd of fDefs) {
+          const q = fd.idx.map((i) => it.proj[i]);
+          const area2 = (q[1].u - q[0].u) * (q[2].v - q[0].v) - (q[2].u - q[0].u) * (q[1].v - q[0].v);
+          if (area2 > 0.2) continue;
+          const depth = q.reduce((s, p) => s + p.depth, 0) / q.length;
+          isoFaces.push({ pt, q, shade: fd.shade, depth });
+        }
+      }
+      isoFaces.sort((a, b) => a.depth - b.depth);
+      const isoPaperShades = { top: "#f5ede0", front: "#ebe0cd", right: "#dfd1b9", left: "#e6dac6", back: "#d8c8ad" };
+      const isoDarkShades = { top: "#1e4160", front: "#153049", right: "#102438", left: "#132b42", back: "#0e1f30" };
+
+      solidSvg = isoFaces.map(({ pt, q, shade }) => {
+        const isSel = options.selectedCode && pt.code === options.selectedCode;
+        const ptsStr = q.map((p) => `${tx(p.u).toFixed(1)},${ty(p.v).toFixed(1)}`).join(" ");
+        const isGlass = pt.material === "acrylic";
+        const fill = isSel
+          ? (options.paperTheme ? "#fde68a" : "#785314")
+          : isGlass
+            ? (options.paperTheme ? "rgba(147,210,238,0.36)" : "rgba(125,211,252,0.22)")
+            : (options.paperTheme ? (isoPaperShades[shade] || "#ebe0cd") : (isoDarkShades[shade] || "#153049"));
+        const sc = isSel ? "#d97706" : (isGlass ? "#0284c7" : strokeMain);
+        return `<polygon class="bp-part" data-code="${pt.code}" points="${ptsStr}" fill="${fill}" stroke="${sc}" stroke-width="${isSel ? 2.1 : 1.15}" stroke-linejoin="round"/>`;
+      }).join("");
+    } else {
+      const camAxis = projView === "front" ? "z" : projView === "side" ? "x" : "y";
+      const clDash = "8 2.5 2 2.5";
+
+      solidSvg = items.map((it) => {
+        const { pt, hull } = it;
+        const isSel = options.selectedCode && pt.code === options.selectedCode;
+        const isGlass = pt.material === "acrylic";
+        const fill = isSel
+          ? (options.paperTheme ? "#fde68a" : "#785314")
+          : isGlass
+            ? (options.paperTheme ? "rgba(154,218,246,0.34)" : "rgba(125,211,252,0.22)")
+            : (options.paperTheme ? (roleFillsPaper[pt.role] || "#f1e8da") : (roleFillsDark[pt.role] || "#13283c"));
+        const sw = isSel ? 2.2 : 1.35;
+        const sc = isSel ? "#d97706" : (isGlass ? "#0284c7" : strokeMain);
+
+        // True Cylindrical Dowel / Perch / Rung Rendering in Orthographic Views
+        if (pt.shape === "cylinder") {
+          const cx = tx((it.u0 + it.u1) / 2);
+          const cy = ty((it.v0 + it.v1) / 2);
+          if ((pt.cylAxis || pt.grain) === camAxis) {
+            const rPx = Math.max(2.6, ((it.u1 - it.u0) * scale) / 2);
+            const ext = rPx + 5;
+            return `<g class="bp-part-group" data-code="${pt.code}">
+              <circle class="bp-part" data-code="${pt.code}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="${fill}" stroke="${sc}" stroke-width="${sw}"/>
+              <line x1="${(cx - ext).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + ext).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.7" stroke-dasharray="${clDash}" pointer-events="none"/>
+              <line x1="${cx.toFixed(1)}" y1="${(cy - ext).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(cy + ext).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.7" stroke-dasharray="${clDash}" pointer-events="none"/>
+            </g>`;
+          } else {
+            const pts = hull.map((p) => `${tx(p.u).toFixed(1)},${ty(p.v).toFixed(1)}`).join(" ");
+            const isHoriz = (it.u1 - it.u0) >= (it.v1 - it.v0);
+            const axisLine = isHoriz
+              ? `<line x1="${(tx(it.u0) - 4).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(tx(it.u1) + 4).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}" pointer-events="none"/>`
+              : `<line x1="${cx.toFixed(1)}" y1="${(ty(it.v0) - 4).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(ty(it.v1) + 4).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.75" stroke-dasharray="${clDash}" pointer-events="none"/>`;
+            return `<g class="bp-part-group" data-code="${pt.code}">
+              <polygon class="bp-part" data-code="${pt.code}" points="${pts}" fill="${fill}" stroke="${sc}" stroke-width="${sw}" stroke-linejoin="round"/>
+              ${axisLine}
+            </g>`;
+          }
+        }
+
+        const pts = hull.map((p) => `${tx(p.u).toFixed(1)},${ty(p.v).toFixed(1)}`).join(" ");
+        const patId = getPartGrainPatternId(pt);
+        const wPx = (it.u1 - it.u0) * scale;
+        const hPx = (it.v1 - it.v0) * scale;
+        const patOverlay = patId && wPx > 8 && hPx > 6
+          ? `<polygon points="${pts}" fill="url(#${patId})" stroke="none" pointer-events="none"/>`
+          : "";
+
+        // Architectural diagonal glass glint strokes ("//") for clear acrylic panels
+        let glassGlint = "";
+        if (isGlass && wPx > 18 && hPx > 18) {
+          const gx = tx((it.u0 + it.u1) / 2);
+          const gy = ty((it.v0 + it.v1) / 2);
+          const s = Math.min(wPx, hPx) * 0.22;
+          const gc = options.paperTheme ? "rgba(2,132,199,0.52)" : "rgba(186,230,253,0.55)";
+          glassGlint = `<g stroke="${gc}" stroke-width="1.0" pointer-events="none">
+            <line x1="${(gx - s).toFixed(1)}" y1="${(gy + s * 0.4).toFixed(1)}" x2="${(gx - s * 0.1).toFixed(1)}" y2="${(gy - s * 0.7).toFixed(1)}"/>
+            <line x1="${(gx - s * 0.3).toFixed(1)}" y1="${(gy + s * 0.7).toFixed(1)}" x2="${(gx + s * 0.8).toFixed(1)}" y2="${(gy - s * 0.6).toFixed(1)}"/>
+          </g>`;
+        }
+
+        const holesSvg = renderPartHolesSVG(pt, projView, tx, ty, scale, sc, hiddenStroke, options.showHidden, options.paperTheme);
+        return `<g class="bp-part-group" data-code="${pt.code}">
+          <polygon class="bp-part" data-code="${pt.code}" points="${pts}" fill="${fill}" stroke="${sc}" stroke-width="${sw}" stroke-linejoin="round"/>
+          ${patOverlay}
+          ${glassGlint}
+          ${holesSvg}
+        </g>`;
+      }).join("");
+    }
 
     // Pass 2: ISO 128 Dashed Hidden Contours for occluded rear/interior parts
     let hiddenSvg = "";
@@ -460,29 +609,30 @@
       hiddenSvg = items.filter((it) => it.occluded).map((it) => {
         const isSel = options.selectedCode && it.pt.code === options.selectedCode;
         const pts = it.hull.map((p) => `${tx(p.u).toFixed(1)},${ty(p.v).toFixed(1)}`).join(" ");
-        return `<polygon class="bp-hidden-line" data-code="${it.pt.code}" points="${pts}" fill="none" stroke="${isSel ? "#fbbf24" : hiddenStroke}" stroke-width="${isSel ? 1.6 : 0.85}" stroke-dasharray="5 3.5" pointer-events="none"/>`;
+        return `<polygon class="bp-hidden-line" data-code="${it.pt.code}" points="${pts}" fill="none" stroke="${isSel ? "#d97706" : hiddenStroke}" stroke-width="${isSel ? 1.6 : 0.85}" stroke-dasharray="5 3.5" pointer-events="none"/>`;
       }).join("");
     }
 
-    const subDimColor = options.paperTheme ? "#0369a1" : "#38bdf8";
+    const subDimColor = options.paperTheme ? "#185fa3" : "#38bdf8";
     const dimsSvg = buildMultiTierDimensionsSVG(assembly, projView, minU, maxU, minV, maxV, tx, ty, vw, vh, dimColor, subDimColor, bgFill);
     const calloutsSvg = options.showCallouts
       ? buildCalloutsSVG(items, projView, minU, maxU, minV, maxV, tx, ty, vw, vh, options, strokeMain, bgFill)
       : "";
-    const hatchStroke = options.paperTheme ? "rgba(15,41,66,0.24)" : "rgba(186,230,253,0.22)";
-    const grainStroke = options.paperTheme ? "rgba(15,41,66,0.09)" : "rgba(186,230,253,0.085)";
+    const hatchStroke = options.paperTheme ? "rgba(20,58,97,0.22)" : "rgba(186,230,253,0.22)";
+    const grainStroke = options.paperTheme ? "rgba(120,76,28,0.12)" : "rgba(186,230,253,0.085)";
 
     const viewTitles = {
       front: "PRIEKINIS VAIZDAS (FRONT)",
       side: "ŠONINIS VAIZDAS (SIDE)",
       top: "VAIZDAS IŠ VIRŠAUS (TOP)",
+      section: "SKERSPJŪVIS B-B (SECTION)",
       exploded: "SURINKIMO SCHEMA (EXPLODED ISO)",
       detail: "JUNGTIES MAZGAS A-A",
       iso: "IZOMETRINĖ PROJEKCIJA",
     };
 
     const approxRatio = Math.max(1, Math.round(1 / Math.max(0.01, scale * 0.26)));
-    const borderCol = options.paperTheme ? "rgba(15,41,66,0.28)" : "rgba(125,211,252,0.24)";
+    const borderCol = options.paperTheme ? "rgba(20,58,97,0.24)" : "rgba(125,211,252,0.24)";
     const stampText = `${assembly.project.code} • M 1:${approxRatio} • ±1 mm`;
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" class="bp-main-svg">
