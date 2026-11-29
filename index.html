@@ -187,8 +187,10 @@
               <button type="button" class="pill-btn" data-cam="back">Nugara</button>
             </div>
             <div class="pill-group">
+              <button type="button" class="pill-btn" id="btn-3d-badges" data-active="true">Raidės</button>
               <button type="button" class="pill-btn" id="btn-3d-xray" data-active="false">Rentgenas</button>
               <button type="button" class="pill-btn" id="btn-3d-dims" data-active="true">Matmenys</button>
+              <button type="button" class="pill-btn" id="btn-3d-spin" data-active="false">360°</button>
               <select id="select-3d-wood" aria-label="3D Medienos apdaila" style="height:34px;border-radius:7px;background:var(--bg-elevated);color:var(--ink);border:1px solid var(--border);padding:0 8px;font-size:0.78rem;">
                 <option value="">Numatytoji mediena</option>
                 <option value="oak">Ąžuolas</option>
@@ -204,7 +206,12 @@
           <div class="stage-3d-wrap">
             <canvas id="canvas-3d"></canvas>
             <div class="hud-3d-selected" id="hud-3d-info">
-              1 pirštas — sukimas 360° • 2 pirštai — priartinimas • Bakstelėkite detalę matmenims
+              Sukite 1 pirštu • Artinkite 2 pirštais • Bakstelėkite detalę
+            </div>
+            <div class="bp-floating-controls">
+              <button type="button" class="icon-btn" id="btn-3d-zoom-out" title="Atitolinti">−</button>
+              <button type="button" class="icon-btn" id="btn-3d-zoom-reset" title="Izometrija">1:1</button>
+              <button type="button" class="icon-btn" id="btn-3d-zoom-in" title="Priartinti">+</button>
             </div>
           </div>
 

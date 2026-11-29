@@ -547,6 +547,11 @@
       });
       viewer3D.setPreset(pill.dataset.cam);
     });
+    document.getElementById("btn-3d-badges").addEventListener("click", (e) => {
+      viewer3D.showBadges = !viewer3D.showBadges;
+      e.currentTarget.dataset.active = String(viewer3D.showBadges);
+      viewer3D.requestRender();
+    });
     document.getElementById("btn-3d-xray").addEventListener("click", (e) => {
       viewer3D.xray = !viewer3D.xray;
       e.currentTarget.dataset.active = String(viewer3D.xray);
@@ -556,6 +561,22 @@
       viewer3D.showDims = !viewer3D.showDims;
       e.currentTarget.dataset.active = String(viewer3D.showDims);
       viewer3D.requestRender();
+    });
+    document.getElementById("btn-3d-spin").addEventListener("click", (e) => {
+      viewer3D.autoSpin = !viewer3D.autoSpin;
+      e.currentTarget.dataset.active = String(viewer3D.autoSpin);
+      viewer3D.requestRender();
+    });
+    document.getElementById("btn-3d-zoom-in").addEventListener("click", () => {
+      viewer3D.zoom = Math.min(4.2, viewer3D.zoom * 1.25);
+      viewer3D.requestRender();
+    });
+    document.getElementById("btn-3d-zoom-out").addEventListener("click", () => {
+      viewer3D.zoom = Math.max(0.45, viewer3D.zoom / 1.25);
+      viewer3D.requestRender();
+    });
+    document.getElementById("btn-3d-zoom-reset").addEventListener("click", () => {
+      viewer3D.setPreset("iso");
     });
     document.getElementById("select-3d-wood").addEventListener("change", (e) => {
       viewer3D.woodOverride = e.target.value || null;
