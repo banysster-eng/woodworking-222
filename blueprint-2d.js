@@ -422,9 +422,13 @@
     const marginX = options.showCallouts ? (options.isMobile ? 78 : 102) : (options.isMobile ? 56 : 74);
     const marginY = options.isMobile ? 54 : 66;
 
-    // Choose optimal vertical mid-plane: X=0 (side cutaway, ideal for birdhouses/feeders/cabinets/chairs)
-    // or Z=0 (front cutaway, ideal for wide shallow shelves/organizers/acoustic panels)
-    const sliceAlongZ = assembly.dims.d < assembly.dims.w * 0.52;
+    // Choose optimal vertical mid-plane: X=0 (side cutaway) for birdhouses, bat houses, A-frames, feeders, chairs & sheds;
+    // Z=0 (front cutaway) only for wide shallow wall shelves/organizers/panels
+    const FORCE_X_SECTION = new Set([
+      "bat_house", "sawhorse", "lumber_cart", "gable_shed", "birdhouse_wedge",
+      "bread_box", "adirondack_chair", "picnic_table", "feeder_hopper", "squirrel_feeder",
+    ]);
+    const sliceAlongZ = !FORCE_X_SECTION.has(assembly.project.archetype) && assembly.dims.d < assembly.dims.w * 0.52;
     const projView = sliceAlongZ ? "front" : "side";
     const cutAxisIdx = sliceAlongZ ? 2 : 0; // 2 = Z, 0 = X
 
@@ -558,7 +562,9 @@
 
     const approxRatio = Math.max(1, Math.round(1 / Math.max(0.01, scale * 0.26)));
     const borderCol = options.paperTheme ? "rgba(20,58,97,0.24)" : "rgba(125,211,252,0.24)";
-    const planeLabel = sliceAlongZ ? "PJŪVIS B-B (PLOKŠTUMA Z=0)" : "PJŪVIS B-B (PLOKŠTUMA X=0)";
+    const planeLabel = vw < 420
+      ? (sliceAlongZ ? "PJŪVIS B-B (Z=0)" : "PJŪVIS B-B (X=0)")
+      : (sliceAlongZ ? "PJŪVIS B-B (PLOKŠTUMA Z=0)" : "PJŪVIS B-B (PLOKŠTUMA X=0)");
     const stampText = `${assembly.project.code} • M 1:${approxRatio} • ±1 mm`;
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" class="bp-main-svg">
@@ -816,7 +822,15 @@
     const hatchStroke = options.paperTheme ? "rgba(20,58,97,0.22)" : "rgba(186,230,253,0.22)";
     const grainStroke = options.paperTheme ? "rgba(120,76,28,0.12)" : "rgba(186,230,253,0.085)";
 
-    const viewTitles = {
+    const viewTitles = vw < 420 ? {
+      front: "PRIEKIS (FRONT)",
+      side: "ŠONAS (SIDE)",
+      top: "VIRŠUS (TOP)",
+      section: "PJŪVIS B-B",
+      exploded: "SURINKIMAS (ISO)",
+      detail: "MAZGAS A-A",
+      iso: "IZOMETRIJA",
+    } : {
       front: "PRIEKINIS VAIZDAS (FRONT)",
       side: "ŠONINIS VAIZDAS (SIDE)",
       top: "VAIZDAS IŠ VIRŠAUS (TOP)",

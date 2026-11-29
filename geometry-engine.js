@@ -2565,7 +2565,7 @@
           grain: "y", ex: Math.cos(ang) * 0.7, ey: -0.2, ez: Math.sin(ang) * 0.7, noCollide: true
         });
       }
-      const shelfW = rBase * 0.9;
+      const shelfW = rBase * 0.72;
       addBounds("Centrinė jungiamoji aikštelė", "shelf", -shelfW / 2, shelfW / 2, legTopY * 0.56, legTopY * 0.56 + 18, -shelfW / 2, shelfW / 2, {
         grain: "x", ex: 0, ey: 0.2, ez: 0, noCollide: true
       });
