@@ -961,7 +961,8 @@ body.modal-open {
     text-overflow: ellipsis;
   }
 
-  #studio-cat {
+  #studio-cat,
+  #studio-cat + span {
     display: none;
   }
 

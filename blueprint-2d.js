@@ -75,60 +75,75 @@
     return lower.concat(upper);
   }
 
-  // Fast crisp Isometric Thumbnail SVG for all 222 catalog cards
+  // Round 10: 3-Face Shaded Opaque Isometric CAD Plate Thumbnail for all 222 catalog cards
+  const ISO_CARD_FACES = [
+    { idx: [3, 7, 6, 2], shade: "top" },
+    { idx: [4, 5, 6, 7], shade: "front" },
+    { idx: [5, 1, 2, 6], shade: "right" },
+    { idx: [0, 4, 7, 3], shade: "left" },
+    { idx: [1, 0, 3, 2], shade: "back" },
+  ];
+
   function renderCardThumbnailSVG(assembly) {
     const vw = 260, vh = 176;
-    const pad = 20;
-    const polys = [];
+    const pad = 22;
+    const faces = [];
     let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
 
     for (const pt of assembly.parts) {
       const corners = getPartCorners3D(pt, 0);
       const proj = corners.map((c) => projectPoint(c, "iso"));
-      const hull = convexHull2D(proj);
-      let depthSum = 0;
       for (const p of proj) {
         if (p.u < minU) minU = p.u;
         if (p.u > maxU) maxU = p.u;
         if (p.v < minV) minV = p.v;
         if (p.v > maxV) maxV = p.v;
-        depthSum += p.depth;
       }
-      polys.push({ pt, hull, depth: depthSum / proj.length });
+      for (const fd of ISO_CARD_FACES) {
+        const q = fd.idx.map((i) => proj[i]);
+        const area2 = (q[1].u - q[0].u) * (q[2].v - q[0].v) - (q[2].u - q[0].u) * (q[1].v - q[0].v);
+        if (area2 > 0.2) continue; // backface cull
+        const depth = (q[0].depth + q[1].depth + q[2].depth + q[3].depth) / 4;
+        faces.push({ pt, q, shade: fd.shade, depth });
+      }
     }
 
-    polys.sort((a, b) => a.depth - b.depth);
+    faces.sort((a, b) => a.depth - b.depth);
     const spanU = Math.max(1, maxU - minU);
     const spanV = Math.max(1, maxV - minV);
     const scale = Math.min((vw - pad * 2) / spanU, (vh - pad * 2 - 14) / spanV);
     const cx = vw / 2 - ((minU + maxU) / 2) * scale;
     const cy = (vh - 10) / 2 - ((minV + maxV) / 2) * scale;
 
-    const roleFill = {
-      top: "rgba(218, 168, 98, 0.28)",
-      leg: "rgba(56, 189, 248, 0.14)",
-      shelf: "rgba(218, 168, 98, 0.18)",
-      roof: "rgba(218, 168, 98, 0.30)",
-      door: "rgba(96, 165, 250, 0.22)",
-      drawer: "rgba(96, 165, 250, 0.22)",
+    const shadePalette = {
+      top: "#1e4160",
+      front: "#153049",
+      right: "#102438",
+      left: "#132b42",
+      back: "#0e1f30",
     };
+    const oakAccentTop = "#443622";
 
-    const shapes = polys.map(({ pt, hull }) => {
-      const ptsStr = hull.map((p) => `${(cx + p.u * scale).toFixed(1)},${(cy + p.v * scale).toFixed(1)}`).join(" ");
-      const fill = roleFill[pt.role] || "rgba(56, 189, 248, 0.11)";
-      return `<polygon points="${ptsStr}" fill="${fill}" stroke="#5cc8ff" stroke-width="1.05" stroke-linejoin="round"/>`;
+    const shapes = faces.map(({ pt, q, shade }) => {
+      const ptsStr = q.map((p) => `${(cx + p.u * scale).toFixed(1)},${(cy + p.v * scale).toFixed(1)}`).join(" ");
+      const fill = (pt.role === "top" || pt.role === "roof") && shade === "top"
+        ? oakAccentTop
+        : (shadePalette[shade] || "#142d45");
+      const stroke = (pt.role === "top" || pt.role === "roof") ? "#93d5ff" : "#53b9f5";
+      return `<polygon points="${ptsStr}" fill="${fill}" stroke="${stroke}" stroke-width="0.9" stroke-linejoin="round"/>`;
     }).join("");
 
     const d = assembly.dims;
     return `<svg viewBox="0 0 ${vw} ${vh}" class="card-bp-svg" aria-hidden="true">
       <defs>
         <pattern id="cg-${assembly.project.id}" width="18" height="18" patternUnits="userSpaceOnUse">
-          <path d="M 18 0 L 0 0 0 18" fill="none" stroke="rgba(92,200,255,0.08)" stroke-width="0.7"/>
+          <path d="M 18 0 L 0 0 0 18" fill="none" stroke="rgba(92,200,255,0.07)" stroke-width="0.7"/>
         </pattern>
       </defs>
       <rect width="${vw}" height="${vh}" fill="url(#cg-${assembly.project.id})"/>
       ${shapes}
-      <text x="${vw - 8}" y="${vh - 6}" text-anchor="end" font-size="10" font-family="JetBrains Mono, monospace" fill="rgba(186,230,253,0.82)">${d.w}×${d.d}×${d.h} mm</text>
+      <text x="8" y="${vh - 6}" font-size="9.2" font-family="JetBrains Mono, monospace" fill="rgba(148,163,184,0.75)">ISO 128</text>
+      <text x="${vw - 8}" y="${vh - 6}" text-anchor="end" font-size="10" font-family="JetBrains Mono, monospace" fill="rgba(186,230,253,0.88)">${d.w}×${d.d}×${d.h} mm</text>
     </svg>`;
   }
 
@@ -466,6 +481,10 @@
       iso: "IZOMETRINĖ PROJEKCIJA",
     };
 
+    const approxRatio = Math.max(1, Math.round(1 / Math.max(0.01, scale * 0.26)));
+    const borderCol = options.paperTheme ? "rgba(15,41,66,0.28)" : "rgba(125,211,252,0.24)";
+    const stampText = `${assembly.project.code} • M 1:${approxRatio} • ±1 mm`;
+
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} ${vh}" class="bp-main-svg">
       <defs>
         <pattern id="bp-grid" width="24" height="24" patternUnits="userSpaceOnUse">
@@ -486,7 +505,10 @@
       </defs>
       <rect width="${vw}" height="${vh}" fill="${bgFill}"/>
       <rect width="${vw}" height="${vh}" fill="url(#bp-grid)"/>
-      <text x="14" y="22" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="${strokeMain}" opacity="0.9">${viewTitles[view] || view}</text>
+      <rect x="5" y="5" width="${vw - 10}" height="${vh - 10}" rx="3" fill="none" stroke="${borderCol}" stroke-width="1"/>
+      <line x1="5" y1="29" x2="${vw - 5}" y2="29" stroke="${borderCol}" stroke-width="0.8"/>
+      <text x="13" y="21" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace" fill="${strokeMain}">${viewTitles[view] || view}</text>
+      <text x="${vw - 13}" y="21" text-anchor="end" font-size="10" font-family="JetBrains Mono, monospace" fill="${subDimColor}">${stampText}</text>
       <g class="bp-parts-layer">${solidSvg}</g>
       <g class="bp-hidden-layer">${hiddenSvg}</g>
       ${dimsSvg}
