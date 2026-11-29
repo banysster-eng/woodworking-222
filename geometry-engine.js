@@ -2144,10 +2144,13 @@
 
   function computeNesting(cutList, isSheet) {
     const kerf = 3;
-    const stockL = isSheet ? 2500 : 2400;
-    const stockW = isSheet ? 1250 : Math.max(200, ...cutList.map((c) => c.wid));
+    const maxPartL = Math.max(200, ...cutList.map((c) => c.len));
+    const maxPartW = Math.max(100, ...cutList.map((c) => c.wid));
+    const stockL = isSheet
+      ? (maxPartL > 2500 ? Math.ceil(maxPartL / 100) * 100 : 2500)
+      : (maxPartL <= 2400 ? 2400 : maxPartL <= 3000 ? 3000 : Math.ceil(maxPartL / 300) * 300);
+    const defaultStockW = isSheet ? Math.max(1250, maxPartW + 10) : Math.max(200, maxPartW);
 
-    // Expand individual pieces sorted largest first
     const pieces = [];
     for (const item of cutList) {
       for (let q = 0; q < item.qty; q++) {
@@ -2155,24 +2158,23 @@
           code: item.code,
           name: item.name,
           role: item.role,
-          len: Math.min(stockL - 10, item.len),
-          wid: Math.min(stockW - 6, item.wid),
+          len: item.len,
+          wid: item.wid,
           origLen: item.len,
           origWid: item.wid,
           thk: item.thk,
         });
       }
     }
-    pieces.sort((a, b) => b.wid - a.wid || b.len - a.len);
+    pieces.sort((a, b) => b.thk - a.thk || b.wid - a.wid || b.len - a.len);
 
-    // Shelf / Strip Guillotine packing per board/sheet (grouped by thickness if sheet, or unified lumber)
     const boards = [];
     function packPiece(pc) {
       for (const b of boards) {
-        if (isSheet && Math.abs(b.thk - pc.thk) > 4) continue;
-        // Try existing horizontal strip shelves along stockL
+        // Group strictly by matching stock thickness (±3mm)
+        if (Math.abs(b.thk - pc.thk) > 3) continue;
         for (const shelf of b.shelves) {
-          if (pc.wid <= shelf.height && shelf.usedX + pc.len <= stockL) {
+          if (pc.wid <= shelf.height && shelf.usedX + pc.len <= b.stockL) {
             const x = shelf.usedX;
             const y = shelf.y;
             shelf.usedX += pc.len + kerf;
@@ -2180,8 +2182,7 @@
             return;
           }
         }
-        // Open new shelf row
-        if (b.usedY + pc.wid <= stockW) {
+        if (b.usedY + pc.wid <= b.stockW) {
           const shelf = { y: b.usedY, height: pc.wid, usedX: pc.len + kerf };
           b.shelves.push(shelf);
           b.placed.push(Object.assign({ x: 0, y: b.usedY }, pc));
@@ -2189,18 +2190,18 @@
           return;
         }
       }
-      // Allocate new stock sheet / plank
+      const boardW = isSheet
+        ? defaultStockW
+        : Math.max(150, Math.min(defaultStockW, Math.max(200, Math.ceil(pc.wid / 25) * 25)));
       const nb = {
         index: boards.length + 1,
         stockL,
-        stockW: isSheet ? stockW : Math.max(150, Math.ceil(pc.wid / 25) * 25),
+        stockW: Math.max(boardW, pc.wid),
         thk: pc.thk,
         usedY: pc.wid + kerf,
         shelves: [{ y: 0, height: pc.wid, usedX: pc.len + kerf }],
         placed: [Object.assign({ x: 0, y: 0 }, pc)],
       };
-      // If lumber board, allow packing narrower strips if within stockW
-      if (!isSheet) nb.stockW = Math.max(nb.stockW, 200);
       boards.push(nb);
     }
 
@@ -2211,7 +2212,7 @@
     for (const b of boards) {
       const bUsed = b.placed.reduce((acc, p) => acc + p.len * p.wid, 0);
       const bTotal = b.stockL * b.stockW;
-      b.efficiency = Math.min(99, Math.round((bUsed / bTotal) * 100));
+      b.efficiency = Math.min(99, Math.max(12, Math.round((bUsed / bTotal) * 100)));
       usedArea += bUsed;
       totalStockArea += bTotal;
     }
@@ -2219,7 +2220,7 @@
     return {
       isSheet,
       kerf,
-      stockLabel: isSheet ? `Faneros / skydo lakštas ${stockL}×${stockW} mm` : `Pjautinė mediena L=${stockL} mm`,
+      stockLabel: isSheet ? `Faneros / skydo lakštas` : `Pjautinė ruošinio lenta`,
       boards,
       efficiency: totalStockArea > 0 ? Math.min(98, Math.round((usedArea / totalStockArea) * 100)) : 85,
     };

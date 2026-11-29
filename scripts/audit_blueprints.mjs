@@ -113,11 +113,29 @@ for (const proj of CATALOG_PROJECTS) {
     }
   }
 
-  // 4. Nesting completeness check
+  // 4. Nesting completeness, bounds & kerf non-overlap check
   const placedCount = asm.nesting.boards.reduce((s, b) => s + b.placed.length, 0);
   if (placedCount !== asm.parts.length) {
     nestingMismatch++;
     recordIssue(proj.archetype, `${proj.code} nesting placed ${placedCount} != parts ${asm.parts.length}`);
+  }
+  for (const b of asm.nesting.boards) {
+    for (let i = 0; i < b.placed.length; i++) {
+      const p1 = b.placed[i];
+      if (p1.x + p1.len > b.stockL + 0.5 || p1.y + p1.wid > b.stockW + 0.5 || p1.len !== p1.origLen) {
+        nestingMismatch++;
+        recordIssue(proj.archetype, `${proj.code} board #${b.index} piece out of stock bounds`);
+      }
+      for (let j = i + 1; j < b.placed.length; j++) {
+        const p2 = b.placed[j];
+        const ox = Math.min(p1.x + p1.len, p2.x + p2.len) - Math.max(p1.x, p2.x);
+        const oy = Math.min(p1.y + p1.wid, p2.y + p2.wid) - Math.max(p1.y, p2.y);
+        if (ox > 0.5 && oy > 0.5) {
+          nestingMismatch++;
+          recordIssue(proj.archetype, `${proj.code} board #${b.index} 2D cut overlap!`);
+        }
+      }
+    }
   }
 
   // 5. Render all 2D Blueprint projections & check for NaN/Infinity AND label bbox collisions

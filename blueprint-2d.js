@@ -672,40 +672,76 @@
 
   function renderNestingSVG(assembly, selectedCode) {
     const nest = assembly.nesting;
-    return nest.boards.map((b) => {
+    const summaryBar = `<div style="margin-bottom:10px;padding:9px 12px;border-radius:9px;background:var(--surface);border:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:0.8rem;">
+      <span>Ruošinių skaičius: <strong class="mono">${nest.boards.length} vnt.</strong> (${nest.stockLabel})</span>
+      <span class="mono" style="color:var(--ok);">Vidutinė išeiga: ${nest.efficiency}% • Pjūklo takas: ${nest.kerf} mm</span>
+    </div>`;
+
+    const cards = nest.boards.map((b) => {
       const vw = 680;
-      const pad = 28;
-      const scale = (vw - pad * 2) / b.stockL;
-      const boardPxH = Math.max(76, Math.round(b.stockW * scale));
-      const vh = boardPxH + pad * 2 + 20;
+      const padX = 32, padTop = 26, padBot = 14;
+      const drawW = vw - padX * 2;
+      const scale = drawW / b.stockL;
+      const boardPxH = Math.max(68, Math.round(b.stockW * scale));
+      const scaleY = boardPxH / b.stockW;
+      const vh = boardPxH + padTop + padBot;
+
+      // Millimeter ruler ticks along top edge
+      const stepMm = b.stockL > 2600 ? 600 : 400;
+      let ticks = "";
+      for (let m = 0; m <= b.stockL; m += stepMm) {
+        const tx = padX + m * scale;
+        ticks += `<line x1="${tx.toFixed(1)}" y1="${padTop - 5}" x2="${tx.toFixed(1)}" y2="${padTop}" stroke="#64748b" stroke-width="1"/>
+          <text x="${tx.toFixed(1)}" y="${padTop - 8}" text-anchor="middle" font-size="9.2" font-family="JetBrains Mono, monospace" fill="#94a3b8">${m}</text>`;
+      }
+
+      // Shelf guillotine cut lines across board
+      const cutLines = b.shelves.map((sh) => {
+        const sy = padTop + (sh.y + sh.height) * scaleY;
+        return sy < padTop + boardPxH - 2
+          ? `<line x1="${padX}" y1="${sy.toFixed(1)}" x2="${(padX + drawW).toFixed(1)}" y2="${sy.toFixed(1)}" stroke="rgba(248,113,113,0.45)" stroke-width="1" stroke-dasharray="5 3"/>`
+          : "";
+      }).join("");
 
       const rects = b.placed.map((p) => {
-        const x = pad + p.x * scale;
-        const y = pad + 16 + p.y * scale;
-        const w = Math.max(8, p.len * scale);
-        const h = Math.max(8, p.wid * scale);
+        const x = padX + p.x * scale;
+        const y = padTop + p.y * scaleY;
+        const w = Math.max(6, p.len * scale);
+        const h = Math.max(8, p.wid * scaleY);
         const isSel = selectedCode === p.code;
-        const showDims = w > 54 && h > 20;
-        return `<g class="nest-piece" data-code="${p.code}">
+        const showDims = w > 56 && h > 22;
+        const showGrain = w > 90 && h > 28;
+        return `<g class="nest-piece" data-code="${p.code}" style="cursor:pointer;">
           <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"
-            fill="${isSel ? "rgba(251,191,36,0.45)" : "rgba(200,155,98,0.28)"}"
-            stroke="${isSel ? "#fbbf24" : "#7dd3fc"}" stroke-width="${isSel ? 2 : 1.1}"/>
-          <text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + (showDims ? -2 : 4)).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace" fill="#f8fafc">${p.code}</text>
-          ${showDims ? `<text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + 11).toFixed(1)}" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="#bae6fd">${p.origLen}×${p.origWid}</text>` : ""}
+            fill="${isSel ? "rgba(251,191,36,0.52)" : "rgba(216,155,83,0.34)"}"
+            stroke="${isSel ? "#fde047" : "#7dd3fc"}" stroke-width="${isSel ? 2.1 : 1.15}"/>
+          ${showGrain ? `<line x1="${(x + 8).toFixed(1)}" y1="${(y + h - 5).toFixed(1)}" x2="${(x + w - 8).toFixed(1)}" y2="${(y + h - 5).toFixed(1)}" stroke="rgba(254,243,199,0.35)" stroke-width="0.8"/>` : ""}
+          <text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + (showDims ? -2 : 3.5)).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#f8fafc">${p.code}</text>
+          ${showDims ? `<text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + 10).toFixed(1)}" text-anchor="middle" font-size="9.2" font-family="JetBrains Mono, monospace" fill="#e2e8f0">${p.origLen}×${p.origWid}</text>` : ""}
         </g>`;
       }).join("");
 
       return `<div class="nest-board-card">
         <div class="nest-board-head">
-          <span><strong>#${b.index}</strong> • ${nest.stockLabel} (${b.stockL}×${b.stockW}×${b.thk} mm)</span>
-          <span class="nest-eff">Išeiga: ${b.efficiency}% • Takas: ${nest.kerf} mm</span>
+          <span><strong>Ruošinys #${b.index}</strong> • Storis <strong>${b.thk} mm</strong> (${b.stockL}×${b.stockW} mm)</span>
+          <span class="nest-eff">Išeiga: ${b.efficiency}% • Detalių: ${b.placed.length}</span>
         </div>
         <svg viewBox="0 0 ${vw} ${vh}" class="nest-svg">
-          <rect x="${pad}" y="${pad + 16}" width="${(b.stockL * scale).toFixed(1)}" height="${boardPxH}" fill="rgba(15,23,42,0.85)" stroke="#475569" stroke-dasharray="4 3" stroke-width="1.2"/>
+          <defs>
+            <pattern id="scrap-${b.index}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(100,116,139,0.18)" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect x="${padX}" y="${padTop}" width="${drawW.toFixed(1)}" height="${boardPxH}" fill="#0c1520"/>
+          <rect x="${padX}" y="${padTop}" width="${drawW.toFixed(1)}" height="${boardPxH}" fill="url(#scrap-${b.index})" stroke="#475569" stroke-width="1.2"/>
+          ${ticks}
+          ${cutLines}
           ${rects}
         </svg>
       </div>`;
     }).join("");
+
+    return summaryBar + cards;
   }
 
   const API = {
