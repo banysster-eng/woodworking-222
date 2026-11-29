@@ -2705,6 +2705,9 @@
           code: item.code,
           name: item.name,
           role: item.role,
+          material: item.material,
+          bevelDeg: item.bevelDeg || 0,
+          holeDia: item.holeDia || 0,
           len: item.len,
           wid: item.wid,
           origLen: item.len,
@@ -2865,16 +2868,21 @@
           key,
           name: pt.name,
           role: pt.role,
+          shape: pt.shape || "box",
           material: pt.material,
           len: pt.cutL,
           wid: pt.cutW,
           thk: pt.cutT,
           grain: pt.grain,
+          bevelDeg: pt.bevelDeg || 0,
+          holeDia: pt.holes && pt.holes.length > 0 ? Math.round(pt.holes[0].r * 2) : 0,
           qty: 0,
           partUids: [],
         });
       }
       const g = groups.get(key);
+      if (pt.bevelDeg > g.bevelDeg) g.bevelDeg = pt.bevelDeg;
+      if (pt.holes && pt.holes.length > 0 && !g.holeDia) g.holeDia = Math.round(pt.holes[0].r * 2);
       g.qty += 1;
       g.partUids.push(pt.uid);
     }

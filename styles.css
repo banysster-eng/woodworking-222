@@ -1148,6 +1148,51 @@ html[data-theme="dark"] .stage-3d-wrap {
   }
 }
 
+.cut-check-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  transition: all 0.14s ease;
+}
+
+.cut-check-btn[data-done="true"] {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+
+.cut-row-done td:nth-child(3) {
+  text-decoration: line-through;
+  color: var(--ink-muted);
+}
+
+.op-tag {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  margin-right: 3px;
+}
+
+.op-bevel { background: rgba(180, 83, 9, 0.14); color: #9a3412; }
+.op-hole { background: rgba(24, 95, 163, 0.14); color: #185fa3; }
+.op-glass { background: rgba(2, 132, 199, 0.15); color: #0369a1; }
+.op-cyl { background: rgba(21, 128, 61, 0.14); color: #166534; }
+
+html[data-theme="dark"] .op-bevel { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
+html[data-theme="dark"] .op-hole { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+html[data-theme="dark"] .op-glass { background: rgba(56, 189, 248, 0.20); color: #bae6fd; }
+html[data-theme="dark"] .op-cyl { background: rgba(74, 222, 128, 0.16); color: #86efac; }
+
 /* A4 Print Stylesheet */
 @media print {
   body * { visibility: hidden; }

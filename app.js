@@ -259,25 +259,38 @@
     const asm = state.activeAssembly;
     if (!asm) return;
 
+    const projId = asm.project.id;
+    const cutChecks = JSON.parse(localStorage.getItem("ww222_cuts") || "{}");
+    const doneCodes = new Set(cutChecks[projId] || []);
+
     document.getElementById("cut-stats-strip").innerHTML = `
       <div class="stat-tile"><div class="lbl">Gabaritai (P×G×A)</div><div class="val mono">${asm.dims.w}×${asm.dims.d}×${asm.dims.h}</div></div>
-      <div class="stat-tile"><div class="lbl">Detalių skaičius</div><div class="val mono">${asm.stats.totalParts} vnt. (${asm.stats.uniqueCodes} poz.)</div></div>
+      <div class="stat-tile"><div class="lbl">Detalių / Supjauta</div><div class="val mono">${asm.stats.totalParts} vnt. • ${doneCodes.size}/${asm.stats.uniqueCodes} ✓</div></div>
       <div class="stat-tile"><div class="lbl">Medienos plotas / tūris</div><div class="val mono">${asm.stats.totalAreaM2} m² • ${asm.stats.totalVolM3} m³</div></div>
       <div class="stat-tile"><div class="lbl">Preliminari savikaina</div><div class="val mono">~${asm.stats.estCostEur} €</div></div>
     `;
 
-    const grainLabels = { x: "↔ Išilgai", y: "↕ Išilgai", z: "↔ Išilgai" };
-    document.getElementById("cut-table-body").innerHTML = asm.cutList.map((c) => `
-      <tr data-part-code="${c.code}" data-selected="${state.selectedCode === c.code}" style="cursor:pointer;">
+    document.getElementById("cut-table-body").innerHTML = asm.cutList.map((c) => {
+      const isDone = doneCodes.has(c.code);
+      const ops = [];
+      if (c.bevelDeg > 0) ops.push(`<span class="op-tag op-bevel">∠${c.bevelDeg}°</span>`);
+      if (c.holeDia > 0) ops.push(`<span class="op-tag op-hole">Ø${c.holeDia} mm</span>`);
+      if (c.material === "acrylic") ops.push(`<span class="op-tag op-glass">Stiklas</span>`);
+      else if (c.shape === "cylinder") ops.push(`<span class="op-tag op-cyl">Cilindras</span>`);
+      const opsHtml = ops.length > 0 ? ops.join(" ") : `<span style="color:var(--ink-muted);">90° pjūvis</span>`;
+      return `<tr class="${isDone ? "cut-row-done" : ""}" data-part-code="${c.code}" data-selected="${state.selectedCode === c.code}" style="cursor:pointer;">
+        <td style="text-align:center;">
+          <button type="button" class="cut-check-btn" data-toggle-cut="${c.code}" data-done="${isDone}" aria-label="Pažymėti ${c.code} kaip supjautą">${isDone ? "✓" : ""}</button>
+        </td>
         <td><span class="part-code-pill mono">${c.code}</span></td>
         <td><strong>${c.name}</strong></td>
         <td class="mono">${c.qty} vnt.</td>
         <td class="mono">${c.len}×${c.wid}×${c.thk}</td>
-        <td class="mono" style="color:var(--ink-muted);">${grainLabels[c.grain] || "↔ Išilgai"}</td>
-      </tr>
-    `).join("");
+        <td class="mono">${opsHtml}</td>
+      </tr>`;
+    }).join("");
 
-    document.getElementById("nesting-container").innerHTML = window.Blueprint2D.renderNestingSVG(asm, state.selectedCode);
+    document.getElementById("nesting-container").innerHTML = window.Blueprint2D.renderNestingSVG(asm, state.selectedCode, doneCodes);
   }
 
   function renderGuidePane() {
@@ -564,6 +577,20 @@
       if (row) selectPartCode(row.dataset.partCode);
     });
     document.getElementById("cut-table-body").addEventListener("click", (e) => {
+      const chk = e.target.closest("[data-toggle-cut]");
+      if (chk && state.activeProject) {
+        e.stopPropagation();
+        const code = chk.dataset.toggleCut;
+        const pid = state.activeProject.id;
+        const map = JSON.parse(localStorage.getItem("ww222_cuts") || "{}");
+        const set = new Set(map[pid] || []);
+        if (set.has(code)) set.delete(code);
+        else set.add(code);
+        map[pid] = Array.from(set);
+        localStorage.setItem("ww222_cuts", JSON.stringify(map));
+        renderCutAndNestPane();
+        return;
+      }
       const row = e.target.closest("[data-part-code]");
       if (row) selectPartCode(row.dataset.partCode);
     });

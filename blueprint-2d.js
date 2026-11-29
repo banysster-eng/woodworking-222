@@ -1099,8 +1099,28 @@
     return `<div class="quad-sheet-grid">${cards}</div>`;
   }
 
-  function renderNestingSVG(assembly, selectedCode) {
+  function renderNestingSVG(assembly, selectedCode, checkedCodes) {
     const nest = assembly.nesting;
+    const isDark = typeof document !== "undefined" && document.documentElement.dataset.theme === "dark";
+    const doneSet = checkedCodes instanceof Set ? checkedCodes : new Set();
+
+    const boardBg = isDark ? "#0c1520" : "#f5f0e5";
+    const boardStroke = isDark ? "#475569" : "#b8aa93";
+    const scrapCol = isDark ? "rgba(100,116,139,0.18)" : "rgba(120,98,70,0.13)";
+    const tickStroke = isDark ? "#64748b" : "#8c7f6a";
+    const tickText = isDark ? "#94a3b8" : "#57636e";
+    const cutLineCol = isDark ? "rgba(248,113,113,0.45)" : "rgba(185,28,28,0.42)";
+    const pieceFill = isDark ? "rgba(216,155,83,0.34)" : "rgba(185,106,34,0.20)";
+    const pieceSelFill = isDark ? "rgba(251,191,36,0.52)" : "rgba(245,158,11,0.38)";
+    const pieceDoneFill = isDark ? "rgba(34,197,94,0.28)" : "rgba(21,128,61,0.16)";
+    const pieceGlassFill = isDark ? "rgba(56,189,248,0.25)" : "rgba(14,165,233,0.16)";
+    const pieceStroke = isDark ? "#7dd3fc" : "#143a61";
+    const pieceSelStroke = isDark ? "#fde047" : "#b45309";
+    const pieceDoneStroke = isDark ? "#4ade80" : "#15803d";
+    const textMain = isDark ? "#f8fafc" : "#1b232a";
+    const textSub = isDark ? "#e2e8f0" : "#3b4856";
+    const grainCol = isDark ? "rgba(254,243,199,0.35)" : "rgba(120,76,28,0.28)";
+
     const summaryBar = `<div style="margin-bottom:10px;padding:9px 12px;border-radius:9px;background:var(--surface);border:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:0.8rem;">
       <span>Ruošinių skaičius: <strong class="mono">${nest.boards.length} vnt.</strong> (${nest.stockLabel})</span>
       <span class="mono" style="color:var(--ok);">Vidutinė išeiga: ${nest.efficiency}% • Pjūklo takas: ${nest.kerf} mm</span>
@@ -1111,7 +1131,7 @@
       const padX = 32, padTop = 26, padBot = 14;
       const drawW = vw - padX * 2;
       const scale = drawW / b.stockL;
-      const boardPxH = Math.max(68, Math.round(b.stockW * scale));
+      const boardPxH = Math.max(72, Math.round(b.stockW * scale));
       const scaleY = boardPxH / b.stockW;
       const vh = boardPxH + padTop + padBot;
 
@@ -1120,15 +1140,15 @@
       let ticks = "";
       for (let m = 0; m <= b.stockL; m += stepMm) {
         const tx = padX + m * scale;
-        ticks += `<line x1="${tx.toFixed(1)}" y1="${padTop - 5}" x2="${tx.toFixed(1)}" y2="${padTop}" stroke="#64748b" stroke-width="1"/>
-          <text x="${tx.toFixed(1)}" y="${padTop - 8}" text-anchor="middle" font-size="9.2" font-family="JetBrains Mono, monospace" fill="#94a3b8">${m}</text>`;
+        ticks += `<line x1="${tx.toFixed(1)}" y1="${padTop - 5}" x2="${tx.toFixed(1)}" y2="${padTop}" stroke="${tickStroke}" stroke-width="1"/>
+          <text x="${tx.toFixed(1)}" y="${padTop - 8}" text-anchor="middle" font-size="9.2" font-family="JetBrains Mono, monospace" fill="${tickText}">${m}</text>`;
       }
 
       // Shelf guillotine cut lines across board
       const cutLines = b.shelves.map((sh) => {
         const sy = padTop + (sh.y + sh.height) * scaleY;
         return sy < padTop + boardPxH - 2
-          ? `<line x1="${padX}" y1="${sy.toFixed(1)}" x2="${(padX + drawW).toFixed(1)}" y2="${sy.toFixed(1)}" stroke="rgba(248,113,113,0.45)" stroke-width="1" stroke-dasharray="5 3"/>`
+          ? `<line x1="${padX}" y1="${sy.toFixed(1)}" x2="${(padX + drawW).toFixed(1)}" y2="${sy.toFixed(1)}" stroke="${cutLineCol}" stroke-width="1" stroke-dasharray="5 3"/>`
           : "";
       }).join("");
 
@@ -1138,15 +1158,24 @@
         const w = Math.max(6, p.len * scale);
         const h = Math.max(8, p.wid * scaleY);
         const isSel = selectedCode === p.code;
+        const isDone = doneSet.has(p.code);
+        const isGlass = p.material === "acrylic";
         const showDims = w > 56 && h > 22;
-        const showGrain = w > 90 && h > 28;
+        const showGrain = w > 90 && h > 30;
+        const tags = [];
+        if (p.bevelDeg > 0) tags.push(`∠${p.bevelDeg}°`);
+        if (p.holeDia > 0) tags.push(`Ø${p.holeDia}`);
+        const tagStr = tags.length > 0 && w > 82 && h > 26 ? ` ${tags.join(" ")}` : "";
+
+        const fill = isSel ? pieceSelFill : isDone ? pieceDoneFill : isGlass ? pieceGlassFill : pieceFill;
+        const stroke = isSel ? pieceSelStroke : isDone ? pieceDoneStroke : (isGlass ? "#0284c7" : pieceStroke);
+
         return `<g class="nest-piece" data-code="${p.code}" style="cursor:pointer;">
           <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"
-            fill="${isSel ? "rgba(251,191,36,0.52)" : "rgba(216,155,83,0.34)"}"
-            stroke="${isSel ? "#fde047" : "#7dd3fc"}" stroke-width="${isSel ? 2.1 : 1.15}"/>
-          ${showGrain ? `<line x1="${(x + 8).toFixed(1)}" y1="${(y + h - 5).toFixed(1)}" x2="${(x + w - 8).toFixed(1)}" y2="${(y + h - 5).toFixed(1)}" stroke="rgba(254,243,199,0.35)" stroke-width="0.8"/>` : ""}
-          <text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + (showDims ? -2 : 3.5)).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#f8fafc">${p.code}</text>
-          ${showDims ? `<text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + 10).toFixed(1)}" text-anchor="middle" font-size="9.2" font-family="JetBrains Mono, monospace" fill="#e2e8f0">${p.origLen}×${p.origWid}</text>` : ""}
+            fill="${fill}" stroke="${stroke}" stroke-width="${isSel ? 2.1 : 1.15}"/>
+          ${showGrain ? `<line x1="${(x + 8).toFixed(1)}" y1="${(y + h - 5).toFixed(1)}" x2="${(x + w - 8).toFixed(1)}" y2="${(y + h - 5).toFixed(1)}" stroke="${grainCol}" stroke-width="0.9"/>` : ""}
+          <text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + (showDims ? -2 : 3.5)).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="${textMain}">${isDone ? "✓ " : ""}${p.code}${tagStr}</text>
+          ${showDims ? `<text x="${(x + w / 2).toFixed(1)}" y="${(y + h / 2 + 10).toFixed(1)}" text-anchor="middle" font-size="9.2" font-family="JetBrains Mono, monospace" fill="${textSub}">${p.origLen}×${p.origWid}</text>` : ""}
         </g>`;
       }).join("");
 
@@ -1158,11 +1187,11 @@
         <svg viewBox="0 0 ${vw} ${vh}" class="nest-svg">
           <defs>
             <pattern id="scrap-${b.index}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(100,116,139,0.18)" stroke-width="1"/>
+              <line x1="0" y1="0" x2="0" y2="8" stroke="${scrapCol}" stroke-width="1"/>
             </pattern>
           </defs>
-          <rect x="${padX}" y="${padTop}" width="${drawW.toFixed(1)}" height="${boardPxH}" fill="#0c1520"/>
-          <rect x="${padX}" y="${padTop}" width="${drawW.toFixed(1)}" height="${boardPxH}" fill="url(#scrap-${b.index})" stroke="#475569" stroke-width="1.2"/>
+          <rect x="${padX}" y="${padTop}" width="${drawW.toFixed(1)}" height="${boardPxH}" fill="${boardBg}"/>
+          <rect x="${padX}" y="${padTop}" width="${drawW.toFixed(1)}" height="${boardPxH}" fill="url(#scrap-${b.index})" stroke="${boardStroke}" stroke-width="1.2"/>
           ${ticks}
           ${cutLines}
           ${rects}
