@@ -188,9 +188,10 @@
       paperTheme: false,
     }, opts || {});
 
-    const vw = options.width || (options.isMobile ? 420 : 680);
-    const vh = options.height || (options.isMobile ? 390 : 460);
-    const margin = options.isMobile ? 62 : 82;
+    const vw = options.width || (options.isMobile ? 430 : 680);
+    const vh = options.height || (options.isMobile ? 395 : 460);
+    const marginX = options.showCallouts ? (options.isMobile ? 78 : 102) : (options.isMobile ? 56 : 74);
+    const marginY = options.isMobile ? 54 : 66;
 
     const ef = view === "exploded" ? 1.0 : 0;
     const projView = view === "exploded" ? "iso" : (view === "detail" ? "front" : view);
@@ -229,9 +230,9 @@
 
     const spanU = Math.max(1, maxU - minU);
     const spanV = Math.max(1, maxV - minV);
-    const scale = Math.min((vw - margin * 2) / spanU, (vh - margin * 2 - 24) / spanV);
+    const scale = Math.min((vw - marginX * 2) / spanU, (vh - marginY * 2 - 22) / spanV);
     const ox = vw / 2 - ((minU + maxU) / 2) * scale;
-    const oy = (vh - 16) / 2 - ((minV + maxV) / 2) * scale;
+    const oy = (vh - 14) / 2 - ((minV + maxV) / 2) * scale;
 
     const tx = (u) => ox + u * scale;
     const ty = (v) => oy + v * scale;
@@ -313,6 +314,9 @@
 
     const subDimColor = options.paperTheme ? "#0369a1" : "#38bdf8";
     const dimsSvg = buildMultiTierDimensionsSVG(assembly, projView, minU, maxU, minV, maxV, tx, ty, vw, vh, dimColor, subDimColor, bgFill);
+    const calloutsSvg = options.showCallouts
+      ? buildCalloutsSVG(items, projView, minU, maxU, minV, maxV, tx, ty, vw, vh, options, strokeMain, bgFill)
+      : "";
     const hatchStroke = options.paperTheme ? "rgba(15,41,66,0.24)" : "rgba(186,230,253,0.22)";
     const grainStroke = options.paperTheme ? "rgba(15,41,66,0.09)" : "rgba(186,230,253,0.085)";
 
@@ -349,7 +353,86 @@
       <g class="bp-parts-layer">${solidSvg}</g>
       <g class="bp-hidden-layer">${hiddenSvg}</g>
       ${dimsSvg}
+      ${calloutsSvg}
     </svg>`;
+  }
+
+  function buildCalloutsSVG(items, projView, minU, maxU, minV, maxV, tx, ty, vw, vh, options, strokeMain, bgFill) {
+    // Pick best front-most visible representative per unique part code
+    const bestByCode = new Map();
+    for (const it of items) {
+      const code = it.pt.code;
+      const prev = bestByCode.get(code);
+      if (!prev || (!it.occluded && prev.occluded) || (it.occluded === prev.occluded && it.depth > prev.depth)) {
+        bestByCode.set(code, it);
+      }
+    }
+
+    const xLeft = tx(minU), xRight = tx(maxU), yTop = ty(minV), yBot = ty(maxV);
+    const midX = (xLeft + xRight) / 2;
+    const minRailY = 36;
+    const maxRailY = projView === "iso" ? vh - 20 : Math.min(vh - 30, Math.max(minRailY + 40, yBot - 2));
+    const maxPerSide = Math.max(2, Math.floor((maxRailY - minRailY) / 23));
+
+    const reps = Array.from(bestByCode.values())
+      .sort((a, b) => a.pt.code.localeCompare(b.pt.code))
+      .slice(0, maxPerSide * 2);
+
+    const leftList = [];
+    const rightList = [];
+    for (const it of reps) {
+      const ax = tx((it.u0 + it.u1) / 2);
+      const ay = ty((it.v0 + it.v1) / 2);
+      if (ax < midX && leftList.length < maxPerSide) leftList.push({ it, ax, ay });
+      else if (rightList.length < maxPerSide) rightList.push({ it, ax, ay });
+      else if (leftList.length < maxPerSide) leftList.push({ it, ax, ay });
+    }
+
+    function layoutRail(list, railX, isRight) {
+      if (list.length === 0) return "";
+      list.sort((a, b) => a.ay - b.ay);
+      const gap = 22;
+      const ys = list.map((entry) => Math.max(minRailY, Math.min(maxRailY, entry.ay)));
+      // Forward pass: push down
+      for (let i = 1; i < ys.length; i++) {
+        if (ys[i] < ys[i - 1] + gap) ys[i] = ys[i - 1] + gap;
+      }
+      // Backward pass: pull up if exceeding maxRailY
+      if (ys[ys.length - 1] > maxRailY) {
+        ys[ys.length - 1] = maxRailY;
+        for (let i = ys.length - 2; i >= 0; i--) {
+          if (ys[i] > ys[i + 1] - gap) ys[i] = ys[i + 1] - gap;
+        }
+      }
+
+      const r = 9.5;
+      const shoulder = isRight ? railX - r - 6 : railX + r + 6;
+      return list.map((entry, idx) => {
+        const by = ys[idx];
+        const code = entry.it.pt.code;
+        const isSel = options.selectedCode === code;
+        const col = isSel ? "#fbbf24" : strokeMain;
+        return `<g class="bp-callout" data-code="${code}" data-bbox="${(railX - r - 1).toFixed(1)},${(by - r - 1).toFixed(1)},${(railX + r + 1).toFixed(1)},${(by + r + 1).toFixed(1)}">
+          <polyline points="${entry.ax.toFixed(1)},${entry.ay.toFixed(1)} ${shoulder.toFixed(1)},${by.toFixed(1)} ${(isRight ? railX - r : railX + r).toFixed(1)},${by.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${isSel ? 1.4 : 0.85}" opacity="0.82"/>
+          <circle cx="${entry.ax.toFixed(1)}" cy="${entry.ay.toFixed(1)}" r="2.3" fill="${col}"/>
+          <circle cx="${railX.toFixed(1)}" cy="${by.toFixed(1)}" r="${r}" fill="${isSel ? "#fbbf24" : bgFill}" stroke="${col}" stroke-width="${isSel ? 1.8 : 1.15}"/>
+          <text x="${railX.toFixed(1)}" y="${(by + 3.6).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace" fill="${isSel ? "#0f172a" : col}">${code}</text>
+        </g>`;
+      }).join("");
+    }
+
+    const railLeftX = projView === "iso" ? Math.max(16, xLeft - 26) : Math.max(14, xLeft - 52);
+    const railRightX = projView === "iso" ? Math.min(vw - 16, xRight + 26) : Math.min(vw - 14, xRight + 52);
+
+    let out = "";
+    // Only draw left/right rail if there is clear separation from dimension lanes!
+    if (projView === "iso" || xLeft - railLeftX >= 42) {
+      out += layoutRail(leftList, railLeftX, false);
+    }
+    if (projView === "iso" || railRightX - xRight >= 42) {
+      out += layoutRail(rightList, railRightX, true);
+    }
+    return `<g class="bp-callouts-layer">${out}</g>`;
   }
 
   function drawDimLineH(x1, x2, yDim, yRef1, yRef2, label, color, bgFill) {
