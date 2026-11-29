@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>Meistro Brėžiniai 222 — Medžio Dirbinių Katalogas, 2D Brėžiniai ir 3D Peržiūra</title>
   <meta name="description" content="222 medžio dirbinių projektų katalogas telefonui ir kompiuteriui: ISO 128 techniniai brėžiniai, interaktyvi 3D peržiūra, pjovimo optimizatorius ir surinkimo instrukcijos." />
-  <meta name="theme-color" content="#0c1218" />
+  <meta name="theme-color" content="#f6f3ec" id="meta-theme-color" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Brėžiniai 222" />
 
   <link rel="manifest" href="./manifest.json" />
@@ -29,12 +29,15 @@
         <div class="brand-text">
           <h1>Meistro Brėžiniai 222</h1>
           <div class="brand-sub">
-            <span class="mono">222 projektai • 2D CAD • 3D</span>
+            <span class="mono">Inkilai • Lesyklos • Baldai • 3D</span>
           </div>
         </div>
       </div>
 
       <div class="topbar-controls">
+        <button type="button" class="btn" id="btn-theme-toggle" title="Perjungti šviesią / tamsią temą">
+          ☀
+        </button>
         <button type="button" class="btn" id="btn-fav-filter" title="Rodyti įsimintus projektus">
           <span>★</span>
           <span id="fav-count-badge" class="mono">0</span>
@@ -54,7 +57,7 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="search" id="search-input" placeholder="Ieškoti iš 222 projektų: stalas, darbastalis, pergolė, inkilas, Roubo…" autocomplete="off" />
+          <input type="search" id="search-input" placeholder="Ieškoti iš 222 projektų: inkilas, lesyklėlė, stalas, darbastalis, pergolė…" autocomplete="off" />
           <button type="button" class="clear-search" id="btn-clear-search" aria-label="Išvalyti paiešką">✕</button>
         </div>
       </div>
@@ -103,9 +106,9 @@
           <div class="studio-eyebrow">
             <span id="studio-code" class="mono">MB-001</span>
             <span>•</span>
-            <span id="studio-cat">Stalai</span>
+            <span id="studio-cat">Inkilai ir lesyklėlės</span>
             <span>•</span>
-            <span id="studio-dims-pill" class="mono">1800×900×750 mm</span>
+            <span id="studio-dims-pill" class="mono">170×190×300 mm</span>
           </div>
           <h2 class="studio-title" id="studio-project-title">Projekto pavadinimas</h2>
         </div>
@@ -123,7 +126,7 @@
           <span>📐</span><span>2D Brėžiniai</span>
         </button>
         <button type="button" class="studio-tab" data-tab="3d" data-active="false">
-          <span>🧊</span><span>3D Modelis</span>
+          <span>🧊</span><span>3D Maketas</span>
         </button>
         <button type="button" class="studio-tab" data-tab="cut" data-active="false">
           <span>🪚</span><span>Pjovimas</span>
@@ -141,6 +144,7 @@
               <button type="button" class="pill-btn" data-bpview="front" data-active="true">Priekis</button>
               <button type="button" class="pill-btn" data-bpview="side">Šonas</button>
               <button type="button" class="pill-btn" data-bpview="top">Viršus</button>
+              <button type="button" class="pill-btn" data-bpview="section">Pjūvis B-B</button>
               <button type="button" class="pill-btn" data-bpview="exploded">Surinkimas</button>
               <button type="button" class="pill-btn" data-bpview="detail">Mazgas A-A</button>
               <button type="button" class="pill-btn" data-bpview="quad">4-Vaizdai</button>
@@ -149,7 +153,7 @@
             <div class="pill-group">
               <button type="button" class="pill-btn" id="btn-bp-hidden" data-active="true" title="Rodyti paslėptas linijas">Punktyrai</button>
               <button type="button" class="pill-btn" id="btn-bp-callouts" data-active="true" title="Rodyti pozicijų raides A, B, C">Išnašos</button>
-              <button type="button" class="pill-btn" id="btn-bp-paper" data-active="false" title="Šviesus popierinis A4 režimas">Popierius</button>
+              <button type="button" class="pill-btn" id="btn-bp-paper" data-active="true" title="Šviesus popierinis / Tamsus CAD brėžinys">Šviesus brėž.</button>
             </div>
           </div>
 
@@ -176,7 +180,7 @@
           </div>
         </div>
 
-        <!-- TAB 2: 3D MOBILE VIEWER -->
+        <!-- TAB 2: 3D REALISTIC VIEWER -->
         <div class="tab-pane" id="pane-3d">
           <div class="sub-toolbar">
             <div class="pill-group" id="cam-preset-pills">
@@ -205,6 +209,7 @@
 
           <div class="stage-3d-wrap">
             <canvas id="canvas-3d"></canvas>
+            <canvas id="canvas-3d-hud"></canvas>
             <div class="hud-3d-selected" id="hud-3d-info">
               Sukite 1 pirštu • Artinkite 2 pirštais • Bakstelėkite detalę
             </div>
