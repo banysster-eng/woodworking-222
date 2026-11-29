@@ -296,28 +296,8 @@
       }).join("");
     }
 
-    // Overall dimension lines (baseline -> upgraded to multi-tier chains in Round 3)
-    const xLeft = tx(minU), xRight = tx(maxU), yTop = ty(minV), yBot = ty(maxV);
-    const dimHorizLabel = projView === "side" ? `${assembly.dims.d} mm` : `${assembly.dims.w} mm`;
-    const dimVertLabel = projView === "top" ? `${assembly.dims.d} mm` : `${assembly.dims.h} mm`;
-
-    let dimsSvg = "";
-    if (projView !== "iso") {
-      const dy = yBot + 28;
-      const dx = xLeft - 28;
-      dimsSvg = `
-        <g class="bp-dims" stroke="${dimColor}" fill="${dimColor}" font-family="JetBrains Mono, monospace" font-size="12">
-          <line x1="${xLeft}" y1="${yBot + 4}" x2="${xLeft}" y2="${dy + 5}" stroke-width="0.9" opacity="0.75"/>
-          <line x1="${xRight}" y1="${yBot + 4}" x2="${xRight}" y2="${dy + 5}" stroke-width="0.9" opacity="0.75"/>
-          <line x1="${xLeft}" y1="${dy}" x2="${xRight}" y2="${dy}" stroke-width="1.2"/>
-          <text x="${(xLeft + xRight) / 2}" y="${dy - 5}" text-anchor="middle" stroke="none" font-weight="700">${dimHorizLabel}</text>
-
-          <line x1="${xLeft - 4}" y1="${yTop}" x2="${dx - 5}" y2="${yTop}" stroke-width="0.9" opacity="0.75"/>
-          <line x1="${xLeft - 4}" y1="${yBot}" x2="${dx - 5}" y2="${yBot}" stroke-width="0.9" opacity="0.75"/>
-          <line x1="${dx}" y1="${yTop}" x2="${dx}" y2="${yBot}" stroke-width="1.2"/>
-          <text x="${dx - 7}" y="${(yTop + yBot) / 2}" text-anchor="middle" transform="rotate(-90 ${dx - 7} ${(yTop + yBot) / 2})" stroke="none" font-weight="700">${dimVertLabel}</text>
-        </g>`;
-    }
+    const subDimColor = options.paperTheme ? "#0369a1" : "#38bdf8";
+    const dimsSvg = buildMultiTierDimensionsSVG(assembly, projView, minU, maxU, minV, maxV, tx, ty, vw, vh, dimColor, subDimColor, bgFill);
 
     const viewTitles = {
       front: "PRIEKINIS VAIZDAS (FRONT)",
@@ -341,6 +321,98 @@
       <g class="bp-hidden-layer">${hiddenSvg}</g>
       ${dimsSvg}
     </svg>`;
+  }
+
+  function drawDimLineH(x1, x2, yDim, yRef1, yRef2, label, color, bgFill) {
+    const lo = Math.min(x1, x2), hi = Math.max(x1, x2);
+    const span = hi - lo;
+    const dir1 = yDim >= yRef1 ? 1 : -1;
+    const dir2 = yDim >= yRef2 ? 1 : -1;
+    const mx = (lo + hi) / 2;
+    const tw = Math.max(28, label.length * 6.8 + 10);
+    const tick = 3.6;
+    return `<g class="bp-dim-item" data-bbox="${(mx - tw / 2).toFixed(1)},${(yDim - 9).toFixed(1)},${(mx + tw / 2).toFixed(1)},${(yDim + 9).toFixed(1)}">
+      <line x1="${lo.toFixed(1)}" y1="${(yRef1 + dir1 * 3.5).toFixed(1)}" x2="${lo.toFixed(1)}" y2="${(yDim + dir1 * 5).toFixed(1)}" stroke="${color}" stroke-width="0.8" opacity="0.72"/>
+      <line x1="${hi.toFixed(1)}" y1="${(yRef2 + dir2 * 3.5).toFixed(1)}" x2="${hi.toFixed(1)}" y2="${(yDim + dir2 * 5).toFixed(1)}" stroke="${color}" stroke-width="0.8" opacity="0.72"/>
+      <line x1="${lo.toFixed(1)}" y1="${yDim.toFixed(1)}" x2="${hi.toFixed(1)}" y2="${yDim.toFixed(1)}" stroke="${color}" stroke-width="1.15"/>
+      <line x1="${(lo - tick).toFixed(1)}" y1="${(yDim + tick).toFixed(1)}" x2="${(lo + tick).toFixed(1)}" y2="${(yDim - tick).toFixed(1)}" stroke="${color}" stroke-width="1.35"/>
+      <line x1="${(hi - tick).toFixed(1)}" y1="${(yDim + tick).toFixed(1)}" x2="${(hi + tick).toFixed(1)}" y2="${(yDim - tick).toFixed(1)}" stroke="${color}" stroke-width="1.35"/>
+      <rect x="${(mx - tw / 2).toFixed(1)}" y="${(yDim - 8.5).toFixed(1)}" width="${tw.toFixed(1)}" height="17" rx="4" fill="${bgFill}" stroke="${color}" stroke-width="0.75" opacity="0.96"/>
+      <text x="${mx.toFixed(1)}" y="${(yDim + 3.8).toFixed(1)}" text-anchor="middle" font-size="${span < 42 ? "10" : "11"}" font-weight="700" font-family="JetBrains Mono, monospace" fill="${color}" stroke="none">${label}</text>
+    </g>`;
+  }
+
+  function drawDimLineV(y1, y2, xDim, xRef1, xRef2, label, color, bgFill) {
+    const lo = Math.min(y1, y2), hi = Math.max(y1, y2);
+    const dir1 = xDim >= xRef1 ? 1 : -1;
+    const dir2 = xDim >= xRef2 ? 1 : -1;
+    const my = (lo + hi) / 2;
+    const tw = Math.max(26, label.length * 6.8 + 10);
+    const tick = 3.6;
+    return `<g class="bp-dim-item" data-bbox="${(xDim - 9).toFixed(1)},${(my - tw / 2).toFixed(1)},${(xDim + 9).toFixed(1)},${(my + tw / 2).toFixed(1)}">
+      <line x1="${(xRef1 + dir1 * 3.5).toFixed(1)}" y1="${lo.toFixed(1)}" x2="${(xDim + dir1 * 5).toFixed(1)}" y2="${lo.toFixed(1)}" stroke="${color}" stroke-width="0.8" opacity="0.72"/>
+      <line x1="${(xRef2 + dir2 * 3.5).toFixed(1)}" y1="${hi.toFixed(1)}" x2="${(xDim + dir2 * 5).toFixed(1)}" y2="${hi.toFixed(1)}" stroke="${color}" stroke-width="0.8" opacity="0.72"/>
+      <line x1="${xDim.toFixed(1)}" y1="${lo.toFixed(1)}" x2="${xDim.toFixed(1)}" y2="${hi.toFixed(1)}" stroke="${color}" stroke-width="1.15"/>
+      <line x1="${(xDim - tick).toFixed(1)}" y1="${(lo + tick).toFixed(1)}" x2="${(xDim + tick).toFixed(1)}" y2="${(lo - tick).toFixed(1)}" stroke="${color}" stroke-width="1.35"/>
+      <line x1="${(xDim - tick).toFixed(1)}" y1="${(hi + tick).toFixed(1)}" x2="${(xDim + tick).toFixed(1)}" y2="${(hi - tick).toFixed(1)}" stroke="${color}" stroke-width="1.35"/>
+      <g transform="translate(${xDim.toFixed(1)}, ${my.toFixed(1)}) rotate(-90)">
+        <rect x="${(-tw / 2).toFixed(1)}" y="-8.5" width="${tw.toFixed(1)}" height="17" rx="4" fill="${bgFill}" stroke="${color}" stroke-width="0.75" opacity="0.96"/>
+        <text x="0" y="3.8" text-anchor="middle" font-size="10.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="${color}" stroke="none">${label}</text>
+      </g>
+    </g>`;
+  }
+
+  function buildMultiTierDimensionsSVG(assembly, projView, minU, maxU, minV, maxV, tx, ty, vw, vh, dimColor, subDimColor, bgFill) {
+    if (projView === "iso") return "";
+    const xLeft = tx(minU), xRight = tx(maxU), yTop = ty(minV), yBot = ty(maxV);
+    const out = [];
+
+    const horizOverallVal = projView === "side" ? assembly.dims.d : assembly.dims.w;
+    const horizPrefix = projView === "side" ? "G" : "P";
+    const vertOverallVal = projView === "top" ? assembly.dims.d : assembly.dims.h;
+    const vertPrefix = projView === "top" ? "G" : "A";
+
+    const rawSubs = (assembly.subDims || []).filter((s) => s.view === projView);
+    const hSubs = rawSubs.filter((s) => s.axis === "x" || (projView === "side" && s.axis === "z"));
+    const vSubs = rawSubs.filter((s) => s.axis === "y");
+
+    let hasInnerH = false;
+    for (const hs of hSubs) {
+      const sx0 = tx(hs.v0), sx1 = tx(hs.v1);
+      const pxSpan = Math.abs(sx1 - sx0);
+      if (pxSpan >= 44 && Math.abs(Math.abs(hs.v1 - hs.v0) - horizOverallVal) >= 14 && yBot + 48 < vh - 6) {
+        out.push(drawDimLineH(sx0, sx1, yBot + 20, yBot, yBot, hs.label, subDimColor, bgFill));
+        hasInnerH = true;
+        break;
+      }
+    }
+    const yOverallH = Math.min(vh - 12, yBot + (hasInnerH ? 42 : 24));
+    out.push(drawDimLineH(xLeft, xRight, yOverallH, yBot, yBot, `${horizPrefix} ${horizOverallVal} mm`, dimColor, bgFill));
+
+    const xOverallV = Math.max(14, xLeft - 26);
+    out.push(drawDimLineV(yTop, yBot, xOverallV, xLeft, xLeft, `${vertPrefix} ${vertOverallVal} mm`, dimColor, bgFill));
+
+    const xRightSub = Math.min(vw - 14, xRight + 24);
+    if (xRightSub - xRight >= 16) {
+      const occupiedIntervals = [];
+      for (const vs of vSubs) {
+        const sy0 = ty(-vs.v1), sy1 = ty(-vs.v0);
+        const lo = Math.min(sy0, sy1), hi = Math.max(sy0, sy1);
+        const span = hi - lo;
+        if (span < 24 || Math.abs(Math.abs(vs.v1 - vs.v0) - vertOverallVal) < 10) continue;
+        const my = (lo + hi) / 2;
+        const halfBadge = Math.max(15, (vs.label.length * 6.8 + 12) / 2);
+        const b0 = my - halfBadge - 3, b1 = my + halfBadge + 3;
+        if (b0 < 28 || b1 > yBot - 6) continue;
+        const collides = occupiedIntervals.some(([o0, o1]) => Math.min(b1, o1) > Math.max(b0, o0));
+        if (!collides) {
+          occupiedIntervals.push([b0, b1]);
+          out.push(drawDimLineV(lo, hi, xRightSub, xRight, xRight, vs.label, subDimColor, bgFill));
+        }
+      }
+    }
+
+    return `<g class="bp-dims">${out.join("")}</g>`;
   }
 
   function renderQuadSheetSVG(assembly, opts) {

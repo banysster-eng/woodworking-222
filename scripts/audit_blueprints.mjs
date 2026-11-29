@@ -120,12 +120,23 @@ for (const proj of CATALOG_PROJECTS) {
     recordIssue(proj.archetype, `${proj.code} nesting placed ${placedCount} != parts ${asm.parts.length}`);
   }
 
-  // 5. Render all 2D Blueprint projections & check for NaN/Infinity
+  // 5. Render all 2D Blueprint projections & check for NaN/Infinity AND label bbox collisions
   for (const v of ["front", "side", "top", "exploded", "detail"]) {
     const svg = Blueprint2D.renderSingleProjectionSVG(asm, v, { isMobile: true });
     if (svg.includes("NaN") || svg.includes("Infinity")) {
       svgNaNCount++;
       recordIssue(proj.archetype, `${proj.code} NaN in ${v} SVG`);
+    }
+    const bboxes = [...svg.matchAll(/data-bbox="([^"]+)"/g)].map((m) => m[1].split(",").map(Number));
+    for (let i = 0; i < bboxes.length; i++) {
+      for (let j = i + 1; j < bboxes.length; j++) {
+        const [ax0, ay0, ax1, ay1] = bboxes[i];
+        const [bx0, by0, bx1, by1] = bboxes[j];
+        if (Math.min(ax1, bx1) - Math.max(ax0, bx0) > 1 && Math.min(ay1, by1) - Math.max(ay0, by0) > 1) {
+          svgNaNCount++;
+          recordIssue(proj.archetype, `${proj.code} label collision in ${v}`);
+        }
+      }
     }
   }
 }
