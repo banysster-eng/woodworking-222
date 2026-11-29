@@ -290,6 +290,72 @@
     return out;
   }
 
+  function renderHardwareOverlay2D(assembly, projView, ef, tx, ty, scale, paperTheme) {
+    const hwList = assembly && assembly.hardwareVisuals;
+    if (!hwList || hwList.length === 0) return "";
+
+    const palettePaper = {
+      steel: { fill: "#cbd5e1", stroke: "#334155" },
+      brass: { fill: "#f5d076", stroke: "#92400e" },
+      black_iron: { fill: "#475569", stroke: "#0f172a" },
+      rubber: { fill: "#334155", stroke: "#0f172a" },
+    };
+    const paletteDark = {
+      steel: { fill: "#64748b", stroke: "#e2e8f0" },
+      brass: { fill: "#b45309", stroke: "#fde68a" },
+      black_iron: { fill: "#334155", stroke: "#cbd5e1" },
+      rubber: { fill: "#1e293b", stroke: "#94a3b8" },
+    };
+    const pal = paperTheme ? palettePaper : paletteDark;
+    const camAxis = projView === "front" ? "z" : projView === "side" ? "x" : projView === "top" ? "y" : null;
+    const dims = assembly.dims;
+    const maxSpan = Math.max(dims.w, dims.d, dims.h, 120);
+
+    const projected = hwList.map((hw) => {
+      let cx = hw.x, cy = hw.y, cz = hw.z;
+      if (ef > 0) {
+        const dx = hw.x, dy = hw.y - dims.h * 0.45, dz = hw.z;
+        const dlen = Math.hypot(dx, dy, dz) || 1;
+        const shift = ef * maxSpan * 0.18;
+        cx += (dx / dlen) * shift;
+        cy += (dy / dlen) * shift * 0.5;
+        cz += (dz / dlen) * shift;
+      }
+      const proxy = { ...hw, x: cx, y: cy, z: cz, explodeVec: [0, 0, 0] };
+      const verts = getPartVertices3D(proxy, 0);
+      const proj = verts.map((c) => projectPoint(c, projView));
+      const hull = convexHull2D(proj);
+      let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity, dSum = 0;
+      for (const p of proj) {
+        if (p.u < u0) u0 = p.u;
+        if (p.u > u1) u1 = p.u;
+        if (p.v < v0) v0 = p.v;
+        if (p.v > v1) v1 = p.v;
+        dSum += p.depth;
+      }
+      return { hw, hull, u0, u1, v0, v1, depth: dSum / proj.length };
+    });
+
+    projected.sort((a, b) => a.depth - b.depth);
+
+    return projected.map(({ hw, hull, u0, u1, v0, v1 }) => {
+      const style = pal[hw.finish] || pal.steel;
+      const sw = hw.kind === "bolt" || hw.kind === "pivot_screw" ? 0.95 : 1.15;
+      if (hw.shape === "cylinder" && camAxis && (hw.cylAxis || "x") === camAxis) {
+        const cx = tx((u0 + u1) / 2);
+        const cy = ty((v0 + v1) / 2);
+        const rPx = Math.max(2.0, ((u1 - u0) * scale) / 2);
+        return `<g class="bp-hw-item" data-hw-kind="${hw.kind}">
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="${style.fill}" stroke="${style.stroke}" stroke-width="${sw}"/>
+          <line x1="${(cx - rPx * 0.65).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + rPx * 0.65).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${style.stroke}" stroke-width="0.65"/>
+          <line x1="${cx.toFixed(1)}" y1="${(cy - rPx * 0.65).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(cy + rPx * 0.65).toFixed(1)}" stroke="${style.stroke}" stroke-width="0.65"/>
+        </g>`;
+      }
+      const pts = hull.map((p) => `${tx(p.u).toFixed(1)},${ty(p.v).toFixed(1)}`).join(" ");
+      return `<polygon class="bp-hw-item" data-hw-kind="${hw.kind}" points="${pts}" fill="${style.fill}" stroke="${style.stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+    }).join("");
+  }
+
   function renderJoineryDetailSVG(assembly, options) {
     const vw = options.width || (options.isMobile ? 430 : 680);
     const vh = options.height || (options.isMobile ? 395 : 460);
@@ -554,6 +620,9 @@
       </g>`;
     }).join("");
 
+    const hwSvg = options.showHardware !== false
+      ? renderHardwareOverlay2D(assembly, projView, 0, tx, ty, scale, options.paperTheme)
+      : "";
     const visibleForCallouts = cutItems.concat(bgItems);
     const dimsSvg = buildMultiTierDimensionsSVG(assembly, projView, minU, maxU, minV, maxV, tx, ty, vw, vh, dimColor, subDimColor, bgFill);
     const calloutsSvg = options.showCallouts
@@ -584,6 +653,7 @@
       <text x="${vw - 13}" y="21" text-anchor="end" font-size="10" font-family="JetBrains Mono, monospace" fill="${subDimColor}">${stampText}</text>
       <g class="bp-sec-bg-layer">${bgSvg}</g>
       <g class="bp-sec-cut-layer">${cutSvg}</g>
+      <g class="bp-hw-layer" pointer-events="none">${hwSvg}</g>
       ${dimsSvg}
       ${calloutsSvg}
     </svg>`;
@@ -594,6 +664,7 @@
       selectedCode: null,
       showHidden: true,
       showCallouts: true,
+      showHardware: true,
       showGrain: true,
       isMobile: false,
       paperTheme: true,
@@ -814,6 +885,9 @@
       }).join("");
     }
 
+    const hwSvg = options.showHardware !== false
+      ? renderHardwareOverlay2D(assembly, projView, ef, tx, ty, scale, options.paperTheme)
+      : "";
     const subDimColor = options.paperTheme ? "#185fa3" : "#38bdf8";
     const dimsSvg = buildMultiTierDimensionsSVG(assembly, projView, minU, maxU, minV, maxV, tx, ty, vw, vh, dimColor, subDimColor, bgFill);
     const calloutsSvg = options.showCallouts
@@ -870,6 +944,7 @@
       <text x="${vw - 13}" y="21" text-anchor="end" font-size="10" font-family="JetBrains Mono, monospace" fill="${subDimColor}">${stampText}</text>
       <g class="bp-parts-layer">${solidSvg}</g>
       <g class="bp-hidden-layer">${hiddenSvg}</g>
+      <g class="bp-hw-layer" pointer-events="none">${hwSvg}</g>
       ${dimsSvg}
       ${calloutsSvg}
     </svg>`;
@@ -1218,9 +1293,17 @@
         </g>`;
       }).join("");
 
+      const stockTypeLabel = b.stockCat === "dowel"
+        ? `Apvali lazdelė Ø${b.thk} mm (${b.stockL} mm)`
+        : b.stockCat === "acrylic"
+          ? `Organinis stiklas ${b.thk} mm (${b.stockL}×${b.stockW} mm)`
+          : b.stockCat === "sheet"
+            ? `Faneros / plokštės lakštas ${b.thk} mm (${b.stockL}×${b.stockW} mm)`
+            : `Medienos lenta / tašas ${b.thk} mm (${b.stockL}×${b.stockW} mm)`;
+
       return `<div class="nest-board-card">
         <div class="nest-board-head">
-          <span><strong>Ruošinys #${b.index}</strong> • Storis <strong>${b.thk} mm</strong> (${b.stockL}×${b.stockW} mm)</span>
+          <span><strong>Ruošinys #${b.index}</strong> • ${stockTypeLabel}</span>
           <span class="nest-eff">Išeiga: ${b.efficiency}% • Detalių: ${b.placed.length}</span>
         </div>
         <svg viewBox="0 0 ${vw} ${vh}" class="nest-svg">

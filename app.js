@@ -18,6 +18,7 @@
     bpView: "front",
     bpShowHidden: true,
     bpShowCallouts: true,
+    bpShowHardware: true,
     bpPaper: true,
     darkTheme: localStorage.getItem("ww222_theme") === "dark",
     bpZoom: 1,
@@ -208,6 +209,7 @@
       selectedCode: state.selectedCode,
       showHidden: state.bpShowHidden,
       showCallouts: state.bpShowCallouts,
+      showHardware: state.bpShowHardware,
       isMobile,
       paperTheme: state.bpPaper,
     };
@@ -543,6 +545,11 @@
       renderBlueprintPane();
     });
 
+    document.getElementById("btn-bp-hw").addEventListener("click", (e) => {
+      state.bpShowHardware = !state.bpShowHardware;
+      e.currentTarget.dataset.active = String(state.bpShowHardware);
+      renderBlueprintPane();
+    });
     document.getElementById("btn-bp-hidden").addEventListener("click", (e) => {
       state.bpShowHidden = !state.bpShowHidden;
       e.currentTarget.dataset.active = String(state.bpShowHidden);
