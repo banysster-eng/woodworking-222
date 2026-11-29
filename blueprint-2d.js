@@ -269,7 +269,17 @@
       back: "#f1f5f9",
     };
 
-    // Pass 1: Opaque visible solids (naturally masks occluded geometry behind front parts!)
+    function getPartGrainPatternId(pt) {
+      if (!options.showGrain || projView === "iso") return null;
+      const camAxis = projView === "front" ? "z" : projView === "side" ? "x" : "y";
+      const uAxis = projView === "side" ? "z" : "x";
+      if (pt.grain === camAxis) {
+        return assembly.project.isSheet ? "bp-ply-edge" : "bp-endgrain";
+      }
+      return pt.grain === uAxis ? "bp-grain-h" : "bp-grain-v";
+    }
+
+    // Pass 1: Opaque visible solids + Wood Grain / End-Grain Architectural Hatching
     const solidSvg = items.map((it) => {
       const { pt, hull } = it;
       const isSel = options.selectedCode && pt.code === options.selectedCode;
@@ -279,9 +289,14 @@
         : (options.paperTheme ? (roleFillsPaper[pt.role] || "#eaf1f8") : (roleFillsDark[pt.role] || "#13283c"));
       const sw = isSel ? 2.3 : 1.35;
       const sc = isSel ? "#fbbf24" : strokeMain;
+      const patId = getPartGrainPatternId(pt);
+      const patOverlay = patId && (it.u1 - it.u0) * scale > 8 && (it.v1 - it.v0) * scale > 6
+        ? `<polygon points="${pts}" fill="url(#${patId})" stroke="none" pointer-events="none"/>`
+        : "";
       const holesSvg = renderPartHolesSVG(pt, projView, tx, ty, scale, sc, hiddenStroke, options.showHidden);
       return `<g class="bp-part-group" data-code="${pt.code}">
         <polygon class="bp-part" data-code="${pt.code}" points="${pts}" fill="${fill}" stroke="${sc}" stroke-width="${sw}" stroke-linejoin="round"/>
+        ${patOverlay}
         ${holesSvg}
       </g>`;
     }).join("");
@@ -298,6 +313,8 @@
 
     const subDimColor = options.paperTheme ? "#0369a1" : "#38bdf8";
     const dimsSvg = buildMultiTierDimensionsSVG(assembly, projView, minU, maxU, minV, maxV, tx, ty, vw, vh, dimColor, subDimColor, bgFill);
+    const hatchStroke = options.paperTheme ? "rgba(15,41,66,0.24)" : "rgba(186,230,253,0.22)";
+    const grainStroke = options.paperTheme ? "rgba(15,41,66,0.09)" : "rgba(186,230,253,0.085)";
 
     const viewTitles = {
       front: "PRIEKINIS VAIZDAS (FRONT)",
@@ -312,6 +329,18 @@
       <defs>
         <pattern id="bp-grid" width="24" height="24" patternUnits="userSpaceOnUse">
           <path d="M 24 0 L 0 0 0 24" fill="none" stroke="${gridStroke}" stroke-width="0.8"/>
+        </pattern>
+        <pattern id="bp-endgrain" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="6" stroke="${hatchStroke}" stroke-width="1.0"/>
+        </pattern>
+        <pattern id="bp-ply-edge" width="5" height="5" patternUnits="userSpaceOnUse">
+          <line x1="0" y1="2.5" x2="5" y2="2.5" stroke="${hatchStroke}" stroke-width="0.85" stroke-dasharray="2.5 1.5"/>
+        </pattern>
+        <pattern id="bp-grain-h" width="32" height="9" patternUnits="userSpaceOnUse">
+          <path d="M 0 4.5 Q 8 3.2 16 4.5 T 32 4.5" fill="none" stroke="${grainStroke}" stroke-width="0.75"/>
+        </pattern>
+        <pattern id="bp-grain-v" width="9" height="32" patternUnits="userSpaceOnUse">
+          <path d="M 4.5 0 Q 3.2 8 4.5 16 T 4.5 32" fill="none" stroke="${grainStroke}" stroke-width="0.75"/>
         </pattern>
       </defs>
       <rect width="${vw}" height="${vh}" fill="${bgFill}"/>
