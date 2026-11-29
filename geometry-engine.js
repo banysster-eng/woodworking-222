@@ -281,8 +281,7 @@
       addJoint(0, footH, 0, "y", "mt", 14, 40);
 
       if (isStandOnly) {
-        const armW = Math.min(W * 0.85, span);
-        addBounds("Viršutinis skersinis / laikiklis", "top", -armW / 2, armW / 2, colTop, H, -postT * 0.45, postT * 0.45, {
+        addBounds("Viršutinis skersinis / laikiklis", "top", -W / 2, W / 2, colTop, H, -postT * 0.45, postT * 0.45, {
           grain: "x", ex: 0, ey: 0.9, ez: 0
         });
       } else {
@@ -775,8 +774,9 @@
       for (let s = 0; s < steps; s++) {
         const yTop = (s + 1) * stepRise;
         const zFront = D / 2 - s * treadD;
-        const zBack = zFront - treadD - (s < steps - 1 ? 12 : 0);
-        addBounds("Pakopos aikštelė", "top", -W / 2, W / 2, yTop - t, yTop, Math.max(-D / 2, zBack), zFront, {
+        const zBack = s === steps - 1 ? -D / 2 : zFront - treadD;
+        const xHalf = s === steps - 1 ? W / 2 : inW / 2;
+        addBounds("Pakopos aikštelė", "top", -xHalf, xHalf, yTop - t, yTop, zBack, zFront, {
           grain: "x", ex: 0, ey: 0.7 + s * 0.2, ez: 0.2
         });
         addBounds("Standumo po-pakopis", "rail", -inW / 2, inW / 2, Math.max(12, yTop - t - Math.min(55, stepRise * 0.45)), yTop - t, zFront - treadD * 0.65, zFront - treadD * 0.65 + t, {
@@ -1060,10 +1060,15 @@
         addBounds("Priekinis bortelis", "rail", -W / 2, W / 2, 0, Math.min(H, t * 2.2), D / 2 - t, D / 2, { grain: "x", ex: 0, ey: 0.2, ez: 0.8 });
         return;
       }
+      if (D <= t * 2.1 || H <= t * 2.1) {
+        addBounds("Masyvo sieninė juosta", "top", -W / 2, W / 2, 0, H, -D / 2 + 6, D / 2, { grain: "x", ex: 0, ey: 0, ez: 0.6 });
+        addBounds("Tvirtinimo plokštelė / įdėklas", "back", -W / 2 + 24, W / 2 - 24, Math.max(4, H * 0.2), Math.min(H - 4, H * 0.8), -D / 2, -D / 2 + 6, { grain: "x", ex: 0, ey: 0, ez: -0.8 });
+        return;
+      }
       // Concealed hollow torsion floating shelf + wall cleat
-      const cleatD = Math.max(28, D * 0.45);
-      const innerH = Math.max(16, H - 2 * t);
-      addBounds("Sieninis paslėptas tašas", "rail", -W / 2 + 24, W / 2 - 24, (H - innerH) / 2, (H + innerH) / 2, -D / 2, -D / 2 + cleatD, {
+      const cleatD = Math.min(D - t - 4, Math.max(24, D * 0.42));
+      const innerH = Math.max(12, H - 2 * t);
+      addBounds("Sieninis paslėptas tašas", "rail", -W / 2 + 24, W / 2 - 24, t, t + innerH, -D / 2, -D / 2 + cleatD, {
         grain: "x", ex: 0, ey: 0, ez: -0.95
       });
       addBounds("Lentynos viršutinis lakštas", "top", -W / 2, W / 2, H - t, H, -D / 2, D / 2, { grain: "x", ex: 0, ey: 0.8, ez: 0.2 });
@@ -1092,8 +1097,8 @@
         return;
       }
 
-      addBounds("Šoninis rėmas K", "side", -W / 2, -W / 2 + t, 0, H, -D / 2, D / 2, { grain: "y", ex: -0.8, ey: 0, ez: 0 });
-      addBounds("Šoninis rėmas D", "side", W / 2 - t, W / 2, 0, H, -D / 2, D / 2, { grain: "y", ex: 0.8, ey: 0, ez: 0 });
+      addBounds("Šoninis rėmas K", "side", -W / 2, -W / 2 + t, 0, H - t, -D / 2, D / 2, { grain: "y", ex: -0.8, ey: 0, ez: 0 });
+      addBounds("Šoninis rėmas D", "side", W / 2 - t, W / 2, 0, H - t, -D / 2, D / 2, { grain: "y", ex: 0.8, ey: 0, ez: 0 });
       addBounds("Viršutinė plokštė", "top", -W / 2, W / 2, H - t, H, -D / 2, D / 2, { grain: "x", ex: 0, ey: 0.9, ez: 0 });
       addBounds("Apatinė bazė", "shelf", -W / 2 + t, W / 2 - t, 24, 24 + t, -D / 2, D / 2, { grain: "x", ex: 0, ey: -0.4, ez: 0 });
 
@@ -1172,7 +1177,7 @@
       addBounds("Galinis klijuotas stalviršio masyvas", "top", -W / 2, W / 2, legH, H, -D / 2, -18, {
         grain: "x", ex: 0, ey: 0.95, ez: -0.25
       });
-      addBounds("Centrinė išimama atraminė juosta", "rail", -W / 2, W / 2, legH - 12, H, -16, 16, {
+      addBounds("Centrinė išimama atraminė juosta", "rail", -W / 2, W / 2, legH, H, -16, 16, {
         grain: "x", ex: 0, ey: 1.25, ez: 0
       });
 
@@ -1180,7 +1185,7 @@
       if (p.hasVise) {
         const chopW = legT * 1.15;
         const chopT = clamp(Math.round(topT * 0.65), 24, 48);
-        addBounds("Kojos spaustuvo žiauna (Leg Vise)", "door", -lx - chopW / 2, -lx + chopW / 2, Math.round(legH * 0.14), H - 4, D / 2 + 6, D / 2 + 6 + chopT, {
+        addBounds("Kojos spaustuvo žiauna (Leg Vise)", "door", -lx - chopW / 2, -lx + chopW / 2, Math.round(legH * 0.14), H - 4, D / 2 + 2, D / 2 + 2 + chopT, {
           grain: "y", ex: -0.2, ey: 0, ez: 1.15
         });
       }
@@ -1256,50 +1261,55 @@
     crosscut_sled(ctx) {
       const { W, D, H, p, addBounds } = ctx;
       const baseT = clamp(p.baseT || 18, 12, 26);
-      const runnerH = 10;
+      const runnerH = H >= 70 ? 10 : 6;
       const runnerW = 19;
-      const fenceH = Math.max(24, H - baseT - runnerH);
-      const fenceT = clamp(baseT * 1.6, 24, 42);
+      const fenceH = Math.max(18, H - baseT - runnerH);
+      const fenceT = clamp(baseT * 1.5, 22, 38);
+      const blockD = H >= 85 ? 36 : 0;
+      const bodyD = D - blockD;
 
-      // 2 Miter-slot hardwood runners under sled base
       for (const sx of [-1, 1]) {
-        addBounds("Pjūklo griovelio kreipiančioji", "rail", sx * (W * 0.26) - runnerW / 2, sx * (W * 0.26) + runnerW / 2, 0, runnerH, -D / 2, D / 2, {
+        addBounds("Pjūklo griovelio kreipiančioji", "rail", sx * (W * 0.26) - runnerW / 2, sx * (W * 0.26) + runnerW / 2, 0, runnerH, -D / 2, D / 2 - blockD, {
           grain: "z", ex: 0, ey: -0.9, ez: 0
         });
       }
-      // Base panel
-      addBounds("Rogių pagrindo plokštė", "shelf", -W / 2, W / 2, runnerH, runnerH + baseT, -D / 2, D / 2, {
+      addBounds("Rogių pagrindo plokštė", "shelf", -W / 2, W / 2, runnerH, runnerH + baseT, -D / 2, D / 2 - blockD, {
         grain: "x", ex: 0, ey: 0, ez: 0
       });
-      // Heavy laminated Operator Fence (front/+Z) and Auxiliary Fence (back/-Z)
-      addBounds("Pagrindinė atraminė liniuotė (90°)", "apron", -W / 2, W / 2, runnerH + baseT, H, D / 2 - fenceT, D / 2, {
+      addBounds("Pagrindinė atraminė liniuotė (90°)", "apron", -W / 2, W / 2, runnerH + baseT, H, D / 2 - blockD - fenceT, D / 2 - blockD, {
         grain: "x", ex: 0, ey: 0.7, ez: 0.65
       });
-      addBounds("Galinė standumo siena", "apron", -W / 2, W / 2, runnerH + baseT, runnerH + baseT + fenceH * 0.8, -D / 2, -D / 2 + baseT, {
-        grain: "x", ex: 0, ey: 0.5, ez: -0.65
-      });
-      // Blade thumb-safety block
-      addBounds("Ašmenų apsauginis kaladėlės blokas", "door", -32, 32, runnerH + baseT, H - 6, D / 2, D / 2 + 54, {
-        grain: "y", ex: 0, ey: 0.4, ez: 1.1, noCollide: true
-      });
+      if (bodyD > 260 && H >= 75) {
+        addBounds("Galinė standumo siena", "apron", -W / 2, W / 2, runnerH + baseT, runnerH + baseT + fenceH * 0.8, -D / 2, -D / 2 + baseT, {
+          grain: "x", ex: 0, ey: 0.5, ez: -0.65
+        });
+      }
+      if (blockD > 0) {
+        addBounds("Ašmenų apsauginis kaladėlės blokas", "door", -32, 32, runnerH + baseT, H - 6, D / 2 - blockD, D / 2, {
+          grain: "y", ex: 0, ey: 0.4, ez: 1.1
+        });
+      }
     },
 
     workshop_organizer(ctx) {
       const { W, D, H, p, addBounds } = ctx;
       const t = clamp(p.boardT || 18, 12, 28);
       const bays = clamp(p.bays || 4, 1, 8);
+      const shelfY = Math.min(60, Math.round(H * 0.22));
+      const inW = W - 2 * t;
 
-      // Back panel + top & bottom shelves + vertical bay dividers
       addBounds("Nugarinė tvirtinimo plokštė", "back", -W / 2, W / 2, 0, H, -D / 2, -D / 2 + t, { grain: "x", ex: 0, ey: 0, ez: -0.8 });
       addBounds("Viršutinė lentyna", "top", -W / 2, W / 2, H - t, H, -D / 2 + t, D / 2, { grain: "x", ex: 0, ey: 0.85, ez: 0.2 });
-      addBounds("Apatinė lizdų lentyna", "shelf", -W / 2, W / 2, Math.min(60, H * 0.22), Math.min(60, H * 0.22) + t, -D / 2 + t, D / 2, {
+      addBounds("Šoninė sienelė K", "side", -W / 2, -W / 2 + t, 0, H - t, -D / 2 + t, D / 2 - 4, { grain: "y", ex: -0.7, ey: 0, ez: 0.2 });
+      addBounds("Šoninė sienelė D", "side", W / 2 - t, W / 2, 0, H - t, -D / 2 + t, D / 2 - 4, { grain: "y", ex: 0.7, ey: 0, ez: 0.2 });
+      addBounds("Apatinė lizdų lentyna", "shelf", -inW / 2, inW / 2, shelfY, shelfY + t, -D / 2 + t, D / 2, {
         grain: "x", ex: 0, ey: -0.35, ez: 0.35
       });
 
-      for (let i = 0; i <= bays; i++) {
-        const x0 = -W / 2 + i * ((W - t) / bays);
-        addBounds("Skyriaus pertvara", "side", x0, x0 + t, 0, H - t, -D / 2 + t, D / 2 - 8, {
-          grain: "y", ex: (i === 0 ? -0.6 : i === bays ? 0.6 : 0), ey: 0, ez: 0.4
+      for (let i = 1; i < bays; i++) {
+        const x0 = -inW / 2 + i * (inW / bays) - t / 2;
+        addBounds("Skyriaus pertvara", "side", x0, x0 + t, shelfY + t, H - t, -D / 2 + t, D / 2 - 8, {
+          grain: "y", ex: 0, ey: 0, ez: 0.5
         });
       }
     },
@@ -1349,17 +1359,6 @@
     cutting_board(ctx) {
       const { W, D, H, p, addBounds } = ctx;
       const n = clamp(p.strips || 7, 2, 12);
-      const footH = H > 25 ? 6 : 0;
-
-      if (footH > 0) {
-        for (const sx of [-1, 1]) {
-          for (const sz of [-1, 1]) {
-            addBounds("Guminė atraminė kojelė", "leg", sx * (W * 0.38) - 12, sx * (W * 0.38) + 12, 0, footH, sz * (D * 0.36) - 12, sz * (D * 0.36) + 12, {
-              grain: "y", ex: 0, ey: -0.9, ez: 0
-            });
-          }
-        }
-      }
 
       if (p.slatted) {
         // Duckboard outdoor shower mat: 3 bottom battens + top slats with gaps
@@ -1378,6 +1377,17 @@
           });
         }
         return;
+      }
+
+      const footH = H > 25 ? 6 : 0;
+      if (footH > 0) {
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            addBounds("Guminė atraminė kojelė", "leg", sx * (W * 0.38) - 12, sx * (W * 0.38) + 12, 0, footH, sz * (D * 0.36) - 12, sz * (D * 0.36) + 12, {
+              grain: "y", ex: 0, ey: -0.9, ez: 0
+            });
+          }
+        }
       }
 
       const sw = D / n;
@@ -1695,8 +1705,8 @@
 
       if (p.isDollhouse) {
         const eaveH = Math.round(H * 0.72);
-        addBounds("Šoninė sienelė K", "side", -W / 2, -W / 2 + t, 0, eaveH, -D / 2, D / 2, { grain: "y", ex: -0.8, ey: 0, ez: 0 });
-        addBounds("Šoninė sienelė D", "side", W / 2 - t, W / 2, 0, eaveH, -D / 2, D / 2, { grain: "y", ex: 0.8, ey: 0, ez: 0 });
+        addBounds("Šoninė sienelė K", "side", -W / 2, -W / 2 + t, t, eaveH, -D / 2, D / 2, { grain: "y", ex: -0.8, ey: 0, ez: 0 });
+        addBounds("Šoninė sienelė D", "side", W / 2 - t, W / 2, t, eaveH, -D / 2, D / 2, { grain: "y", ex: 0.8, ey: 0, ez: 0 });
         addBounds("Pagrindo plokštė", "shelf", -W / 2, W / 2, 0, t, -D / 2, D / 2, { grain: "x", ex: 0, ey: -0.6, ez: 0 });
         addBounds("2 aukšto perdanga", "shelf", -W / 2 + t, W / 2 - t, Math.round(eaveH * 0.48), Math.round(eaveH * 0.48) + t, -D / 2 + t, D / 2, { grain: "x", ex: 0, ey: 0.1, ez: 0.4 });
         addBounds("Mansardos perdanga", "shelf", -W / 2 + t, W / 2 - t, eaveH - t, eaveH, -D / 2 + t, D / 2, { grain: "x", ex: 0, ey: 0.3, ez: 0.4 });
@@ -1885,7 +1895,7 @@
       const bz = -D / 2 + postT / 2;
       const fz = D / 2 - postT / 2;
       for (const sx of [-1, 1]) {
-        addBounds("Galvūgalio kolona", "leg", sx * lx - postT / 2, sx * lx + postT / 2, 0, H, bz - postT / 2, bz + postT / 2, {
+        addBounds("Galvūgalio kolona", "leg", sx * lx - postT / 2, sx * lx + postT / 2, 0, H - 75, bz - postT / 2, bz + postT / 2, {
           grain: "y", ex: sx * 0.5, ey: 0, ez: -0.6
         });
         addBounds("Kojūgalio koja", "leg", sx * lx - postT / 2, sx * lx + postT / 2, 0, railTop, fz - postT / 2, fz + postT / 2, {
@@ -1963,7 +1973,7 @@
       const lt = clamp(p.legT || 28, 18, 38);
       const shadeH = Math.round(H * 0.22);
       const legTopY = H - shadeH + 20;
-      const rBase = Math.min(W, D) * 0.44;
+      const rBase = Math.min(W, D) * 0.53;
       const rTop = Math.min(W, D) * 0.12;
       const legLen = Math.hypot(legTopY, rBase - rTop);
       const tilt = Math.atan2(rBase - rTop, legTopY);
