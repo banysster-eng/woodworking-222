@@ -373,7 +373,7 @@
         const slatW = (availZ - gap * (slatN - 1)) / slatN;
         for (let i = 0; i < slatN; i++) {
           const z0 = -availZ / 2 + i * (slatW + gap);
-          addBounds("Apatinės lentynos tašelis", "shelf", -spanX / 2, spanX / 2, shelfY, shelfY + slatT, z0, z0 + slatW, {
+          addBounds("Apatinės lentynos tašelis", "shelf", -lx, lx, shelfY, shelfY + slatT, z0, z0 + slatW, {
             grain: "x", ex: 0, ey: 0.35, ez: 0
           });
         }
@@ -566,11 +566,11 @@
         addBounds("Priekinė porankio koja", "leg", lx - t / 2, lx + t / 2, 0, armH - t, D / 2 - 140, D / 2 - 45, {
           grain: "y", ex: sx * 0.6, ey: -0.2, ez: 0.4
         });
-        // Sloped stringer/seat bearer
+        // Sloped stringer/seat bearer (high at front knees, reclining down to back)
         addPart({
           name: "Pasvirusi sėdynės sija", role: "leg",
-          x: lx, y: (seatFrontY + 60) / 2, z: -20,
-          sx: t, sy: 95, sz: D * 0.86, rx: 0.22,
+          x: lx, y: (seatFrontY + seatBackY) / 2 - 42, z: 0,
+          sx: t, sy: 88, sz: D * 0.84, rx: -0.22,
           grain: "z", ex: sx * 0.65, ey: -0.25, ez: 0
         });
         // Rear support post
@@ -583,7 +583,7 @@
         });
       }
 
-      // Seat slats along sloped plane
+      // Seat slats along backward-reclining plane
       const nSeat = p.seatSlats || 5;
       for (let i = 0; i < nSeat; i++) {
         const frac = i / (nSeat - 1);
@@ -591,7 +591,7 @@
         const sz = (D / 2 - 55) - frac * (D * 0.52);
         addPart({
           name: "Sėdynės lentelė", role: "slat",
-          x: 0, y: sy, z: sz, sx: inW, sy: t, sz: 82, rx: 0.22,
+          x: 0, y: sy, z: sz, sx: inW, sy: t, sz: 82, rx: -0.22,
           grain: "x", ex: 0, ey: 0.55, ez: 0.25
         });
       }
@@ -688,7 +688,7 @@
         const sw = (spanZ - gap * (slatN - 1)) / slatN;
         for (let i = 0; i < slatN; i++) {
           const z0 = -spanZ / 2 + i * (sw + gap);
-          addBounds("Batų lentynos tašelis", "shelf", -spanX / 2, spanX / 2, sy, sy + slatT, z0, z0 + sw, {
+          addBounds("Batų lentynos tašelis", "shelf", -lx, lx, sy, sy + slatT, z0, z0 + sw, {
             grain: "x", ex: 0, ey: 0.25 + s * 0.15, ez: 0
           });
         }
@@ -1171,7 +1171,7 @@
       const nShelf = 4;
       const sw = (spanZ - 30) / nShelf;
       for (let i = 0; i < nShelf; i++) {
-        addBounds("Apatinės įrankių lentynos lenta", "shelf", -spanX / 2, spanX / 2, railY + railH, railY + railH + 20, bz + legT / 2 + 15 + i * sw, bz + legT / 2 + 15 + (i + 1) * sw - 6, {
+        addBounds("Apatinės įrankių lentynos lenta", "shelf", -lx, lx, railY + railH, railY + railH + 20, bz + legT / 2 + 15 + i * sw, bz + legT / 2 + 15 + (i + 1) * sw - 6, {
           grain: "x", ex: 0, ey: 0.25, ez: 0
         });
       }
@@ -1206,38 +1206,38 @@
       const beamH = clamp(p.beamH || 85, 45, 110);
 
       if (p.isPikler) {
-        // Pikler climbing triangle: 4 splayed side rails + 9 horizontal round/square rungs
-        const splay = 0.42;
-        const legLen = Math.hypot(H, D / 2);
+        // Pikler climbing triangle: 4 splayed A-frame side rails (/\) + horizontal round rungs
+        const splay = Math.atan2(D / 2 - beamH * 0.45, H - 20);
+        const legLen = Math.hypot(H - 20, D / 2 - beamH * 0.45);
         for (const sx of [-1, 1]) {
           const lx = sx * (W / 2 - t / 2);
           for (const sz of [-1, 1]) {
             addPart({
               name: "Trikampio šoninė sija", role: "leg",
               x: lx, y: H / 2, z: sz * (D / 4),
-              sx: t, sy: legLen * 0.96, sz: beamH, rx: sz * splay,
-              grain: "y", ex: sx * 0.75, ey: 0, ez: sz * 0.3
+              sx: t, sy: legLen, sz: beamH, rx: -sz * splay,
+              grain: "y", ex: sx * 0.75, ey: 0, ez: sz * 0.3, noCollide: true
             });
           }
         }
         const nRungs = 5;
         for (let i = 1; i <= nRungs; i++) {
-          const frac = i / (nRungs + 0.5);
-          const ry = frac * (H - 40);
-          const rz = (1 - frac) * (D / 2 - 40);
+          const frac = i / (nRungs + 0.8);
+          const ry = frac * (H - 36);
+          const rz = (1 - frac) * (D / 2 - beamH * 0.45);
           for (const sz of [-1, 1]) {
             addBounds("Laipynės skersinis Ø28", "rail", -W / 2 + t, W / 2 - t, ry - 14, ry + 14, sz * rz - 14, sz * rz + 14, {
-              shape: "cylinder", cylAxis: "x", grain: "x", ex: 0, ey: 0.3, ez: sz * 0.45
+              shape: "cylinder", cylAxis: "x", grain: "x", ex: 0, ey: 0.3, ez: sz * 0.45, noCollide: true
             });
           }
         }
         addBounds("Viršutinis ašinis skersinis Ø28", "top", -W / 2 + t, W / 2 - t, H - 36, H - 8, -14, 14, {
-          shape: "cylinder", cylAxis: "x", grain: "x", ex: 0, ey: 0.9, ez: 0
+          shape: "cylinder", cylAxis: "x", grain: "x", ex: 0, ey: 0.9, ez: 0, noCollide: true
         });
         return;
       }
 
-      // Carpenter I-beam Sawhorse / A-Frame Stand
+      // Carpenter I-beam Sawhorse / A-Frame Stand (/\)
       addBounds("Viršutinė atraminė I-sija (Plokštuma)", "top", -W / 2, W / 2, H - t, H, -beamH * 0.65, beamH * 0.65, {
         grain: "x", ex: 0, ey: 1.0, ez: 0
       });
@@ -1253,14 +1253,14 @@
           addPart({
             name: "Pasvirusi ožio koja", role: "leg",
             x: sx * lx, y: (H - t) / 2, z: sz * (D / 4),
-            sx: beamH * 0.85, sy: legLen * 0.97, sz: t, rx: sz * splay,
-            grain: "y", ex: sx * 0.55, ey: -0.25, ez: sz * 0.55
+            sx: beamH * 0.85, sy: legLen * 0.98, sz: t, rx: -sz * splay,
+            grain: "y", ex: sx * 0.55, ey: -0.25, ez: sz * 0.55, noCollide: true
           });
         }
         const braceY = Math.round(H * 0.34);
-        const braceZ = (1 - braceY / H) * (D / 2 - t);
+        const braceZ = (1 - braceY / H) * (D / 2 - t) + t * 0.5;
         addBounds("Šoninė sąvara", "rail", sx * lx - beamH * 0.4, sx * lx + beamH * 0.4, braceY, braceY + 50, -braceZ, braceZ, {
-          grain: "z", ex: sx * 0.75, ey: -0.1, ez: 0
+          grain: "z", ex: sx * 0.75, ey: -0.1, ez: 0, noCollide: true
         });
       }
     },
@@ -1343,8 +1343,8 @@
         });
       }
 
-      // A-Frame angled uprights at both ends + top ridge bar
-      const aH = H - wheelH - t;
+      // A-Frame angled uprights at both ends (/\) meeting the top ridge bar
+      const aH = H - wheelH - t - 18;
       const splay = Math.atan2(D * 0.36, aH);
       const legLen = Math.hypot(aH, D * 0.36);
       for (const sx of [-1, 1]) {
@@ -1353,13 +1353,13 @@
           addPart({
             name: "Pasvirusi A-rėmo statramsčio sija", role: "side",
             x: lx, y: wheelH + t + aH / 2, z: sz * (D * 0.18),
-            sx: t, sy: legLen * 0.96, sz: Math.min(65, D * 0.16), rx: sz * splay,
-            grain: "y", ex: sx * 0.7, ey: 0.15, ez: sz * 0.25
+            sx: t, sy: legLen, sz: Math.min(65, D * 0.16), rx: -sz * splay,
+            grain: "y", ex: sx * 0.7, ey: 0.15, ez: sz * 0.25, noCollide: true
           });
         }
       }
       addBounds("Viršutinė skersinė rankena / sija", "top", -W / 2, W / 2, H - 36, H, -18, 18, {
-        grain: "x", ex: 0, ey: 0.95, ez: 0
+        grain: "x", ex: 0, ey: 0.95, ez: 0, noCollide: true
       });
     },
 
@@ -1514,11 +1514,11 @@
           addBounds("Pergolės atraminis stulpas", "leg", sx * px - postT / 2, sx * px + postT / 2, 0, H - rafterH, sz * pz - postT / 2, sz * pz + postT / 2, {
             grain: "y", ex: sx * 0.5, ey: -0.25, ez: sz * 0.5
           });
-          // Knee brace along X
+          // Knee brace along X (connects post at ±px up to carrier beam at beamY)
           addPart({
             name: "Kampinis vėjo spyris", role: "rail",
-            x: sx * (px - 190), y: beamY - 110, z: sz * pz,
-            sx: 380, sy: 65, sz: beamT, rz: sx * 0.78,
+            x: sx * (px - 155), y: beamY - 110, z: sz * pz,
+            sx: 350, sy: 65, sz: beamT, rz: -sx * 0.78,
             grain: "x", ex: sx * 0.3, ey: -0.1, ez: sz * 0.4, noCollide: true
           });
         }
@@ -1551,14 +1551,14 @@
       const ax = W / 2 - Math.round(W * 0.17);
 
       for (const sx of [-1, 1]) {
-        // Splayed A-frame legs
+        // Splayed A-frame legs (/\) wide at ground, narrow at tabletop!
         const splay = 0.36;
         const legLen = Math.hypot(H - t, tableD * 0.48);
         for (const sz of [-1, 1]) {
           addPart({
             name: "A-rėmo atraminė koja", role: "leg",
             x: sx * ax, y: (H - t) / 2, z: sz * (tableD * 0.28),
-            sx: t, sy: legLen, sz: 95, rx: sz * splay,
+            sx: t, sy: legLen, sz: 95, rx: -sz * splay,
             grain: "y", ex: sx * 0.65, ey: -0.2, ez: sz * 0.25, noCollide: true
           });
         }
