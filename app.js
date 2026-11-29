@@ -229,13 +229,21 @@
       </div>
     `;
 
+    const selItem = state.selectedCode ? asm.cutList.find((c) => c.code === state.selectedCode) : null;
+    const listHeading = document.querySelector("#bp-parts-list")?.previousElementSibling;
+    if (listHeading) {
+      listHeading.innerHTML = selItem
+        ? `<span style="color:var(--bp-amber);">Poz. ${selItem.code}: ${selItem.name} (${selItem.len}×${selItem.wid}×${selItem.thk} mm • ${selItem.qty} vnt.)</span>`
+        : "Detalės — bakstelėkite brėžinyje arba juostoje";
+    }
+
     document.getElementById("bp-parts-list").innerHTML = asm.cutList.map((c) => `
       <button type="button" class="part-mini-row" data-part-code="${c.code}" data-selected="${state.selectedCode === c.code}">
-        <span style="display:flex;align-items:center;gap:7px;min-width:0;">
+        <span style="display:flex;align-items:center;gap:6px;min-width:0;">
           <span class="part-code-pill mono">${c.code}</span>
-          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.name}</span>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px;">${c.name}</span>
         </span>
-        <span class="mono" style="color:var(--ink-muted);font-size:0.74rem;flex-shrink:0;">${c.qty}× ${c.len}×${c.wid}</span>
+        <span class="mono" style="color:var(--ink-muted);font-size:0.73rem;flex-shrink:0;">${c.qty}× ${c.len}×${c.wid}</span>
       </button>
     `).join("");
   }
@@ -257,14 +265,14 @@
       <div class="stat-tile"><div class="lbl">Preliminari savikaina</div><div class="val mono">~${asm.stats.estCostEur} €</div></div>
     `;
 
-    const grainLabels = { x: "Išilgai ↔", y: "Vertikaliai ↕", z: "Išilgai ↔" };
+    const grainLabels = { x: "↔ Išilgai", y: "↕ Išilgai", z: "↔ Išilgai" };
     document.getElementById("cut-table-body").innerHTML = asm.cutList.map((c) => `
       <tr data-part-code="${c.code}" data-selected="${state.selectedCode === c.code}" style="cursor:pointer;">
         <td><span class="part-code-pill mono">${c.code}</span></td>
         <td><strong>${c.name}</strong></td>
         <td class="mono">${c.qty} vnt.</td>
-        <td class="mono">${c.len} × ${c.wid} × ${c.thk}</td>
-        <td class="mono" style="color:var(--ink-muted);">${grainLabels[c.grain] || "Išilgai ↔"}</td>
+        <td class="mono">${c.len}×${c.wid}×${c.thk}</td>
+        <td class="mono" style="color:var(--ink-muted);">${grainLabels[c.grain] || "↔ Išilgai"}</td>
       </tr>
     `).join("");
 

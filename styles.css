@@ -947,6 +947,38 @@ body.modal-open {
     border: none;
   }
 
+  .studio-header {
+    padding: 8px 10px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .studio-eyebrow {
+    font-size: 0.7rem;
+    gap: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #studio-cat {
+    display: none;
+  }
+
+  .studio-title {
+    font-size: 0.94rem;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.24;
+  }
+
+  .icon-btn {
+    width: 35px;
+    height: 35px;
+  }
+
   .studio-tabs {
     order: 3;
     border-bottom: none;
@@ -963,14 +995,65 @@ body.modal-open {
 
   .bp-stage-layout {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(310px, 1fr) auto;
+    grid-template-rows: 1fr auto;
+  }
+
+  .bp-viewport {
+    min-height: 280px;
   }
 
   .bp-side-inspector {
     border-left: none;
     border-top: 1px solid var(--border);
-    max-height: 175px;
-    padding: 9px 11px;
+    padding: 8px 10px;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .bp-side-inspector .inspector-card:first-child {
+    display: none;
+  }
+
+  .bp-side-inspector .inspector-card {
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+
+  .bp-side-inspector .inspector-card h4 {
+    margin-bottom: 5px;
+    font-size: 0.7rem;
+  }
+
+  .part-chips-list {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .part-chips-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .part-mini-row {
+    flex-shrink: 0;
+    padding: 6px 9px;
+    min-height: 36px;
+    gap: 6px;
+  }
+
+  .cut-table th,
+  .cut-table td {
+    padding: 8px 7px;
+    font-size: 0.77rem;
+    white-space: nowrap;
+  }
+
+  .cut-table td:nth-child(2) {
+    white-space: normal;
+    min-width: 115px;
   }
 
   .quad-sheet-grid {
