@@ -3090,17 +3090,30 @@
           estEur: eur,
         });
       } else {
+        const isBackPanel = g.thk <= 12 && g.stockW >= 350;
+        const isGluedPanel = !isBackPanel && g.stockW >= 320;
         const volM3 = (g.qty * Math.min(g.thk, 120) * Math.min(g.stockW, 300) * g.stockL) / 1e9;
+        const areaM2 = (g.qty * g.stockL * g.stockW) / 1e6;
         const runM = (g.qty * g.stockL) / 1000;
-        const eur = Math.max(5, Math.round(volM3 * (species.eurM3 || 1100)));
-        const kindWord = g.thk >= 42 && g.stockW <= g.thk * 1.6 ? "Tašas" : "Lenta";
+        const eur = isBackPanel
+          ? Math.max(8, Math.round(areaM2 * 14))
+          : Math.max(5, Math.round(volM3 * (species.eurM3 || 1100)));
+        const kindWord = isBackPanel
+          ? "Fanera / HDF nugarėlė"
+          : isGluedPanel
+            ? "Klijuotas baldų skydas"
+            : (g.thk >= 42 && g.stockW <= g.thk * 1.6 ? "Tašas" : "Lenta");
         const key = `lumber-${g.thk}-${g.stockW}x${g.stockL}`;
         lumber.push({
           id: key, key,
-          name: `${project.woodLabel} — ${kindWord} ${g.thk} × ${g.stockW} × ${g.stockL} mm`,
-          spec: `Viso ${runM.toFixed(1)} bėg. m • Vid. išeiga ${avgEff}%`,
+          name: isBackPanel
+            ? `${kindWord} ${g.thk} × ${g.stockW} × ${g.stockL} mm`
+            : `${project.woodLabel} — ${kindWord} ${g.thk} × ${g.stockW} × ${g.stockL} mm`,
+          spec: isBackPanel || isGluedPanel
+            ? `Plotas ${areaM2.toFixed(2)} m² • Vid. išeiga ${avgEff}%`
+            : `Viso ${runM.toFixed(1)} bėg. m • Vid. išeiga ${avgEff}%`,
           qty: g.qty,
-          qtyLabel: `${g.qty} vnt.`,
+          qtyLabel: isBackPanel || isGluedPanel ? `${g.qty} skyd.` : `${g.qty} vnt.`,
           estEur: eur,
         });
       }

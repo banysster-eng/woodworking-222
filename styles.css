@@ -548,10 +548,10 @@ html[data-theme="dark"] .diff-Meistras { background: rgba(248, 113, 113, 0.15); 
   background: var(--surface);
 }
 
-/* Primary 4-Mode Tabs */
+/* Primary 5-Mode Tabs */
 .studio-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: var(--bg-elevated);
   border-bottom: 1px solid var(--border);
 }
@@ -1149,14 +1149,25 @@ html[data-theme="dark"] .stage-3d-wrap {
     min-width: 110px;
   }
 
-  .shop-table td:nth-child(2) {
-    white-space: normal;
-    min-width: 150px;
+  .shop-table th,
+  .shop-table td {
+    padding: 8px 5px;
+    font-size: 0.74rem;
   }
 
-  .shop-table td:nth-child(3) {
+  .shop-table td:nth-child(2) {
+    white-space: normal;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .shop-table th:nth-child(3),
+  .shop-table td:nth-child(3),
+  .shop-table th:nth-child(4),
+  .shop-table td:nth-child(4) {
     white-space: nowrap;
     min-width: 0;
+    text-align: right;
   }
 
   .quad-sheet-grid {
