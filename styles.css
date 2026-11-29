@@ -1082,7 +1082,8 @@ html[data-theme="dark"] .stage-3d-wrap {
     min-height: 52px;
     flex-direction: column;
     gap: 2px;
-    font-size: 0.71rem;
+    font-size: 0.67rem;
+    padding: 4px 2px;
   }
 
   .bp-stage-layout {
@@ -1148,9 +1149,70 @@ html[data-theme="dark"] .stage-3d-wrap {
     min-width: 110px;
   }
 
+  .shop-table td:nth-child(2) {
+    white-space: normal;
+    min-width: 150px;
+  }
+
+  .shop-table td:nth-child(3) {
+    white-space: nowrap;
+    min-width: 0;
+  }
+
   .quad-sheet-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.shop-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.shop-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shop-section-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.shop-item-spec {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.shop-row-done td:nth-child(2) strong,
+.shop-row-done td:nth-child(2) .shop-item-spec {
+  text-decoration: line-through;
+  color: var(--ink-muted);
+}
+
+.shop-badge-3d {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  background: rgba(24, 95, 163, 0.12);
+  color: #185fa3;
+  vertical-align: middle;
+}
+
+html[data-theme="dark"] .shop-badge-3d {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
 }
 
 .cut-check-btn {

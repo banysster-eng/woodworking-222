@@ -123,13 +123,16 @@
 
       <nav class="studio-tabs" role="tablist">
         <button type="button" class="studio-tab" data-tab="bp" data-active="true">
-          <span>📐</span><span>2D Brėžiniai</span>
+          <span>📐</span><span>2D Brėž.</span>
         </button>
         <button type="button" class="studio-tab" data-tab="3d" data-active="false">
-          <span>🧊</span><span>3D Maketas</span>
+          <span>🧊</span><span>3D</span>
         </button>
         <button type="button" class="studio-tab" data-tab="cut" data-active="false">
           <span>🪚</span><span>Pjovimas</span>
+        </button>
+        <button type="button" class="studio-tab" data-tab="shop" data-active="false">
+          <span>🛒</span><span>Pirkimai</span>
         </button>
         <button type="button" class="studio-tab" data-tab="guide" data-active="false">
           <span>📋</span><span>Gamyba</span>
@@ -279,7 +282,76 @@
           </div>
         </div>
 
-        <!-- TAB 4: ASSEMBLY GUIDE & HARDWARE -->
+        <!-- TAB 4: STORE-READY SHOPPING LIST (BOARDS, SHEETS, HARDWARE & FINISH) -->
+        <div class="tab-pane" id="pane-shop">
+          <div class="cut-pane-content">
+            <div class="shop-toolbar">
+              <div>
+                <h3 style="margin:0;font-size:1rem;">Pirkinių sąrašas (Statybų parduotuvei)</h3>
+                <p id="shop-progress-text" style="margin:3px 0 0;font-size:0.82rem;color:var(--ink-muted);"></p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" id="btn-copy-shop">📋 Kopijuoti sąrašą</button>
+                <button type="button" class="btn" id="btn-clear-shop">Išvalyti varneles</button>
+              </div>
+            </div>
+
+            <div class="stats-strip" id="shop-stats-strip"></div>
+
+            <div class="shop-section">
+              <h4 class="shop-section-title">🪵 Mediena — lentos, tašai, plokštės ir stiklas</h4>
+              <div class="cut-table-wrap">
+                <table class="cut-table shop-table">
+                  <thead>
+                    <tr>
+                      <th style="width:36px;text-align:center;">✓</th>
+                      <th>Medžiaga ir matmenys (parduotuvės ruošinys)</th>
+                      <th>Kiekis</th>
+                      <th style="text-align:right;">~Kaina</th>
+                    </tr>
+                  </thead>
+                  <tbody id="shop-lumber-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="shop-section">
+              <h4 class="shop-section-title">🔩 Furnitūra ir tvirtinimo detalės</h4>
+              <div class="cut-table-wrap">
+                <table class="cut-table shop-table">
+                  <thead>
+                    <tr>
+                      <th style="width:36px;text-align:center;">✓</th>
+                      <th>Furnitūra / Tvirtinimas</th>
+                      <th>Kiekis</th>
+                      <th style="text-align:right;">~Kaina</th>
+                    </tr>
+                  </thead>
+                  <tbody id="shop-hardware-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="shop-section">
+              <h4 class="shop-section-title">🧴 Klijai, šlifavimas ir apdaila</h4>
+              <div class="cut-table-wrap">
+                <table class="cut-table shop-table">
+                  <thead>
+                    <tr>
+                      <th style="width:36px;text-align:center;">✓</th>
+                      <th>Pagalbinė medžiaga</th>
+                      <th>Kiekis</th>
+                      <th style="text-align:right;">~Kaina</th>
+                    </tr>
+                  </thead>
+                  <tbody id="shop-consumables-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: ASSEMBLY GUIDE & HARDWARE -->
         <div class="tab-pane" id="pane-guide">
           <div class="guide-pane-content">
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">

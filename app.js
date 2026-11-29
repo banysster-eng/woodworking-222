@@ -166,6 +166,7 @@
 
     renderBlueprintPane();
     renderCutAndNestPane();
+    renderShopPane();
     renderGuidePane();
 
     if (viewer3D) {
@@ -293,6 +294,66 @@
     }).join("");
 
     document.getElementById("nesting-container").innerHTML = window.Blueprint2D.renderNestingSVG(asm, state.selectedCode, doneCodes);
+  }
+
+  function renderShopPane() {
+    const asm = state.activeAssembly;
+    if (!asm || !asm.shoppingList) return;
+    const sl = asm.shoppingList;
+    const projId = asm.project.id;
+    const shopChecks = JSON.parse(localStorage.getItem("ww222_shop") || "{}");
+    const doneSet = new Set(shopChecks[projId] || []);
+
+    const allItems = [...sl.lumber, ...sl.hardware, ...sl.consumables];
+    const checkedCount = allItems.filter((it) => doneSet.has(it.key)).length;
+    document.getElementById("shop-progress-text").textContent =
+      `Nupirkta ${checkedCount} iš ${allItems.length} pozicijų • Ruošiniai sinchronizuoti su 2D išklotine ir 3D furnitūra`;
+
+    document.getElementById("shop-stats-strip").innerHTML = `
+      <div class="stat-tile"><div class="lbl">Mediena / plokštės</div><div class="val mono">~${sl.totals.lumberEur} €</div></div>
+      <div class="stat-tile"><div class="lbl">Furnitūra ir tvirtinimas</div><div class="val mono">~${sl.totals.hardwareEur} €</div></div>
+      <div class="stat-tile"><div class="lbl">Klijai ir apdaila</div><div class="val mono">~${sl.totals.consumablesEur} €</div></div>
+      <div class="stat-tile"><div class="lbl">Viso orientacinė suma</div><div class="val mono" style="color:var(--accent);">~${sl.totals.grandEur} €</div></div>
+    `;
+
+    const renderRows = (list) => list.map((it) => {
+      const isDone = doneSet.has(it.key);
+      const badge = it.in3D ? `<span class="shop-badge-3d">2D/3D</span>` : "";
+      return `<tr class="${isDone ? "shop-row-done" : ""}">
+        <td style="text-align:center;">
+          <button type="button" class="cut-check-btn" data-toggle-shop="${it.key}" data-done="${isDone}" aria-label="Pažymėti ${it.name} kaip nupirktą">${isDone ? "✓" : ""}</button>
+        </td>
+        <td>
+          <strong>${it.name}</strong>${badge}
+          ${it.spec ? `<span class="shop-item-spec">${it.spec}</span>` : ""}
+        </td>
+        <td class="mono">${it.qtyLabel}</td>
+        <td class="mono" style="text-align:right;">~${it.estEur} €</td>
+      </tr>`;
+    }).join("");
+
+    document.getElementById("shop-lumber-body").innerHTML = renderRows(sl.lumber);
+    document.getElementById("shop-hardware-body").innerHTML = renderRows(sl.hardware);
+    document.getElementById("shop-consumables-body").innerHTML = renderRows(sl.consumables);
+  }
+
+  function buildShoppingListText(asm) {
+    const sl = asm.shoppingList;
+    const p = asm.project;
+    const lines = [
+      `PIRKINIŲ SĄRAŠAS — ${p.code}: ${p.title} (${asm.dims.w}×${asm.dims.d}×${asm.dims.h} mm)`,
+      `Mediena: ${p.woodLabel} • Preliminari suma: ~${sl.totals.grandEur} €`,
+      "",
+      "🪵 MEDIENA, PLOKŠTĖS IR STIKLAS:",
+      ...sl.lumber.map((it) => `  [ ] ${it.name} (${it.spec}) — ${it.qtyLabel} (~${it.estEur} €)`),
+      "",
+      "🔩 FURNITŪRA IR TVIRTINIMAS:",
+      ...sl.hardware.map((it) => `  [ ] ${it.name}${it.spec ? ` (${it.spec})` : ""} — ${it.qtyLabel} (~${it.estEur} €)`),
+      "",
+      "🧴 KLIJAI, ŠLIFAVIMAS IR APDAILA:",
+      ...sl.consumables.map((it) => `  [ ] ${it.name} — ${it.qtyLabel} (~${it.estEur} €)`),
+    ];
+    return lines.join("\n");
   }
 
   function renderGuidePane() {
@@ -604,6 +665,51 @@
     document.getElementById("nesting-container").addEventListener("click", (e) => {
       const g = e.target.closest("[data-code]");
       if (g) selectPartCode(g.dataset.code);
+    });
+
+    // Shopping List checkboxes, copy-to-clipboard & clear
+    document.getElementById("pane-shop").addEventListener("click", (e) => {
+      const chk = e.target.closest("[data-toggle-shop]");
+      if (!chk || !state.activeProject) return;
+      const key = chk.dataset.toggleShop;
+      const pid = state.activeProject.id;
+      const map = JSON.parse(localStorage.getItem("ww222_shop") || "{}");
+      const set = new Set(map[pid] || []);
+      if (set.has(key)) set.delete(key);
+      else set.add(key);
+      map[pid] = Array.from(set);
+      localStorage.setItem("ww222_shop", JSON.stringify(map));
+      renderShopPane();
+    });
+
+    document.getElementById("btn-copy-shop").addEventListener("click", (e) => {
+      if (!state.activeAssembly) return;
+      const btn = e.currentTarget;
+      const text = buildShoppingListText(state.activeAssembly);
+      const done = () => {
+        const orig = btn.textContent;
+        btn.textContent = "✓ Nukopijuota!";
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(done);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (_) {}
+        ta.remove();
+        done();
+      }
+    });
+
+    document.getElementById("btn-clear-shop").addEventListener("click", () => {
+      if (!state.activeProject) return;
+      const map = JSON.parse(localStorage.getItem("ww222_shop") || "{}");
+      delete map[state.activeProject.id];
+      localStorage.setItem("ww222_shop", JSON.stringify(map));
+      renderShopPane();
     });
 
     // 3D Toolbar
