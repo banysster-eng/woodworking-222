@@ -1432,18 +1432,22 @@
           grain: "z", ex: sx * 0.8, ey: 0, ez: 0
         });
       }
-      // Angled front hinged door + handle bar
+      // Angled front hinged door + flush angled wooden handle bar
       const dz = D - topD;
       const dy = H - 2 * t;
       const doorLen = Math.hypot(dy, dz);
       const tilt = Math.atan2(dz, dy);
+      const doorZ = -D / 2 + topD + dz / 2 - t * 0.35;
       addPart({
         name: "Atverčiamos duoninės durelės", role: "door",
-        x: 0, y: H / 2, z: -D / 2 + topD + dz / 2,
+        x: 0, y: H / 2, z: doorZ,
         sx: inW - 2, sy: doorLen * 0.96, sz: t, rx: -tilt,
         grain: "x", ex: 0, ey: 0.35, ez: 1.05, noCollide: true
       });
-      addBounds("Medinė rankenėlė", "rail", -60, 60, H * 0.62, H * 0.62 + 16, D / 2 - dz * 0.32, D / 2 - dz * 0.32 + 20, {
+      addPart({
+        name: "Medinė rankenėlė", role: "rail",
+        x: 0, y: H * 0.56, z: doorZ + t * 0.85,
+        sx: 110, sy: 16, sz: 18, rx: -tilt,
         grain: "x", ex: 0, ey: 0.4, ez: 1.25, noCollide: true
       });
     },
@@ -1641,6 +1645,12 @@
       }
 
       if (p.hasFloor) {
+        // 2 inner side cleats connecting front & back posts so every drainage floor plank is solidly supported!
+        for (const sx of [-1, 1]) {
+          addBounds("Dugno atraminis tašas", "rail", sx * (px - postT / 2) - 18, sx * (px - postT / 2) + 18, wallBot - 24, wallBot, -pz - postT / 2, pz + postT / 2, {
+            grain: "z", ex: sx * 0.45, ey: -0.45, ez: 0, noCollide: true
+          });
+        }
         const nFloor = clamp(Math.round(spanZ / 110), 3, 8);
         const fw = (spanZ - 10 * (nFloor - 1)) / nFloor;
         for (let f = 0; f < nFloor; f++) {
@@ -2603,7 +2613,7 @@
       }
 
       function addHexCell(cx, cy, radius) {
-        const sideL = radius;
+        const sideL = radius * 1.04;
         for (let i = 0; i < 6; i++) {
           const ang = (i * Math.PI) / 3;
           const dist = radius * Math.cos(Math.PI / 6) - t / 2;
@@ -2617,17 +2627,18 @@
           });
         }
         if (p.hasMid) {
-          addBounds("Vidinė horizontali lentynėlė", "shelf", cx - radius * 0.82, cx + radius * 0.82, cy - t / 2, cy + t / 2, -D / 2 + 4, D / 2 - 4, {
+          addBounds("Vidinė horizontali lentynėlė", "shelf", cx - radius * 0.86, cx + radius * 0.86, cy - t / 2, cy + t / 2, -D / 2 + 4, D / 2 - 4, {
             grain: "x", ex: 0, ey: 0, ez: 0.85, noCollide: true
           });
         }
       }
 
       if (p.triple) {
-        const r = Math.min(W * 0.25, H * 0.28);
-        addHexCell(-r * 0.88, r * 0.82, r);
-        addHexCell(r * 0.88, r * 0.82, r);
-        addHexCell(0, H - r * 0.92, r);
+        const r = Math.min(W * 0.26, H * 0.29);
+        const cyBot = r * 0.866;
+        addHexCell(-r * 0.86, cyBot, r);
+        addHexCell(r * 0.86, cyBot, r);
+        addHexCell(0, cyBot + r * 1.48, r);
       } else {
         const r = Math.min(W / 2, H / 1.75);
         addHexCell(0, H / 2, r);

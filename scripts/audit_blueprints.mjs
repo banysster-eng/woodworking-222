@@ -18,7 +18,7 @@ for (const file of ["catalog-data.js", "geometry-engine.js", "blueprint-2d.js"])
 const { CATALOG_PROJECTS, GeometryEngine, Blueprint2D } = sandbox.window;
 
 function getPartAABB(pt) {
-  const corners = Blueprint2D.getPartCorners3D(pt, 0);
+  const corners = (Blueprint2D.getPartVertices3D || Blueprint2D.getPartCorners3D)(pt, 0);
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const [x, y, z] of corners) {
     if (x < x0) x0 = x; if (x > x1) x1 = x;
@@ -90,7 +90,7 @@ for (const proj of CATALOG_PROJECTS) {
 
   // 3A. Grounded connectivity check for floor-standing furniture
   const isWall = WALL_OR_HANGING.has(proj.archetype) || (proj.params && proj.params.legH === 0 && (proj.params.plinthH === 0 || proj.dims.d <= 240));
-  const tol = 18;
+  const tol = 2.5;
   if (!isWall) {
     const visited = new Set();
     const queue = [];
