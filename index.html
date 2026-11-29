@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Meistro Brėžiniai 222 — Medžio Dirbinių Katalogas, 2D Brėžiniai ir 3D Peržiūra</title>
+  <meta name="description" content="222 medžio dirbinių projektų katalogas telefonui ir kompiuteriui: ISO 128 techniniai brėžiniai, interaktyvi 3D peržiūra, pjovimo optimizatorius ir surinkimo instrukcijos." />
+  <meta name="theme-color" content="#0c1218" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Brėžiniai 222" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="Meistro Brėžiniai 222" class="brand-logo" />
+        <div class="brand-text">
+          <h1>Meistro Brėžiniai 222</h1>
+          <div class="brand-sub">
+            <span class="mono">CAD 2D • 3D • Pjovimas</span>
+            <span>• Mobilioji studija</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <button type="button" class="btn" id="btn-fav-filter" title="Rodyti įsimintus projektus">
+          <span>★</span>
+          <span id="fav-count-badge" class="mono">0</span>
+        </button>
+        <button type="button" class="btn" id="btn-toggle-filters" aria-expanded="false">
+          Filtrai
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="controls-band" aria-label="Paieška ir filtrai">
+      <div class="search-row">
+        <div class="search-box">
+          <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="search-input" placeholder="Ieškoti iš 222 projektų: stalas, darbastalis, pergolė, inkilas, Roubo…" autocomplete="off" />
+          <button type="button" class="clear-search" id="btn-clear-search" aria-label="Išvalyti paiešką">✕</button>
+        </div>
+      </div>
+
+      <div class="filters-drawer" id="filters-drawer">
+        <select id="filter-difficulty" aria-label="Sudėtingumas">
+          <option value="all">Visi lygiai</option>
+          <option value="Pradedantysis">Pradedantysis</option>
+          <option value="Vidutinis">Vidutinis</option>
+          <option value="Meistras">Meistras</option>
+        </select>
+        <select id="filter-wood" aria-label="Medienos tipas">
+          <option value="all">Visa mediena</option>
+          <option value="oak">Ąžuolo masyvas</option>
+          <option value="ash">Uosio masyvas</option>
+          <option value="walnut">Riešutmedis</option>
+          <option value="pine">Pušis / Eglė C24</option>
+          <option value="thermo_pine">Termomediena</option>
+          <option value="birch_ply">Beržo fanera</option>
+        </select>
+        <select id="filter-sort" aria-label="Rūšiavimas">
+          <option value="id">Pagal numerį (#001–#222)</option>
+          <option value="hours_asc">Greičiausi pirmiau</option>
+          <option value="hours_desc">Sudėtingiausi pirmiau</option>
+          <option value="size_asc">Mažiausi matmenys</option>
+          <option value="size_desc">Didžiausi matmenys</option>
+        </select>
+      </div>
+
+      <div class="cat-strip" id="category-strip" role="tablist" aria-label="Kategorijos"></div>
+    </section>
+
+    <div class="catalog-meta">
+      <span id="results-summary">Rodoma 222 iš 222 projektų</span>
+      <span class="mono">Vienetai: mm</span>
+    </div>
+
+    <section class="catalog-grid" id="catalog-grid" aria-label="Projektų katalogas"></section>
+  </main>
+
+  <!-- Full-Screen Mobile / Desktop CAD & 3D Studio Modal -->
+  <div class="studio-backdrop" id="studio-backdrop" role="dialog" aria-modal="true" aria-labelledby="studio-project-title">
+    <div class="studio-modal">
+      <div class="studio-header">
+        <div class="studio-title-wrap">
+          <div class="studio-eyebrow">
+            <span id="studio-code" class="mono">MB-001</span>
+            <span>•</span>
+            <span id="studio-cat">Stalai</span>
+            <span>•</span>
+            <span id="studio-dims-pill" class="mono">1800×900×750 mm</span>
+          </div>
+          <h2 class="studio-title" id="studio-project-title">Projekto pavadinimas</h2>
+        </div>
+
+        <div class="studio-nav-btns">
+          <button type="button" class="icon-btn" id="btn-prev-project" title="Ankstesnis projektas">‹</button>
+          <button type="button" class="icon-btn" id="btn-next-project" title="Kitas projektas">›</button>
+          <button type="button" class="icon-btn" id="btn-studio-fav" title="Įsiminti projektą">☆</button>
+          <button type="button" class="icon-btn" id="btn-close-studio" title="Uždaryti">✕</button>
+        </div>
+      </div>
+
+      <nav class="studio-tabs" role="tablist">
+        <button type="button" class="studio-tab" data-tab="bp" data-active="true">
+          <span>📐</span><span>2D Brėžiniai</span>
+        </button>
+        <button type="button" class="studio-tab" data-tab="3d" data-active="false">
+          <span>🧊</span><span>3D Modelis</span>
+        </button>
+        <button type="button" class="studio-tab" data-tab="cut" data-active="false">
+          <span>🪚</span><span>Pjovimas</span>
+        </button>
+        <button type="button" class="studio-tab" data-tab="guide" data-active="false">
+          <span>📋</span><span>Gamyba</span>
+        </button>
+      </nav>
+
+      <div class="studio-body">
+        <!-- TAB 1: 2D BLUEPRINTS -->
+        <div class="tab-pane active" id="pane-bp">
+          <div class="sub-toolbar">
+            <div class="pill-group" id="bp-view-pills">
+              <button type="button" class="pill-btn" data-bpview="front" data-active="true">Priekis</button>
+              <button type="button" class="pill-btn" data-bpview="side">Šonas</button>
+              <button type="button" class="pill-btn" data-bpview="top">Viršus</button>
+              <button type="button" class="pill-btn" data-bpview="exploded">Surinkimas</button>
+              <button type="button" class="pill-btn" data-bpview="detail">Mazgas A-A</button>
+              <button type="button" class="pill-btn" data-bpview="quad">4-Vaizdai</button>
+            </div>
+
+            <div class="pill-group">
+              <button type="button" class="pill-btn" id="btn-bp-hidden" data-active="true" title="Rodyti paslėptas linijas">Punktyrai</button>
+              <button type="button" class="pill-btn" id="btn-bp-callouts" data-active="true" title="Rodyti pozicijų raides A, B, C">Išnašos</button>
+              <button type="button" class="pill-btn" id="btn-bp-paper" data-active="false" title="Šviesus popierinis A4 režimas">Popierius</button>
+            </div>
+          </div>
+
+          <div class="bp-stage-layout">
+            <div class="bp-viewport" id="bp-viewport">
+              <div class="bp-pan-layer" id="bp-pan-layer"></div>
+              <div class="bp-floating-controls">
+                <button type="button" class="icon-btn" id="btn-bp-zoom-out" title="Atitolinti">−</button>
+                <button type="button" class="icon-btn" id="btn-bp-zoom-reset" title="Centruoti 100%">1:1</button>
+                <button type="button" class="icon-btn" id="btn-bp-zoom-in" title="Priartinti">+</button>
+              </div>
+            </div>
+
+            <aside class="bp-side-inspector">
+              <div class="inspector-card">
+                <h4>Techninė specifikacija</h4>
+                <div id="bp-spec-summary" style="font-size:0.81rem;"></div>
+              </div>
+              <div class="inspector-card" style="flex:1;">
+                <h4>Detalės (Spustelėkite išryškinti)</h4>
+                <div class="part-chips-list" id="bp-parts-list"></div>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- TAB 2: 3D MOBILE VIEWER -->
+        <div class="tab-pane" id="pane-3d">
+          <div class="sub-toolbar">
+            <div class="pill-group" id="cam-preset-pills">
+              <button type="button" class="pill-btn" data-cam="iso" data-active="true">Izometrija</button>
+              <button type="button" class="pill-btn" data-cam="front">Priekis</button>
+              <button type="button" class="pill-btn" data-cam="side">Šonas</button>
+              <button type="button" class="pill-btn" data-cam="top">Viršus</button>
+              <button type="button" class="pill-btn" data-cam="back">Nugara</button>
+            </div>
+            <div class="pill-group">
+              <button type="button" class="pill-btn" id="btn-3d-xray" data-active="false">Rentgenas</button>
+              <button type="button" class="pill-btn" id="btn-3d-dims" data-active="true">Matmenys</button>
+              <select id="select-3d-wood" aria-label="3D Medienos apdaila" style="height:34px;border-radius:7px;background:var(--bg-elevated);color:var(--ink);border:1px solid var(--border);padding:0 8px;font-size:0.78rem;">
+                <option value="">Numatytoji mediena</option>
+                <option value="oak">Ąžuolas</option>
+                <option value="ash">Uosis</option>
+                <option value="walnut">Riešutmedis</option>
+                <option value="pine">Pušis C24</option>
+                <option value="thermo_pine">Termomediena</option>
+                <option value="birch_ply">Beržo fanera</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="stage-3d-wrap">
+            <canvas id="canvas-3d"></canvas>
+            <div class="hud-3d-selected" id="hud-3d-info">
+              1 pirštas — sukimas 360° • 2 pirštai — priartinimas • Bakstelėkite detalę matmenims
+            </div>
+          </div>
+
+          <div class="controls-3d-bottom">
+            <div class="slider-group">
+              <label for="slider-explode" class="mono">Išskaidymas:</label>
+              <input type="range" id="slider-explode" min="0" max="100" value="0" />
+              <span id="label-explode" class="mono" style="min-width:38px;">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: CUT LIST & 2D NESTING -->
+        <div class="tab-pane" id="pane-cut">
+          <div class="cut-pane-content">
+            <div class="dims-customizer">
+              <div class="dim-field">
+                <label for="input-dim-w">Plotis P (mm)</label>
+                <input type="number" id="input-dim-w" min="60" max="6000" step="10" />
+              </div>
+              <div class="dim-field">
+                <label for="input-dim-d">Gylis G (mm)</label>
+                <input type="number" id="input-dim-d" min="20" max="6000" step="10" />
+              </div>
+              <div class="dim-field">
+                <label for="input-dim-h">Aukštis A (mm)</label>
+                <input type="number" id="input-dim-h" min="15" max="4000" step="10" />
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-apply-dims">Perskaičiuoti brėžinį</button>
+              <button type="button" class="btn" id="btn-reset-dims">Atstatyti</button>
+            </div>
+
+            <div class="stats-strip" id="cut-stats-strip"></div>
+
+            <div>
+              <h3 style="margin:0 0 8px;font-size:0.95rem;">Pjovimo sąrašas (Cut List)</h3>
+              <div class="cut-table-wrap">
+                <table class="cut-table">
+                  <thead>
+                    <tr>
+                      <th>Poz.</th>
+                      <th>Detalė</th>
+                      <th>Kiekis</th>
+                      <th>Ilgis × Plotis × Storis (mm)</th>
+                      <th>Pluoštas</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cut-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h3 style="margin:0 0 8px;font-size:0.95rem;">2D Pjovimo išklotinė (Lakštų / Lentų optimizavimas)</h3>
+              <div id="nesting-container"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: ASSEMBLY GUIDE & HARDWARE -->
+        <div class="tab-pane" id="pane-guide">
+          <div class="guide-pane-content">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+              <div>
+                <h3 style="margin:0;font-size:1rem;">Meistro surinkimo eiga ir jungtys</h3>
+                <p id="guide-summary-text" style="margin:4px 0 0;font-size:0.84rem;color:var(--ink-muted);"></p>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-print-sheet">Spausdinti A4 brėžinį / PDF</button>
+            </div>
+
+            <div class="steps-grid" id="guide-steps-grid"></div>
+
+            <div>
+              <h3 style="margin:0 0 8px;font-size:0.95rem;">Tvirtinimo elementai ir medžiagos</h3>
+              <div class="cut-table-wrap">
+                <table class="cut-table">
+                  <thead>
+                    <tr>
+                      <th>Medžiaga / Furnitūra</th>
+                      <th>Rekomenduojamas kiekis</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hardware-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./catalog-data.js"></script>
+  <script src="./geometry-engine.js"></script>
+  <script src="./blueprint-2d.js"></script>
+  <script src="./viewer-3d.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

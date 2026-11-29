@@ -1,0 +1,596 @@
+// Main Controller for Meistro Brėžiniai 222 (Catalog, Mobile 2D Blueprints, 3D Studio, Cut Optimizer)
+(function () {
+  "use strict";
+
+  const state = {
+    category: "all",
+    search: "",
+    difficulty: "all",
+    wood: "all",
+    sort: "id",
+    favOnly: false,
+    favorites: new Set(JSON.parse(localStorage.getItem("ww222_favs") || "[]")),
+    filteredProjects: [],
+    activeProject: null,
+    customDims: null,
+    activeAssembly: null,
+    activeTab: "bp",
+    bpView: "front",
+    bpShowHidden: true,
+    bpShowCallouts: true,
+    bpPaper: false,
+    bpZoom: 1,
+    bpPanX: 0,
+    bpPanY: 0,
+    selectedCode: null,
+  };
+
+  const assemblyCache = new Map();
+  let viewer3D = null;
+
+  function getCachedAssembly(proj) {
+    if (!assemblyCache.has(proj.id)) {
+      assemblyCache.set(proj.id, window.GeometryEngine.buildProjectAssembly(proj, null));
+    }
+    return assemblyCache.get(proj.id);
+  }
+
+  function saveFavs() {
+    localStorage.setItem("ww222_favs", JSON.stringify(Array.from(state.favorites)));
+    document.getElementById("fav-count-badge").textContent = String(state.favorites.size);
+    document.getElementById("btn-fav-filter").dataset.active = String(state.favOnly);
+  }
+
+  function renderCategoryStrip() {
+    const strip = document.getElementById("category-strip");
+    const counts = { all: window.CATALOG_PROJECTS.length };
+    for (const p of window.CATALOG_PROJECTS) counts[p.category] = (counts[p.category] || 0) + 1;
+
+    const allChip = `<button type="button" class="cat-chip" data-cat="all" data-active="${state.category === "all"}">
+      <span>Visi projektai</span><span class="cat-count mono">${counts.all}</span>
+    </button>`;
+
+    const catChips = window.CATALOG_CATEGORIES.map((c) => `
+      <button type="button" class="cat-chip" data-cat="${c.id}" data-active="${state.category === c.id}">
+        <span>${c.short}</span><span class="cat-count mono">${counts[c.id] || 0}</span>
+      </button>
+    `).join("");
+
+    strip.innerHTML = allChip + catChips;
+  }
+
+  function filterAndRenderCatalog() {
+    const q = state.search.trim().toLowerCase();
+    let list = window.CATALOG_PROJECTS.filter((p) => {
+      if (state.category !== "all" && p.category !== state.category) return false;
+      if (state.difficulty !== "all" && p.difficulty !== state.difficulty) return false;
+      if (state.wood !== "all" && p.wood !== state.wood) return false;
+      if (state.favOnly && !state.favorites.has(p.id)) return false;
+      if (q) {
+        const hay = `${p.code} ${p.title} ${p.enTags} ${p.categoryName} ${p.woodLabel} ${p.joinery}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (state.sort === "hours_asc") list.sort((a, b) => a.hours - b.hours);
+    else if (state.sort === "hours_desc") list.sort((a, b) => b.hours - a.hours);
+    else if (state.sort === "size_asc") list.sort((a, b) => a.dims.w * a.dims.d * a.dims.h - b.dims.w * b.dims.d * b.dims.h);
+    else if (state.sort === "size_desc") list.sort((a, b) => b.dims.w * b.dims.d * b.dims.h - a.dims.w * a.dims.d * a.dims.h);
+    else list.sort((a, b) => a.id - b.id);
+
+    state.filteredProjects = list;
+    document.getElementById("results-summary").textContent = `Rodoma ${list.length} iš ${window.CATALOG_PROJECTS.length} projektų`;
+
+    const grid = document.getElementById("catalog-grid");
+    if (list.length === 0) {
+      grid.innerHTML = `<div style="grid-column:1/-1;padding:42px 18px;text-align:center;color:var(--ink-muted);border:1px dashed var(--border);border-radius:12px;">
+        Pagal pasirinktus filtrus projektų nerasta. Pabandykite pakeisti paiešką arba išvalyti filtrus.
+      </div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map((p) => {
+      const asm = getCachedAssembly(p);
+      const isFav = state.favorites.has(p.id);
+      const svgThumb = window.Blueprint2D.renderCardThumbnailSVG(asm);
+      return `<article class="project-card" data-id="${p.id}">
+        <div class="card-preview">
+          ${svgThumb}
+          <span class="card-code-badge mono">${p.code}</span>
+          <button type="button" class="card-fav-btn" data-fav-id="${p.id}" data-fav="${isFav}" aria-label="Įsiminti ${p.title}">${isFav ? "★" : "☆"}</button>
+        </div>
+        <div class="card-body">
+          <div class="card-cat-row">
+            <span>${p.categoryName}</span>
+            <span class="diff-tag diff-${p.difficulty}">${p.difficulty}</span>
+          </div>
+          <h3 class="card-title">${p.title}</h3>
+          <div class="card-meta-strip">
+            <span>${p.woodLabel}</span>
+            <span class="mono">⏱ ${p.hours} val. • ${asm.stats.totalParts} det.</span>
+          </div>
+        </div>
+      </article>`;
+    }).join("");
+  }
+
+  // ==================== PROJECT STUDIO MODAL ====================
+  function openProjectStudio(projectId) {
+    const proj = window.CATALOG_PROJECTS.find((p) => p.id === Number(projectId));
+    if (!proj) return;
+    state.activeProject = proj;
+    state.customDims = null;
+    state.selectedCode = null;
+    state.bpZoom = 1;
+    state.bpPanX = 0;
+    state.bpPanY = 0;
+
+    document.getElementById("input-dim-w").value = proj.dims.w;
+    document.getElementById("input-dim-d").value = proj.dims.d;
+    document.getElementById("input-dim-h").value = proj.dims.h;
+    document.getElementById("slider-explode").value = "0";
+    document.getElementById("label-explode").textContent = "0%";
+
+    document.getElementById("studio-backdrop").classList.add("open");
+    document.body.classList.add("modal-open");
+
+    rebuildActiveAssembly(false);
+  }
+
+  function closeProjectStudio() {
+    document.getElementById("studio-backdrop").classList.remove("open");
+    document.body.classList.remove("modal-open");
+  }
+
+  function rebuildActiveAssembly(keep3DCam) {
+    const proj = state.activeProject;
+    if (!proj) return;
+
+    state.activeAssembly = state.customDims
+      ? window.GeometryEngine.buildProjectAssembly(proj, state.customDims)
+      : getCachedAssembly(proj);
+
+    const asm = state.activeAssembly;
+    document.getElementById("studio-code").textContent = proj.code;
+    document.getElementById("studio-cat").textContent = proj.categoryName;
+    document.getElementById("studio-dims-pill").textContent = `${asm.dims.w}×${asm.dims.d}×${asm.dims.h} mm`;
+    document.getElementById("studio-project-title").textContent = proj.title;
+
+    const isFav = state.favorites.has(proj.id);
+    const favBtn = document.getElementById("btn-studio-fav");
+    favBtn.textContent = isFav ? "★" : "☆";
+    favBtn.style.color = isFav ? "#fbbf24" : "";
+
+    renderBlueprintPane();
+    renderCutAndNestPane();
+    renderGuidePane();
+
+    if (viewer3D) {
+      viewer3D.selectedCode = state.selectedCode;
+      viewer3D.setAssembly(asm, keep3DCam);
+      if (state.activeTab === "3d") viewer3D.resize();
+    }
+  }
+
+  function selectPartCode(code, partInstance) {
+    state.selectedCode = state.selectedCode === code && !partInstance ? null : code;
+    renderBlueprintPane();
+    renderCutAndNestPane();
+
+    if (viewer3D) {
+      viewer3D.selectedCode = state.selectedCode;
+      if (!state.selectedCode) viewer3D.selectedUid = null;
+      viewer3D.requestRender();
+    }
+
+    const hud = document.getElementById("hud-3d-info");
+    if (state.selectedCode && state.activeAssembly) {
+      const item = state.activeAssembly.cutList.find((c) => c.code === state.selectedCode);
+      if (item) {
+        hud.innerHTML = `<strong>Poz. ${item.code} — ${item.name}</strong> • <span class="mono">${item.len}×${item.wid}×${item.thk} mm</span> (${item.qty} vnt.)`;
+      }
+    } else {
+      hud.textContent = "1 pirštas — sukimas 360° • 2 pirštai — priartinimas • Bakstelėkite detalę matmenims";
+    }
+  }
+
+  function renderBlueprintPane() {
+    const asm = state.activeAssembly;
+    if (!asm) return;
+    const isMobile = window.innerWidth <= 768;
+    const panLayer = document.getElementById("bp-pan-layer");
+    const viewport = document.getElementById("bp-viewport");
+    viewport.style.background = state.bpPaper ? "#f8fafc" : "#0b1622";
+
+    const opts = {
+      selectedCode: state.selectedCode,
+      showHidden: state.bpShowHidden,
+      showCallouts: state.bpShowCallouts,
+      isMobile,
+      paperTheme: state.bpPaper,
+    };
+
+    if (state.bpView === "quad") {
+      panLayer.style.transform = "none";
+      panLayer.innerHTML = window.Blueprint2D.renderQuadSheetSVG(asm, opts);
+    } else {
+      panLayer.innerHTML = window.Blueprint2D.renderSingleProjectionSVG(asm, state.bpView, opts);
+      applyBpTransform();
+    }
+
+    const p = asm.project;
+    document.getElementById("bp-spec-summary").innerHTML = `
+      <div style="display:grid;gap:4px;">
+        <div><strong>Jungtis:</strong> ${p.joinery}</div>
+        <div><strong>Mediena:</strong> ${p.woodLabel}</div>
+        <div><strong>Detalių:</strong> <span class="mono">${asm.stats.totalParts} vnt. (${asm.stats.uniqueCodes} poz.)</span></div>
+        <div><strong>Svoris / Kaina:</strong> <span class="mono">~${asm.stats.weightKg} kg • ~${asm.stats.estCostEur} €</span></div>
+      </div>
+    `;
+
+    document.getElementById("bp-parts-list").innerHTML = asm.cutList.map((c) => `
+      <button type="button" class="part-mini-row" data-part-code="${c.code}" data-selected="${state.selectedCode === c.code}">
+        <span style="display:flex;align-items:center;gap:7px;min-width:0;">
+          <span class="part-code-pill mono">${c.code}</span>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.name}</span>
+        </span>
+        <span class="mono" style="color:var(--ink-muted);font-size:0.74rem;flex-shrink:0;">${c.qty}× ${c.len}×${c.wid}</span>
+      </button>
+    `).join("");
+  }
+
+  function applyBpTransform() {
+    if (state.bpView === "quad") return;
+    const panLayer = document.getElementById("bp-pan-layer");
+    panLayer.style.transform = `translate(${state.bpPanX.toFixed(1)}px, ${state.bpPanY.toFixed(1)}px) scale(${state.bpZoom.toFixed(3)})`;
+  }
+
+  function renderCutAndNestPane() {
+    const asm = state.activeAssembly;
+    if (!asm) return;
+
+    document.getElementById("cut-stats-strip").innerHTML = `
+      <div class="stat-tile"><div class="lbl">Gabaritai (P×G×A)</div><div class="val mono">${asm.dims.w}×${asm.dims.d}×${asm.dims.h}</div></div>
+      <div class="stat-tile"><div class="lbl">Detalių skaičius</div><div class="val mono">${asm.stats.totalParts} vnt. (${asm.stats.uniqueCodes} poz.)</div></div>
+      <div class="stat-tile"><div class="lbl">Medienos plotas / tūris</div><div class="val mono">${asm.stats.totalAreaM2} m² • ${asm.stats.totalVolM3} m³</div></div>
+      <div class="stat-tile"><div class="lbl">Preliminari savikaina</div><div class="val mono">~${asm.stats.estCostEur} €</div></div>
+    `;
+
+    const grainLabels = { x: "Išilgai ↔", y: "Vertikaliai ↕", z: "Išilgai ↔" };
+    document.getElementById("cut-table-body").innerHTML = asm.cutList.map((c) => `
+      <tr data-part-code="${c.code}" data-selected="${state.selectedCode === c.code}" style="cursor:pointer;">
+        <td><span class="part-code-pill mono">${c.code}</span></td>
+        <td><strong>${c.name}</strong></td>
+        <td class="mono">${c.qty} vnt.</td>
+        <td class="mono">${c.len} × ${c.wid} × ${c.thk}</td>
+        <td class="mono" style="color:var(--ink-muted);">${grainLabels[c.grain] || "Išilgai ↔"}</td>
+      </tr>
+    `).join("");
+
+    document.getElementById("nesting-container").innerHTML = window.Blueprint2D.renderNestingSVG(asm, state.selectedCode);
+  }
+
+  function renderGuidePane() {
+    const asm = state.activeAssembly;
+    if (!asm) return;
+    document.getElementById("guide-summary-text").textContent = asm.project.summary;
+    document.getElementById("guide-steps-grid").innerHTML = asm.steps.map((s) => `
+      <div class="step-card">
+        <h4>${s.title}</h4>
+        <p>${s.detail}</p>
+      </div>
+    `).join("");
+
+    document.getElementById("hardware-table-body").innerHTML = asm.hardware.map((h) => `
+      <tr>
+        <td>${h.item}</td>
+        <td class="mono">${h.qty}</td>
+      </tr>
+    `).join("");
+  }
+
+  function switchStudioTab(tab) {
+    state.activeTab = tab;
+    document.querySelectorAll(".studio-tab").forEach((btn) => {
+      btn.dataset.active = String(btn.dataset.tab === tab);
+    });
+    document.querySelectorAll(".tab-pane").forEach((pane) => {
+      pane.classList.toggle("active", pane.id === `pane-${tab}`);
+    });
+    if (tab === "3d" && viewer3D) {
+      requestAnimationFrame(() => viewer3D.resize());
+    }
+  }
+
+  // ==================== 2D BLUEPRINT TOUCH PAN & PINCH-ZOOM ====================
+  function bindBlueprintTouchGestures() {
+    const vp = document.getElementById("bp-viewport");
+    const ptrs = new Map();
+    let pinchDist = 0;
+    let startTap = null;
+
+    vp.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".bp-floating-controls") || state.bpView === "quad") return;
+      vp.setPointerCapture(e.pointerId);
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (ptrs.size === 1) {
+        startTap = { x: e.clientX, y: e.clientY, target: e.target, t: performance.now() };
+      } else if (ptrs.size === 2) {
+        startTap = null;
+        const arr = Array.from(ptrs.values());
+        pinchDist = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+      }
+    });
+
+    vp.addEventListener("pointermove", (e) => {
+      if (!ptrs.has(e.pointerId) || state.bpView === "quad") return;
+      const prev = ptrs.get(e.pointerId);
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (ptrs.size === 1) {
+        state.bpPanX += e.clientX - prev.x;
+        state.bpPanY += e.clientY - prev.y;
+        applyBpTransform();
+      } else if (ptrs.size === 2) {
+        const arr = Array.from(ptrs.values());
+        const d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+        if (pinchDist > 10) {
+          state.bpZoom = Math.max(0.6, Math.min(4.5, state.bpZoom * (d / pinchDist)));
+          applyBpTransform();
+        }
+        pinchDist = d;
+      }
+    });
+
+    const endPtr = (e) => {
+      if (ptrs.size === 1 && startTap) {
+        const moved = Math.hypot(e.clientX - startTap.x, e.clientY - startTap.y);
+        if (moved < 8 && performance.now() - startTap.t < 280) {
+          const hitEl = document.elementFromPoint(e.clientX, e.clientY);
+          const partNode = hitEl && hitEl.closest("[data-code]");
+          if (partNode) selectPartCode(partNode.dataset.code);
+        }
+      }
+      ptrs.delete(e.pointerId);
+      if (ptrs.size < 2) pinchDist = 0;
+    };
+    vp.addEventListener("pointerup", endPtr);
+    vp.addEventListener("pointercancel", endPtr);
+
+    vp.addEventListener("wheel", (e) => {
+      if (state.bpView === "quad") return;
+      e.preventDefault();
+      state.bpZoom = Math.max(0.6, Math.min(4.5, state.bpZoom * (e.deltaY < 0 ? 1.12 : 0.9)));
+      applyBpTransform();
+    }, { passive: false });
+  }
+
+  function init() {
+    saveFavs();
+    renderCategoryStrip();
+    filterAndRenderCatalog();
+
+    viewer3D = new window.WoodworkingViewer3D(document.getElementById("canvas-3d"), {
+      onSelectPart(pt) {
+        selectPartCode(pt ? pt.code : null, pt);
+      },
+    });
+
+    bindBlueprintTouchGestures();
+
+    // Category click
+    document.getElementById("category-strip").addEventListener("click", (e) => {
+      const chip = e.target.closest(".cat-chip");
+      if (!chip) return;
+      state.category = chip.dataset.cat;
+      renderCategoryStrip();
+      filterAndRenderCatalog();
+    });
+
+    // Search & Filters
+    const searchInput = document.getElementById("search-input");
+    const clearBtn = document.getElementById("btn-clear-search");
+    searchInput.addEventListener("input", () => {
+      state.search = searchInput.value;
+      clearBtn.style.display = state.search ? "block" : "none";
+      filterAndRenderCatalog();
+    });
+    clearBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      state.search = "";
+      clearBtn.style.display = "none";
+      filterAndRenderCatalog();
+    });
+
+    document.getElementById("btn-toggle-filters").addEventListener("click", (e) => {
+      const drw = document.getElementById("filters-drawer");
+      const open = drw.classList.toggle("open");
+      e.currentTarget.dataset.active = String(open);
+    });
+    document.getElementById("filter-difficulty").addEventListener("change", (e) => {
+      state.difficulty = e.target.value;
+      filterAndRenderCatalog();
+    });
+    document.getElementById("filter-wood").addEventListener("change", (e) => {
+      state.wood = e.target.value;
+      filterAndRenderCatalog();
+    });
+    document.getElementById("filter-sort").addEventListener("change", (e) => {
+      state.sort = e.target.value;
+      filterAndRenderCatalog();
+    });
+    document.getElementById("btn-fav-filter").addEventListener("click", () => {
+      state.favOnly = !state.favOnly;
+      saveFavs();
+      filterAndRenderCatalog();
+    });
+
+    // Card grid click / Favorite toggle
+    document.getElementById("catalog-grid").addEventListener("click", (e) => {
+      const favBtn = e.target.closest("[data-fav-id]");
+      if (favBtn) {
+        e.stopPropagation();
+        const id = Number(favBtn.dataset.favId);
+        if (state.favorites.has(id)) state.favorites.delete(id);
+        else state.favorites.add(id);
+        saveFavs();
+        filterAndRenderCatalog();
+        return;
+      }
+      const card = e.target.closest(".project-card");
+      if (card) openProjectStudio(card.dataset.id);
+    });
+
+    // Studio modal controls
+    document.getElementById("btn-close-studio").addEventListener("click", closeProjectStudio);
+    document.getElementById("studio-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "studio-backdrop") closeProjectStudio();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeProjectStudio();
+    });
+
+    document.getElementById("btn-studio-fav").addEventListener("click", () => {
+      if (!state.activeProject) return;
+      const id = state.activeProject.id;
+      if (state.favorites.has(id)) state.favorites.delete(id);
+      else state.favorites.add(id);
+      saveFavs();
+      rebuildActiveAssembly(true);
+      filterAndRenderCatalog();
+    });
+
+    const stepProject = (dir) => {
+      if (!state.activeProject || state.filteredProjects.length === 0) return;
+      const idx = state.filteredProjects.findIndex((p) => p.id === state.activeProject.id);
+      const next = state.filteredProjects[(idx + dir + state.filteredProjects.length) % state.filteredProjects.length];
+      openProjectStudio(next.id);
+    };
+    document.getElementById("btn-prev-project").addEventListener("click", () => stepProject(-1));
+    document.getElementById("btn-next-project").addEventListener("click", () => stepProject(1));
+
+    // Tabs
+    document.querySelectorAll(".studio-tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchStudioTab(btn.dataset.tab));
+    });
+
+    // 2D Blueprint Toolbar
+    document.getElementById("bp-view-pills").addEventListener("click", (e) => {
+      const pill = e.target.closest("[data-bpview]");
+      if (!pill) return;
+      state.bpView = pill.dataset.bpview;
+      state.bpZoom = 1;
+      state.bpPanX = 0;
+      state.bpPanY = 0;
+      document.querySelectorAll("#bp-view-pills .pill-btn").forEach((b) => {
+        b.dataset.active = String(b === pill);
+      });
+      renderBlueprintPane();
+    });
+
+    document.getElementById("btn-bp-hidden").addEventListener("click", (e) => {
+      state.bpShowHidden = !state.bpShowHidden;
+      e.currentTarget.dataset.active = String(state.bpShowHidden);
+      renderBlueprintPane();
+    });
+    document.getElementById("btn-bp-callouts").addEventListener("click", (e) => {
+      state.bpShowCallouts = !state.bpShowCallouts;
+      e.currentTarget.dataset.active = String(state.bpShowCallouts);
+      renderBlueprintPane();
+    });
+    document.getElementById("btn-bp-paper").addEventListener("click", (e) => {
+      state.bpPaper = !state.bpPaper;
+      e.currentTarget.dataset.active = String(state.bpPaper);
+      renderBlueprintPane();
+    });
+
+    document.getElementById("btn-bp-zoom-in").addEventListener("click", () => {
+      state.bpZoom = Math.min(4.5, state.bpZoom * 1.25);
+      applyBpTransform();
+    });
+    document.getElementById("btn-bp-zoom-out").addEventListener("click", () => {
+      state.bpZoom = Math.max(0.6, state.bpZoom / 1.25);
+      applyBpTransform();
+    });
+    document.getElementById("btn-bp-zoom-reset").addEventListener("click", () => {
+      state.bpZoom = 1; state.bpPanX = 0; state.bpPanY = 0;
+      applyBpTransform();
+    });
+
+    document.getElementById("bp-parts-list").addEventListener("click", (e) => {
+      const row = e.target.closest("[data-part-code]");
+      if (row) selectPartCode(row.dataset.partCode);
+    });
+    document.getElementById("cut-table-body").addEventListener("click", (e) => {
+      const row = e.target.closest("[data-part-code]");
+      if (row) selectPartCode(row.dataset.partCode);
+    });
+    document.getElementById("nesting-container").addEventListener("click", (e) => {
+      const g = e.target.closest("[data-code]");
+      if (g) selectPartCode(g.dataset.code);
+    });
+
+    // 3D Toolbar
+    document.getElementById("cam-preset-pills").addEventListener("click", (e) => {
+      const pill = e.target.closest("[data-cam]");
+      if (!pill) return;
+      document.querySelectorAll("#cam-preset-pills .pill-btn").forEach((b) => {
+        b.dataset.active = String(b === pill);
+      });
+      viewer3D.setPreset(pill.dataset.cam);
+    });
+    document.getElementById("btn-3d-xray").addEventListener("click", (e) => {
+      viewer3D.xray = !viewer3D.xray;
+      e.currentTarget.dataset.active = String(viewer3D.xray);
+      viewer3D.requestRender();
+    });
+    document.getElementById("btn-3d-dims").addEventListener("click", (e) => {
+      viewer3D.showDims = !viewer3D.showDims;
+      e.currentTarget.dataset.active = String(viewer3D.showDims);
+      viewer3D.requestRender();
+    });
+    document.getElementById("select-3d-wood").addEventListener("change", (e) => {
+      viewer3D.woodOverride = e.target.value || null;
+      viewer3D.requestRender();
+    });
+    document.getElementById("slider-explode").addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      document.getElementById("label-explode").textContent = `${v}%`;
+      viewer3D.explode = v / 100;
+      viewer3D.requestRender();
+    });
+
+    // Live Custom Dimensions
+    document.getElementById("btn-apply-dims").addEventListener("click", () => {
+      if (!state.activeProject) return;
+      const w = Math.max(60, Math.min(6000, Number(document.getElementById("input-dim-w").value) || state.activeProject.dims.w));
+      const d = Math.max(20, Math.min(6000, Number(document.getElementById("input-dim-d").value) || state.activeProject.dims.d));
+      const h = Math.max(15, Math.min(4000, Number(document.getElementById("input-dim-h").value) || state.activeProject.dims.h));
+      state.customDims = { w, d, h };
+      rebuildActiveAssembly(true);
+    });
+    document.getElementById("btn-reset-dims").addEventListener("click", () => {
+      if (!state.activeProject) return;
+      state.customDims = null;
+      document.getElementById("input-dim-w").value = state.activeProject.dims.w;
+      document.getElementById("input-dim-d").value = state.activeProject.dims.d;
+      document.getElementById("input-dim-h").value = state.activeProject.dims.h;
+      rebuildActiveAssembly(true);
+    });
+
+    document.getElementById("btn-print-sheet").addEventListener("click", () => {
+      state.bpPaper = true;
+      state.bpView = "quad";
+      switchStudioTab("bp");
+      renderBlueprintPane();
+      setTimeout(() => window.print(), 120);
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

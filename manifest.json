@@ -1,0 +1,27 @@
+{
+  "name": "Meistro Brėžiniai 222 — Medžio Dirbinių Katalogas ir 3D CAD",
+  "short_name": "Brėžiniai 222",
+  "description": "222 medžio dirbinių projektų katalogas su interaktyviais ISO techniniais brėžiniais, mobilia 3D peržiūra ir pjovimo optimizatoriumi.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d131a",
+  "theme_color": "#0d131a",
+  "lang": "lt",
+  "categories": ["utilities", "productivity", "education"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
