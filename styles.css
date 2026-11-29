@@ -98,9 +98,14 @@ body.modal-open {
   box-shadow: var(--shadow-sm);
 }
 
+.brand-text {
+  min-width: 0;
+  overflow: hidden;
+}
+
 .brand-text h1 {
   margin: 0;
-  font-size: 1.02rem;
+  font-size: 0.96rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--ink);

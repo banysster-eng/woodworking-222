@@ -136,7 +136,9 @@
   function renderCardThumbnailSVG(assembly) {
     const vw = 260, vh = 176;
     const pad = 22;
+    const isDark = typeof document !== "undefined" && document.documentElement.dataset.theme === "dark";
     const faces = [];
+    const holeMarkers = [];
     let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
 
     for (const pt of assembly.parts) {
@@ -158,6 +160,17 @@
         const depth = q.reduce((s, p) => s + p.depth, 0) / q.length;
         faces.push({ pt, q, shade: fd.shade, depth });
       }
+      if (pt.holes && pt.holes.length > 0) {
+        for (const h of pt.holes) {
+          if (h.face === "front") {
+            const hp = projectPoint([pt.x + (h.ox || 0), pt.y + (h.oy || 0), pt.z + pt.sz / 2 + 1], "iso");
+            holeMarkers.push({ u: hp.u, v: hp.v, r: h.r, depth: hp.depth + 8, face: "front" });
+          } else if (h.face === "top") {
+            const hp = projectPoint([pt.x + (h.ox || 0), pt.y + pt.sy / 2 + 1, pt.z + (h.oz || 0)], "iso");
+            holeMarkers.push({ u: hp.u, v: hp.v, r: h.r, depth: hp.depth + 8, face: "top" });
+          }
+        }
+      }
     }
 
     faces.sort((a, b) => a.depth - b.depth);
@@ -167,35 +180,47 @@
     const cx = vw / 2 - ((minU + maxU) / 2) * scale;
     const cy = (vh - 10) / 2 - ((minV + maxV) / 2) * scale;
 
-    const shadePalette = {
-      top: "#1e4160",
-      front: "#153049",
-      right: "#102438",
-      left: "#132b42",
-      back: "#0e1f30",
-    };
-    const oakAccentTop = "#443622";
+    const speciesMap = (typeof window !== "undefined" && window.WOOD_SPECIES) || {};
+    const projSp = speciesMap[assembly.project.wood] || { light: "#dfbe95", color: "#c9965b", ring: "#8b5d2b" };
+
+    const woodStroke = isDark ? "rgba(255,244,225,0.34)" : "#5c4228";
+    const gridCol = isDark ? "rgba(92,200,255,0.07)" : "rgba(120,96,68,0.08)";
+    const labelMuted = isDark ? "rgba(148,163,184,0.78)" : "rgba(87,99,110,0.78)";
+    const labelStrong = isDark ? "rgba(186,230,253,0.92)" : "#143a61";
 
     const shapes = faces.map(({ pt, q, shade }) => {
       const ptsStr = q.map((p) => `${(cx + p.u * scale).toFixed(1)},${(cy + p.v * scale).toFixed(1)}`).join(" ");
-      const fill = (pt.role === "top" || pt.role === "roof") && shade === "top"
-        ? oakAccentTop
-        : (shadePalette[shade] || "#142d45");
-      const stroke = (pt.role === "top" || pt.role === "roof") ? "#93d5ff" : "#53b9f5";
-      return `<polygon points="${ptsStr}" fill="${fill}" stroke="${stroke}" stroke-width="0.9" stroke-linejoin="round"/>`;
+      if (pt.material === "acrylic") {
+        const gFill = isDark ? "rgba(125,211,252,0.28)" : "rgba(147,210,238,0.44)";
+        return `<polygon points="${ptsStr}" fill="${gFill}" stroke="#0284c7" stroke-width="0.95" stroke-linejoin="round"/>`;
+      }
+      const sp = speciesMap[pt.material] || projSp;
+      let fill = sp.color || "#c9965b";
+      if (shade === "top") fill = sp.light || sp.color || "#dfbe95";
+      else if (shade === "right" || shade === "back") fill = sp.ring || sp.endGrain || sp.color || "#8b5d2b";
+      else if (shade === "left") fill = sp.color || "#b8844c";
+      return `<polygon points="${ptsStr}" fill="${fill}" stroke="${woodStroke}" stroke-width="0.85" stroke-linejoin="round"/>`;
+    }).join("");
+
+    const holesSvg = holeMarkers.map((hm) => {
+      const rx = Math.max(2.6, hm.r * scale * (hm.face === "top" ? 0.92 : 0.72));
+      const ry = Math.max(2.6, hm.r * scale * (hm.face === "top" ? 0.56 : 0.92));
+      const rot = hm.face === "top" ? 0 : -16;
+      return `<ellipse cx="${(cx + hm.u * scale).toFixed(1)}" cy="${(cy + hm.v * scale).toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" transform="rotate(${rot} ${(cx + hm.u * scale).toFixed(1)} ${(cy + hm.v * scale).toFixed(1)})" fill="#2b1e12" stroke="${woodStroke}" stroke-width="0.75"/>`;
     }).join("");
 
     const d = assembly.dims;
     return `<svg viewBox="0 0 ${vw} ${vh}" class="card-bp-svg" aria-hidden="true">
       <defs>
         <pattern id="cg-${assembly.project.id}" width="18" height="18" patternUnits="userSpaceOnUse">
-          <path d="M 18 0 L 0 0 0 18" fill="none" stroke="rgba(92,200,255,0.07)" stroke-width="0.7"/>
+          <path d="M 18 0 L 0 0 0 18" fill="none" stroke="${gridCol}" stroke-width="0.7"/>
         </pattern>
       </defs>
       <rect width="${vw}" height="${vh}" fill="url(#cg-${assembly.project.id})"/>
       ${shapes}
-      <text x="8" y="${vh - 6}" font-size="9.2" font-family="JetBrains Mono, monospace" fill="rgba(148,163,184,0.75)">ISO 128</text>
-      <text x="${vw - 8}" y="${vh - 6}" text-anchor="end" font-size="10" font-family="JetBrains Mono, monospace" fill="rgba(186,230,253,0.88)">${d.w}×${d.d}×${d.h} mm</text>
+      ${holesSvg}
+      <text x="8" y="${vh - 6}" font-size="9.2" font-family="JetBrains Mono, monospace" fill="${labelMuted}">ISO 128</text>
+      <text x="${vw - 8}" y="${vh - 6}" text-anchor="end" font-size="10" font-weight="600" font-family="JetBrains Mono, monospace" fill="${labelStrong}">${d.w}×${d.d}×${d.h} mm</text>
     </svg>`;
   }
 
