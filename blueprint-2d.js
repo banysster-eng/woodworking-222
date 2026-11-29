@@ -132,6 +132,52 @@
     </svg>`;
   }
 
+  function isOccludedByFrontParts(target, allItems) {
+    const areaT = Math.max(1, (target.u1 - target.u0) * (target.v1 - target.v0));
+    for (const other of allItems) {
+      if (other === target) continue;
+      // Other part is strictly closer to the camera along viewing axis
+      if (other.minDepth >= target.maxDepth - 2) {
+        const ou = Math.max(0, Math.min(target.u1, other.u1) - Math.max(target.u0, other.u0));
+        const ov = Math.max(0, Math.min(target.v1, other.v1) - Math.max(target.v0, other.v0));
+        if ((ou * ov) / areaT > 0.45) return true;
+      }
+    }
+    return false;
+  }
+
+  function renderPartHolesSVG(pt, projView, tx, ty, scale, strokeMain, hiddenStroke, showHidden) {
+    if (!pt.holes || pt.holes.length === 0 || projView === "iso") return "";
+    let out = "";
+    for (const h of pt.holes) {
+      const rPx = Math.max(2.5, h.r * scale);
+      if (h.face === "front" && projView === "front") {
+        const cx = tx(pt.x + (h.ox || 0));
+        const cy = ty(-(pt.y + (h.oy || 0)));
+        out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="rgba(8,15,24,0.65)" stroke="${strokeMain}" stroke-width="1.35"/>`;
+      } else if (h.face === "top" && projView === "top") {
+        const cx = tx(pt.x + (h.ox || 0));
+        const cy = ty(pt.z + (h.oz || 0));
+        out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="rgba(8,15,24,0.55)" stroke="${strokeMain}" stroke-width="1.35"/>`;
+      } else if (showHidden) {
+        // Perpendicular bore hidden lines through board thickness!
+        if (h.face === "front" && projView === "side") {
+          const cy = ty(-(pt.y + (h.oy || 0)));
+          const z0 = tx(pt.z - pt.sz / 2), z1 = tx(pt.z + pt.sz / 2);
+          out += `<line x1="${z0.toFixed(1)}" y1="${(cy - rPx).toFixed(1)}" x2="${z1.toFixed(1)}" y2="${(cy - rPx).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
+          out += `<line x1="${z0.toFixed(1)}" y1="${(cy + rPx).toFixed(1)}" x2="${z1.toFixed(1)}" y2="${(cy + rPx).toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
+        } else if (h.face === "top" && (projView === "front" || projView === "side")) {
+          const centerCoord = projView === "front" ? pt.x + (h.ox || 0) : pt.z + (h.oz || 0);
+          const cx = tx(centerCoord);
+          const y0 = ty(-(pt.y + pt.sy / 2)), y1 = ty(-(pt.y - pt.sy / 2));
+          out += `<line x1="${(cx - rPx).toFixed(1)}" y1="${y0.toFixed(1)}" x2="${(cx - rPx).toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
+          out += `<line x1="${(cx + rPx).toFixed(1)}" y1="${y0.toFixed(1)}" x2="${(cx + rPx).toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${hiddenStroke}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
+        }
+      }
+    }
+    return out;
+  }
+
   function renderSingleProjectionSVG(assembly, view, opts) {
     const options = Object.assign({
       selectedCode: null,
@@ -144,7 +190,7 @@
 
     const vw = options.width || (options.isMobile ? 420 : 680);
     const vh = options.height || (options.isMobile ? 390 : 460);
-    const margin = options.isMobile ? 58 : 76;
+    const margin = options.isMobile ? 62 : 82;
 
     const ef = view === "exploded" ? 1.0 : 0;
     const projView = view === "exploded" ? "iso" : (view === "detail" ? "front" : view);
@@ -157,21 +203,30 @@
       const proj = corners.map((c) => projectPoint(c, projView));
       const hull = convexHull2D(proj);
       let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity, dSum = 0;
+      let minDepth = Infinity, maxDepth = -Infinity;
       for (const p of proj) {
         if (p.u < u0) u0 = p.u;
         if (p.u > u1) u1 = p.u;
         if (p.v < v0) v0 = p.v;
         if (p.v > v1) v1 = p.v;
+        if (p.depth < minDepth) minDepth = p.depth;
+        if (p.depth > maxDepth) maxDepth = p.depth;
         dSum += p.depth;
       }
       if (u0 < minU) minU = u0;
       if (u1 > maxU) maxU = u1;
       if (v0 < minV) minV = v0;
       if (v1 > maxV) maxV = v1;
-      items.push({ pt, hull, u0, u1, v0, v1, depth: dSum / proj.length });
+      items.push({ pt, hull, u0, u1, v0, v1, minDepth, maxDepth, depth: dSum / proj.length });
     }
 
     items.sort((a, b) => a.depth - b.depth);
+    if (projView !== "iso") {
+      for (const it of items) {
+        it.occluded = isOccludedByFrontParts(it, items);
+      }
+    }
+
     const spanU = Math.max(1, maxU - minU);
     const spanV = Math.max(1, maxV - minV);
     const scale = Math.min((vw - margin * 2) / spanU, (vh - margin * 2 - 24) / spanV);
@@ -182,22 +237,66 @@
     const ty = (v) => oy + v * scale;
 
     const strokeMain = options.paperTheme ? "#0f2942" : "#7dd3fc";
+    const hiddenStroke = options.paperTheme ? "rgba(30,64,105,0.52)" : "rgba(125,211,252,0.52)";
     const dimColor = options.paperTheme ? "#b45309" : "#fbbf24";
     const gridStroke = options.paperTheme ? "rgba(15,41,66,0.07)" : "rgba(125,211,252,0.08)";
     const bgFill = options.paperTheme ? "#f8fafc" : "#0b1622";
 
-    const polySvg = items.map(({ pt, hull }) => {
+    const roleFillsDark = {
+      top: "#17324b",
+      roof: "#193550",
+      leg: "#112538",
+      side: "#13293e",
+      shelf: "#152d44",
+      door: "#1a3854",
+      drawer: "#1a3854",
+      apron: "#13283c",
+      rail: "#12263a",
+      slat: "#163049",
+      back: "#0e1f30",
+    };
+    const roleFillsPaper = {
+      top: "#e2edf7",
+      roof: "#ddeaf6",
+      leg: "#edf3f9",
+      side: "#e8f0f8",
+      shelf: "#e6eef7",
+      door: "#dce9f5",
+      drawer: "#dce9f5",
+      apron: "#eaf1f8",
+      rail: "#ecf3f9",
+      slat: "#e4eef7",
+      back: "#f1f5f9",
+    };
+
+    // Pass 1: Opaque visible solids (naturally masks occluded geometry behind front parts!)
+    const solidSvg = items.map((it) => {
+      const { pt, hull } = it;
       const isSel = options.selectedCode && pt.code === options.selectedCode;
       const pts = hull.map((p) => `${tx(p.u).toFixed(1)},${ty(p.v).toFixed(1)}`).join(" ");
       const fill = isSel
-        ? "rgba(251, 191, 36, 0.42)"
-        : (options.paperTheme ? "rgba(186, 212, 238, 0.36)" : "rgba(30, 64, 98, 0.52)");
-      const sw = isSel ? 2.2 : 1.25;
+        ? (options.paperTheme ? "#fde68a" : "#785314")
+        : (options.paperTheme ? (roleFillsPaper[pt.role] || "#eaf1f8") : (roleFillsDark[pt.role] || "#13283c"));
+      const sw = isSel ? 2.3 : 1.35;
       const sc = isSel ? "#fbbf24" : strokeMain;
-      return `<polygon class="bp-part" data-code="${pt.code}" points="${pts}" fill="${fill}" stroke="${sc}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+      const holesSvg = renderPartHolesSVG(pt, projView, tx, ty, scale, sc, hiddenStroke, options.showHidden);
+      return `<g class="bp-part-group" data-code="${pt.code}">
+        <polygon class="bp-part" data-code="${pt.code}" points="${pts}" fill="${fill}" stroke="${sc}" stroke-width="${sw}" stroke-linejoin="round"/>
+        ${holesSvg}
+      </g>`;
     }).join("");
 
-    // Overall dimension lines (baseline)
+    // Pass 2: ISO 128 Dashed Hidden Contours for occluded rear/interior parts
+    let hiddenSvg = "";
+    if (options.showHidden && projView !== "iso") {
+      hiddenSvg = items.filter((it) => it.occluded).map((it) => {
+        const isSel = options.selectedCode && it.pt.code === options.selectedCode;
+        const pts = it.hull.map((p) => `${tx(p.u).toFixed(1)},${ty(p.v).toFixed(1)}`).join(" ");
+        return `<polygon class="bp-hidden-line" data-code="${it.pt.code}" points="${pts}" fill="none" stroke="${isSel ? "#fbbf24" : hiddenStroke}" stroke-width="${isSel ? 1.6 : 0.85}" stroke-dasharray="5 3.5" pointer-events="none"/>`;
+      }).join("");
+    }
+
+    // Overall dimension lines (baseline -> upgraded to multi-tier chains in Round 3)
     const xLeft = tx(minU), xRight = tx(maxU), yTop = ty(minV), yBot = ty(maxV);
     const dimHorizLabel = projView === "side" ? `${assembly.dims.d} mm` : `${assembly.dims.w} mm`;
     const dimVertLabel = projView === "top" ? `${assembly.dims.d} mm` : `${assembly.dims.h} mm`;
@@ -238,7 +337,8 @@
       <rect width="${vw}" height="${vh}" fill="${bgFill}"/>
       <rect width="${vw}" height="${vh}" fill="url(#bp-grid)"/>
       <text x="14" y="22" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="${strokeMain}" opacity="0.9">${viewTitles[view] || view}</text>
-      <g class="bp-parts-layer">${polySvg}</g>
+      <g class="bp-parts-layer">${solidSvg}</g>
+      <g class="bp-hidden-layer">${hiddenSvg}</g>
       ${dimsSvg}
     </svg>`;
   }
