@@ -2796,6 +2796,58 @@
       addSubDim("front", "y", 0, y1, -W / 2, `${y1}`);
       addSubDim("front", "y", 0, y2, W / 2, `${y2}`);
     },
+
+    custom_parts(ctx, proj) {
+      const { W, D, H, p, addPart, addJoint } = ctx;
+      const rawParts = Array.isArray(p.customParts) ? p.customParts : [];
+      const origW = Math.max(1, Number(p.origW) || proj.dims.w || W);
+      const origD = Math.max(1, Number(p.origD) || proj.dims.d || D);
+      const origH = Math.max(1, Number(p.origH) || proj.dims.h || H);
+      const sw = W / origW;
+      const sd = D / origD;
+      const sh = H / origH;
+
+      if (rawParts.length === 0) {
+        BUILDERS.cabinet_doors(ctx, proj);
+        return;
+      }
+
+      for (const rp of rawParts) {
+        const sx = Math.max(3, (Number(rp.sx) || 18) * sw);
+        const sy = Math.max(3, (Number(rp.sy) || 18) * sh);
+        const sz = Math.max(3, (Number(rp.sz) || 18) * sd);
+        addPart({
+          name: rp.name || "AI Detalė",
+          role: rp.role || "panel",
+          shape: rp.shape === "cylinder" ? "cylinder" : "box",
+          cylAxis: rp.cylAxis || rp.grain || "y",
+          material: rp.material || proj.wood,
+          x: (Number(rp.x) || 0) * sw,
+          y: (Number(rp.y) || sy / 2) * sh,
+          z: (Number(rp.z) || 0) * sd,
+          sx,
+          sy,
+          sz,
+          rx: Number(rp.rx) || 0,
+          ry: Number(rp.ry) || 0,
+          rz: Number(rp.rz) || 0,
+          grain: rp.grain || undefined,
+        });
+      }
+
+      const rawJoints = Array.isArray(p.customJoints) ? p.customJoints : [];
+      for (const rj of rawJoints) {
+        addJoint(
+          (Number(rj.x) || 0) * sw,
+          (Number(rj.y) || 0) * sh,
+          (Number(rj.z) || 0) * sd,
+          rj.axis || "x",
+          proj.joineryKey || "confirmat",
+          Number(rj.dia) || 7,
+          Number(rj.len) || 45
+        );
+      }
+    },
   };
 
   // ==================== CUT LIST, HARDWARE, INSTRUCTIONS & 2D NESTING ====================
@@ -2928,7 +2980,7 @@
     };
 
     // 1. Cabinet Doors: vertical bar pulls + concealed cup hinges (warm brass on dark wood, matte black iron on light wood)
-    if (arch === "cabinet_doors") {
+    if (arch === "cabinet_doors" || arch === "custom_parts") {
       const darkWood = project.wood === "walnut" || project.wood === "thermo_pine" || project.wood === "lmdp_anthracite";
       const pullFinish = p.hwFinish || (darkWood ? "brass" : "black_iron");
       const doors = parts.filter((pt) => pt.role === "door" && pt.material !== "acrylic" && pt.z > 0);
@@ -2948,8 +3000,8 @@
       }
     }
 
-    // 2. Drawers (chest_drawers, desk_with_drawers): ONLY front drawer faces get bar pulls + interior side ball-bearing slides
-    if (arch === "chest_drawers" || arch === "desk_with_drawers") {
+    // 2. Drawers (chest_drawers, desk_with_drawers, custom_parts): ONLY front drawer faces get bar pulls + interior side ball-bearing slides
+    if (arch === "chest_drawers" || arch === "desk_with_drawers" || arch === "custom_parts") {
       const drFinish = p.hwFinish || "brass";
       const drawers = parts.filter((pt) => pt.role === "drawer" && pt.sz <= 30 && pt.z > dims.d * 0.18);
       for (const dr of drawers) {

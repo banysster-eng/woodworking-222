@@ -112,13 +112,16 @@
             <div id="creator-photo-previews" class="photo-previews"></div>
           </div>
 
-          <details class="ai-key-details">
-            <summary>🤖 Papildomai: AI Vision API raktas (neprivaloma — be rakto veikia išmanus vietinis variklis)</summary>
-            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-              <input type="password" id="input-gemini-key" placeholder="Gemini API raktas (AIza...)" style="flex:1;min-width:200px;" />
-              <button type="button" class="btn" id="btn-save-api-key">Išsaugoti</button>
+          <div class="ai-key-box" style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:0.82rem;">🤖 AI brėžinių variklis (Gemini / OpenAI)</strong>
+              <span id="ai-key-status-pill" class="mono" style="font-size:0.74rem;color:var(--bp-amber);">Be rakto: tik šablonai</span>
             </div>
-          </details>
+            <div style="display:flex;gap:8px;margin-top:7px;flex-wrap:wrap;">
+              <input type="password" id="input-gemini-key" placeholder="Įklijuokite Gemini (AIza...) arba OpenAI (sk-...) API raktą" style="flex:1;min-width:200px;height:34px;padding:0 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--ink);" />
+              <button type="button" class="btn" id="btn-save-api-key">Aktyvuoti AI</button>
+            </div>
+          </div>
 
           <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;">
             <button type="button" class="btn btn-primary" id="btn-generate-iterations" style="padding:10px 18px;font-size:0.92rem;">

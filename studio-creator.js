@@ -585,85 +585,145 @@
     });
   }
 
-  // Optional Gemini API call when user provides their own API key
+  function extractJsonArray(rawText) {
+    const cleaned = String(rawText || "").trim().replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```\s*$/, "");
+    const start = cleaned.indexOf("[");
+    const end = cleaned.lastIndexOf("]");
+    if (start !== -1 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    return JSON.parse(cleaned);
+  }
+
+  // Real AI CAD Blueprint Generator (Gemini or OpenAI) — creates custom 3D parts & fasteners, not just keywords
   async function generateFiveIterations(text, images, tools) {
     const apiKey = (localStorage.getItem(STORAGE_API_KEY) || "").trim();
     const localIterations = generateFiveIterationsLocal(text, images, tools);
     if (!apiKey) {
-      return { mode: "local", iterations: localIterations };
+      return { mode: "local_no_key", iterations: localIterations };
     }
 
     try {
       const caps = getToolCapabilities(tools);
-      const validArchetypes = Object.keys(window.GeometryEngine.BUILDERS).join(", ");
       const validMaterials = MATERIAL_OPTIONS.map((m) => m.id).join(", ");
-      const prompt = `Esi profesionalus baldų ir medienos gaminių konstruktorius.
+      const prompt = `Esi profesionalus baldų ir medienos gaminių CAD konstruktorius.
 Vartotojo užduotis: "${text || "Sukurti baldą pagal nuotrauką"}"
-Turimi Makita įrankiai: ${caps.listText}
+Turimi įrankiai: ${caps.listText}
 
-Grąžink TIK JSON masyvą su 5 skirtingomis iteracijomis (be jokio papildomo teksto), kur kiekvienas elementas turi:
-{
-  "iterName": "1. ...",
-  "iterTag": "trumpa žyma",
-  "title": "Projekto pavadinimas lietuviškai",
-  "archetype": "vienas iš: ${validArchetypes}",
-  "wood": "vienas iš: ${validMaterials}",
-  "dims": { "w": skaičius_mm, "d": skaičius_mm, "h": skaičius_mm },
-  "boardT": 16 | 18 | 24,
-  "joineryKey": "confirmat" | "bolt" | "minifix" | "dowel" | "pocket",
-  "hwFinish": "black_iron" | "brass" | "steel",
-  "hours": skaičius,
-  "iterNote": "trumpas paaiškinimas lietuviškai"
-}`;
+TAVO UŽDUOTIS: Sukurk 5 skirtingas konstrukcines iteracijas kaip tikrus 3D detalių ir tvirtinimų brėžinius (NE šablonus!).
+Koordinačių sistema (milimetrais):
+- X: nuo -w/2 (kairė) iki +w/2 (dešinė)
+- Y: nuo 0 (grindys) iki h (viršus) — kiekvienos detalės centro Y turi būti >= sy/2!
+- Z: nuo -d/2 (galas/nugara) iki +d/2 (priekis)
+- Kiekviena detalė (box) turi centro koordinates (x, y, z) ir matmenis (sx, sy, sz). Detalės neturi kyboti ore ir neturi persidengti.
 
-      const parts = [{ text: prompt }];
-      for (const img of (images || []).slice(0, 3)) {
-        const m = String(img.dataUrl || "").match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-        if (m) {
-          parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
+Grąžink TIK JSON masyvą su 5 objektais:
+[
+  {
+    "iterName": "1. Standartinis variantas",
+    "iterTag": "trumpa žyma",
+    "title": "Pavadinimas lietuviškai",
+    "wood": "vienas iš: ${validMaterials}",
+    "dims": { "w": 1200, "d": 600, "h": 850 },
+    "boardT": 18,
+    "joineryKey": "confirmat" | "bolt" | "minifix" | "dowel" | "pocket",
+    "hwFinish": "black_iron" | "brass" | "steel",
+    "hours": 5.5,
+    "iterNote": "Konstrukcijos paaiškinimas ir kodėl tinka turimiems įrankiams",
+    "parts": [
+      { "name": "Šoninė siena K", "role": "side", "x": -591, "y": 425, "z": 0, "sx": 18, "sy": 850, "sz": 600, "grain": "y" }
+    ],
+    "joints": [
+      { "x": -591, "y": 841, "z": 250, "axis": "x", "dia": 7, "len": 50 }
+    ]
+  }
+]
+Galimos role reikšmės: "top", "side", "shelf", "leg", "door", "drawer", "back", "rail", "slat", "apron", "panel".
+Būtinai įtrauk visas detales (kojas, šonus, viršų, lentynas, groteles, dureles, stalčius, nugarėlę) ir 8–24 tvirtinimo taškus (joints) varžtams/konfirmatams/kaiščiams.`;
+
+      let rawText = "";
+      if (apiKey.startsWith("sk-")) {
+        // OpenAI Vision / Chat Completions
+        const content = [{ type: "text", text: prompt }];
+        for (const img of (images || []).slice(0, 3)) {
+          if (img.dataUrl) {
+            content.push({ type: "image_url", image_url: { url: img.dataUrl } });
+          }
         }
+        const res = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            temperature: 0.35,
+            messages: [{ role: "user", content }],
+          }),
+        });
+        if (!res.ok) throw new Error("OpenAI API " + res.status);
+        const data = await res.json();
+        rawText = data?.choices?.[0]?.message?.content || "";
+      } else {
+        // Gemini 2.5 Flash
+        const parts = [{ text: prompt }];
+        for (const img of (images || []).slice(0, 3)) {
+          const m = String(img.dataUrl || "").match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+          if (m) {
+            parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
+          }
+        }
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { temperature: 0.35, responseMimeType: "application/json" },
+          }),
+        });
+        if (!res.ok) throw new Error("Gemini API " + res.status);
+        const data = await res.json();
+        rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
       }
 
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { temperature: 0.4, responseMimeType: "application/json" },
-        }),
-      });
-      if (!res.ok) throw new Error("API " + res.status);
-      const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      const parsed = JSON.parse(rawText);
-      if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("Invalid AI array");
+      const parsed = extractJsonArray(rawText);
+      if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("Neteisingas AI JSON atsakymas");
 
       const base = parseDescription(text, images, tools);
       const stamp = Date.now() % 10000;
       const aiIterations = parsed.slice(0, 5).map((item, idx) => {
-        const arch = window.GeometryEngine.BUILDERS[item.archetype] ? item.archetype : base.rule.archetype;
         const mat = MATERIAL_OPTIONS.find((m) => m.id === item.wood) ? item.wood : base.wood;
         const matObj = MATERIAL_OPTIONS.find((m) => m.id === mat) || MATERIAL_OPTIONS[0];
+        const w = Math.max(120, Math.min(4000, Number(item.dims?.w) || base.dims.w));
+        const d = Math.max(80, Math.min(2000, Number(item.dims?.d) || base.dims.d));
+        const h = Math.max(30, Math.min(3000, Number(item.dims?.h) || base.dims.h));
+        const hasCustomParts = Array.isArray(item.parts) && item.parts.length >= 2;
+        const fallbackArch = window.GeometryEngine.BUILDERS[item.archetype] ? item.archetype : base.rule.archetype;
+
         return makeCustomProject(base, {
           id: 9100 + stamp + idx,
           code: `AI-0${idx + 1}`,
-          iterName: item.iterName || `${idx + 1}. AI Variantas`,
-          iterTag: item.iterTag || "AI",
+          iterName: item.iterName || `${idx + 1}. AI Brėžinys`,
+          iterTag: item.iterTag || "AI CAD",
           title: item.title || `${base.rule.titleBase} #${idx + 1}`,
-          archetype: arch,
+          archetype: hasCustomParts ? "custom_parts" : fallbackArch,
           wood: mat,
           isSheet: matObj.sheet,
-          dims: {
-            w: Math.max(120, Math.min(4000, Number(item.dims?.w) || base.dims.w)),
-            d: Math.max(80, Math.min(2000, Number(item.dims?.d) || base.dims.d)),
-            h: Math.max(30, Math.min(3000, Number(item.dims?.h) || base.dims.h)),
-          },
+          dims: { w, d, h },
           boardT: Number(item.boardT) || matObj.defaultT,
           joineryKey: item.joineryKey || base.joineryKey,
           hwFinish: item.hwFinish || base.hwFinish,
           hours: Number(item.hours) || 5,
           iterNote: item.iterNote || "Sugeneruota AI pagal jūsų aprašą, nuotraukas ir Makita įrankius.",
           toolNotes: buildToolNotes(base.caps, item.joineryKey || base.joineryKey, matObj.sheet),
+          extraParams: hasCustomParts ? {
+            customParts: item.parts,
+            customJoints: Array.isArray(item.joints) ? item.joints : [],
+            origW: w,
+            origD: d,
+            origH: h,
+          } : {},
         });
       });
 
@@ -672,8 +732,8 @@ Grąžink TIK JSON masyvą su 5 skirtingomis iteracijomis (be jokio papildomo te
       }
       return { mode: "ai", iterations: aiIterations };
     } catch (err) {
-      console.warn("AI fallback to local hybrid engine:", err);
-      return { mode: "local_fallback", iterations: localIterations, error: err.message };
+      console.warn("AI fallback to local engine:", err);
+      return { mode: "local_error", iterations: localIterations, error: err.message };
     }
   }
 

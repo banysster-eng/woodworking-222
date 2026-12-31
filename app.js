@@ -993,12 +993,28 @@
       handleFiles(e.dataTransfer.files);
     });
 
-    // Optional Gemini API Key
+    // AI API Key (Gemini or OpenAI)
     const apiKeyInput = document.getElementById("input-gemini-key");
+    const aiPill = document.getElementById("ai-key-status-pill");
+    function refreshAiPill() {
+      const k = (localStorage.getItem(SC.STORAGE_API_KEY) || "").trim();
+      if (!aiPill) return;
+      if (!k) {
+        aiPill.textContent = "Be rakto: tik šablonai";
+        aiPill.style.color = "var(--bp-amber)";
+      } else {
+        aiPill.textContent = k.startsWith("sk-") ? "✓ AI Aktyvus (OpenAI)" : "✓ AI Aktyvus (Gemini)";
+        aiPill.style.color = "var(--ok)";
+      }
+    }
     apiKeyInput.value = localStorage.getItem(SC.STORAGE_API_KEY) || "";
+    refreshAiPill();
     document.getElementById("btn-save-api-key").addEventListener("click", () => {
       localStorage.setItem(SC.STORAGE_API_KEY, apiKeyInput.value.trim());
-      document.getElementById("creator-gen-status").textContent = "API raktas išsaugotas.";
+      refreshAiPill();
+      document.getElementById("creator-gen-status").textContent = apiKeyInput.value.trim()
+        ? "AI API raktas išsaugotas ir aktyvuotas!"
+        : "API raktas išvalytas.";
     });
 
     // Generate 5 Iterations
@@ -1009,13 +1025,20 @@
         return;
       }
       const statusEl = document.getElementById("creator-gen-status");
-      statusEl.textContent = "Generuojamos 5 iteracijos ir brėžiniai…";
+      const hasKey = !!(localStorage.getItem(SC.STORAGE_API_KEY) || "").trim();
+      statusEl.textContent = hasKey
+        ? "🤖 AI kuria 5 unikalius CAD brėžinius ir furnitūrą…"
+        : "Generuojami 5 šabloniniai variantai (įveskite AI raktą tikram AI brėžinių kūrimui)…";
 
       const result = await SC.generateFiveIterations(text, uploadedImages, tools);
       generatedIterations = result.iterations;
-      statusEl.textContent = "Paruošta! Pasirinkite iteraciją žemiau.";
+      statusEl.textContent = result.mode === "ai"
+        ? "✓ AI sukūrė 5 unikalius brėžinius!"
+        : result.mode === "local_error"
+          ? `⚠ AI klaida (${result.error}) — parodyti šablonai`
+          : "Paruošta (šabloninis režimas — įveskite AI raktą viršuje, kad brėžinius kurtų AI).";
       document.getElementById("creator-mode-badge").textContent =
-        result.mode === "ai" ? "🤖 AI Vision + Makita profilis" : "⚡ Išmanusis konstruktorius + Makita profilis";
+        result.mode === "ai" ? "🤖 AI CAD Brėžiniai + Makita profilis" : "⚡ Šabloninis režimas (be AI rakto)";
 
       const resultsWrap = document.getElementById("creator-results-wrap");
       resultsWrap.hidden = false;
