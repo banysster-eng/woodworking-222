@@ -295,16 +295,18 @@
     if (!hwList || hwList.length === 0) return "";
 
     const palettePaper = {
-      steel: { fill: "#cbd5e1", stroke: "#334155" },
+      steel: { fill: "#cbd5e1", stroke: "#1e293b" },
       brass: { fill: "#f5d076", stroke: "#92400e" },
       black_iron: { fill: "#475569", stroke: "#0f172a" },
       rubber: { fill: "#334155", stroke: "#0f172a" },
+      dowel_wood: { fill: "#e6b882", stroke: "#854d0e" },
     };
     const paletteDark = {
       steel: { fill: "#64748b", stroke: "#e2e8f0" },
       brass: { fill: "#b45309", stroke: "#fde68a" },
       black_iron: { fill: "#334155", stroke: "#cbd5e1" },
       rubber: { fill: "#1e293b", stroke: "#94a3b8" },
+      dowel_wood: { fill: "#a16207", stroke: "#fde68a" },
     };
     const pal = paperTheme ? palettePaper : paletteDark;
     const camAxis = projView === "front" ? "z" : projView === "side" ? "x" : projView === "top" ? "y" : null;
@@ -340,26 +342,37 @@
 
     return projected.map(({ hw, hull, u0, u1, v0, v1 }) => {
       const style = pal[hw.finish] || pal.steel;
+      const isFastener = hw.kind === "dowel" || hw.kind === "screw" || hw.kind === "bolt" || hw.kind === "minifix";
       const isConcealedInFront = projView === "front" && (
         hw.kind === "slide" ||
         (hw.kind === "hinge" && hw.z < dims.d * 0.35) ||
         (hw.kind === "bracket" && hw.z < 0) ||
         (hw.kind === "hook" && hw.z < -dims.d * 0.25)
       );
-      const sw = isConcealedInFront ? 0.9 : (hw.kind === "bolt" || hw.kind === "screw" ? 0.95 : 1.15);
+      const sw = isConcealedInFront ? 0.9 : (isFastener ? 1.05 : 1.15);
       const fillAttr = isConcealedInFront ? "none" : style.fill;
-      const dashAttr = isConcealedInFront ? ' stroke-dasharray="3.5 2.5" opacity="0.72"' : "";
+      const dashAttr = isConcealedInFront
+        ? ' stroke-dasharray="3.5 2.5" opacity="0.72"'
+        : (isFastener ? ' opacity="0.92"' : "");
       if (hw.shape === "cylinder" && camAxis && (hw.cylAxis || "x") === camAxis) {
         const cx = tx((u0 + u1) / 2);
         const cy = ty((v0 + v1) / 2);
-        const rPx = Math.max(2.0, ((u1 - u0) * scale) / 2);
+        const rPx = Math.max(2.6, ((u1 - u0) * scale) / 2);
         return `<g class="bp-hw-item" data-hw-kind="${hw.kind}">
           <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rPx.toFixed(1)}" fill="${fillAttr}" stroke="${style.stroke}" stroke-width="${sw}"${dashAttr}/>
-          <line x1="${(cx - rPx * 0.65).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + rPx * 0.65).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${style.stroke}" stroke-width="0.65"/>
-          <line x1="${cx.toFixed(1)}" y1="${(cy - rPx * 0.65).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(cy + rPx * 0.65).toFixed(1)}" stroke="${style.stroke}" stroke-width="0.65"/>
+          <line x1="${(cx - rPx * 0.7).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + rPx * 0.7).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${style.stroke}" stroke-width="0.75"/>
+          <line x1="${cx.toFixed(1)}" y1="${(cy - rPx * 0.7).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(cy + rPx * 0.7).toFixed(1)}" stroke="${style.stroke}" stroke-width="0.75"/>
         </g>`;
       }
       const pts = hull.map((p) => `${tx(p.u).toFixed(1)},${ty(p.v).toFixed(1)}`).join(" ");
+      if (isFastener) {
+        const cx = tx((u0 + u1) / 2);
+        const cy = ty((v0 + v1) / 2);
+        return `<g class="bp-hw-item" data-hw-kind="${hw.kind}">
+          <polygon points="${pts}" fill="${fillAttr}" stroke="${style.stroke}" stroke-width="${sw}" stroke-dasharray="2.5 1.5" stroke-linejoin="round" opacity="0.9"/>
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="1.6" fill="${style.stroke}"/>
+        </g>`;
+      }
       return `<polygon class="bp-hw-item" data-hw-kind="${hw.kind}" points="${pts}" fill="${fillAttr}" stroke="${style.stroke}" stroke-width="${sw}" stroke-linejoin="round"${dashAttr}/>`;
     }).join("");
   }

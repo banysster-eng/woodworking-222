@@ -838,6 +838,7 @@
     brass: { base: [0.78, 0.60, 0.24], light: [1.0, 0.90, 0.58], metal: 0.88 },
     black_iron: { base: [0.16, 0.18, 0.21], light: [0.58, 0.62, 0.68], metal: 0.48 },
     rubber: { base: [0.13, 0.14, 0.16], light: [0.34, 0.36, 0.38], metal: 0.10 },
+    dowel_wood: { base: [0.70, 0.46, 0.22], light: [0.88, 0.66, 0.40], metal: 0.08 },
   };
 
   class WoodworkingViewer3D {

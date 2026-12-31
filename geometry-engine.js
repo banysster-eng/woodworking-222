@@ -3173,24 +3173,52 @@
       }
     }
 
-    // 12. Structural fasteners (screws, confirmat bolts, minifix cams, dowels) for Custom Studio & fastener-visible mode
-    if ((project.isCustomStudio || p.showFasteners) && Array.isArray(joints) && joints.length > 0) {
-      const jk = project.joineryKey || "confirmat";
-      const hwFinish = p.hwFinish || "steel";
-      const fName = jk === "confirmat" ? "Konfirmatas Ø7×50 mm"
-        : jk === "minifix" ? "Ekscentrikas Minifix Ø15 mm"
-        : jk === "pocket" ? "Kišeninis medvaržtis Ø4×32 mm"
-        : jk === "dowel" ? "Medinis kaištis Ø8×40 mm"
-        : "Konstrukcinis medvaržtis Ø4.5×50 mm";
-      const fFinish = jk === "dowel" ? "brass" : (jk === "confirmat" ? "steel" : hwFinish);
-      const maxShown = Math.min(joints.length, 48);
+    // 12. Structural fasteners (dowels, screws, confirmat bolts, minifix cams, shelf pins) for ALL projects
+    const effectiveJoints = Array.isArray(joints) ? joints.slice() : [];
+    if (effectiveJoints.length < 4 && parts.length >= 3) {
+      const sides = parts.filter((pt) => pt.role === "side" && pt.sx <= 45);
+      const horizontals = parts.filter((pt) => (pt.role === "top" || pt.role === "bottom" || pt.role === "shelf") && pt.sy <= 45);
+      for (const sd of sides) {
+        for (const hz of horizontals) {
+          const touchesX = Math.abs(Math.abs(sd.x - hz.x) - (hz.sx / 2 + sd.sx / 2)) < 25 || (hz.sx >= dims.w * 0.7 && Math.abs(sd.x) > dims.w * 0.25);
+          if (!touchesX) continue;
+          const jx = sd.x;
+          const jy = hz.y;
+          const zSpan = Math.min(sd.sz, hz.sz) * 0.34;
+          if (hz.role === "shelf") {
+            for (const sz of [-1, 1]) {
+              effectiveJoints.push({ x: jx - Math.sign(jx || 1) * (sd.sx / 2 + 2), y: jy - hz.sy / 2 - 4, z: hz.z + sz * zSpan, axis: "x", type: "pin", dia: 6, len: 18 });
+            }
+          } else {
+            effectiveJoints.push({ x: jx, y: jy, z: hz.z - zSpan, axis: "x", type: project.joineryKey || "confirmat", dia: 7, len: 48 });
+            effectiveJoints.push({ x: jx, y: jy, z: hz.z, axis: "x", type: "dowel", dia: 8, len: 36 });
+            effectiveJoints.push({ x: jx, y: jy, z: hz.z + zSpan, axis: "x", type: project.joineryKey || "confirmat", dia: 7, len: 48 });
+          }
+        }
+      }
+    }
+
+    if (effectiveJoints.length > 0) {
+      const maxShown = Math.min(effectiveJoints.length, 120);
       for (let i = 0; i < maxShown; i++) {
-        const j = joints[i];
+        const j = effectiveJoints[i];
+        const jType = j.type || project.joineryKey || "dowel";
+        const isDowel = jType === "dowel" || jType === "mt" || jType === "biscuit";
+        const isPin = jType === "pin";
+        const isMinifix = jType === "minifix";
+        const fName = isDowel ? "Medinis kaištis Ø8×40 mm"
+          : isPin ? "Lentynos laikiklis / kaištis Ø5 mm"
+          : isMinifix ? "Ekscentrikas Minifix Ø15 mm"
+          : jType === "confirmat" ? "Konfirmatas Ø7×50 mm"
+          : jType === "pocket" ? "Kišeninis medvaržtis Ø4×32 mm"
+          : "Konstrukcinis medvaržtis Ø4.5×50 mm";
+        const fFinish = isDowel ? "dowel_wood" : (isMinifix ? "brass" : (isPin ? "steel" : (p.hwFinish || "steel")));
+        const fKind = isDowel ? "dowel" : (isMinifix ? "minifix" : (isPin ? "bracket" : "screw"));
         const dia = Math.max(7, j.dia || 8);
-        const len = Math.max(22, Math.min(55, j.len || 40));
+        const len = Math.max(18, Math.min(55, j.len || 40));
         const ax = j.axis || "x";
         addHw({
-          kind: jk === "dowel" ? "dowel" : "screw",
+          kind: fKind,
           name: fName,
           finish: fFinish,
           shape: "cylinder",
