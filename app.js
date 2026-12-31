@@ -859,6 +859,36 @@
       });
     }
 
+    const btnAiRefine = document.getElementById("btn-bp-ai-refine");
+    if (btnAiRefine) {
+      btnAiRefine.addEventListener("click", async () => {
+        const proj = state.activeProject;
+        const asm = state.activeAssembly;
+        const SC = window.StudioCreator;
+        if (!proj || !asm || !SC) return;
+        const instr = document.getElementById("bp-ai-refine-input").value.trim();
+        const statusEl = document.getElementById("bp-ai-refine-status");
+        if (!instr) {
+          statusEl.textContent = "Įrašykite, ką pridėti ar pakeisti.";
+          return;
+        }
+        statusEl.textContent = "🤖 AI permąsto ir perkuria brėžinį…";
+        btnAiRefine.disabled = true;
+        try {
+          const updatedProj = await SC.refineProjectWithAI(proj, asm, instr, SC.loadTools());
+          state.activeProject = updatedProj;
+          state.customDims = null;
+          assemblyCache.delete(updatedProj.id);
+          rebuildActiveAssembly(false);
+          statusEl.textContent = "✓ Brėžinys perkurtas per AI!";
+        } catch (err) {
+          statusEl.textContent = "⚠ " + (err.message || "AI klaida");
+        } finally {
+          btnAiRefine.disabled = false;
+        }
+      });
+    }
+
     initCreatorStudio();
 
     if ("serviceWorker" in navigator) {

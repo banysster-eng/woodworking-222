@@ -585,17 +585,120 @@
     });
   }
 
-  function extractJsonArray(rawText) {
-    const cleaned = String(rawText || "").trim().replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```\s*$/, "");
-    const start = cleaned.indexOf("[");
-    const end = cleaned.lastIndexOf("]");
-    if (start !== -1 && end > start) {
-      return JSON.parse(cleaned.slice(start, end + 1));
+  function extractJsonPayload(rawText) {
+    const cleaned = String(rawText || "").trim()
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/```\s*$/, "")
+      .trim();
+    try {
+      const direct = JSON.parse(cleaned);
+      if (Array.isArray(direct)) return direct;
+      if (direct && typeof direct === "object") {
+        if (Array.isArray(direct.iterations)) return direct.iterations;
+        if (Array.isArray(direct.variants)) return direct.variants;
+        return direct;
+      }
+    } catch (_) {}
+    const startArr = cleaned.indexOf("[");
+    const endArr = cleaned.lastIndexOf("]");
+    const startObj = cleaned.indexOf("{");
+    const endObj = cleaned.lastIndexOf("}");
+    if (startObj !== -1 && (startArr === -1 || startObj < startArr) && endObj > startObj) {
+      const obj = JSON.parse(cleaned.slice(startObj, endObj + 1));
+      if (Array.isArray(obj.iterations)) return obj.iterations;
+      return obj;
     }
-    return JSON.parse(cleaned);
+    if (startArr !== -1 && endArr > startArr) {
+      return JSON.parse(cleaned.slice(startArr, endArr + 1));
+    }
+    throw new Error("AI negrąžino validaus JSON");
   }
 
-  // Real AI CAD Blueprint Generator (Gemini or OpenAI) — creates custom 3D parts & fasteners, not just keywords
+  async function callAIProvider(prompt, images, apiKey) {
+    if (apiKey.startsWith("sk-")) {
+      const content = [{ type: "text", text: prompt }];
+      for (const img of (images || []).slice(0, 3)) {
+        if (img.dataUrl) content.push({ type: "image_url", image_url: { url: img.dataUrl } });
+      }
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
+        body: JSON.stringify({ model: "gpt-4o-mini", temperature: 0.35, messages: [{ role: "user", content }] }),
+      });
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => "");
+        throw new Error(`OpenAI ${res.status}: ${errBody.slice(0, 120)}`);
+      }
+      const data = await res.json();
+      return data?.choices?.[0]?.message?.content || "";
+    }
+
+    const parts = [{ text: prompt }];
+    for (const img of (images || []).slice(0, 3)) {
+      const m = String(img.dataUrl || "").match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+      if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
+    }
+
+    const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+    let lastErr = "Gemini klaida";
+    for (const model of models) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { temperature: 0.35, responseMimeType: "application/json" },
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      }
+      const errBody = await res.text().catch(() => "");
+      lastErr = `Gemini ${res.status}: ${errBody.slice(0, 120)}`;
+      if (res.status !== 404) break;
+    }
+    throw new Error(lastErr);
+  }
+
+  function buildAiProjectFromItem(base, item, idx, stamp) {
+    const mat = MATERIAL_OPTIONS.find((m) => m.id === item.wood) ? item.wood : base.wood;
+    const matObj = MATERIAL_OPTIONS.find((m) => m.id === mat) || MATERIAL_OPTIONS[0];
+    const w = Math.max(120, Math.min(4000, Number(item.dims?.w) || base.dims.w));
+    const d = Math.max(80, Math.min(2000, Number(item.dims?.d) || base.dims.d));
+    const h = Math.max(30, Math.min(3000, Number(item.dims?.h) || base.dims.h));
+    const hasCustomParts = Array.isArray(item.parts) && item.parts.length >= 2;
+    const fallbackArch = window.GeometryEngine.BUILDERS[item.archetype] ? item.archetype : base.rule.archetype;
+
+    return makeCustomProject(base, {
+      id: 9100 + stamp + idx,
+      code: `AI-0${idx + 1}`,
+      iterName: item.iterName || `${idx + 1}. AI Brėžinys`,
+      iterTag: item.iterTag || "AI CAD",
+      title: item.title || `${base.rule.titleBase} #${idx + 1}`,
+      archetype: hasCustomParts ? "custom_parts" : fallbackArch,
+      wood: mat,
+      isSheet: matObj.sheet,
+      dims: { w, d, h },
+      boardT: Number(item.boardT) || matObj.defaultT,
+      joineryKey: item.joineryKey || base.joineryKey,
+      hwFinish: item.hwFinish || base.hwFinish,
+      hours: Number(item.hours) || 5,
+      iterNote: item.iterNote || "Sugeneruota AI pagal jūsų aprašą, nuotraukas ir Makita įrankius.",
+      toolNotes: buildToolNotes(base.caps, item.joineryKey || base.joineryKey, matObj.sheet),
+      extraParams: hasCustomParts ? {
+        customParts: item.parts,
+        customJoints: Array.isArray(item.joints) ? item.joints : [],
+        customHardware: Array.isArray(item.hardware) ? item.hardware : [],
+        origW: w,
+        origD: d,
+        origH: h,
+      } : {},
+    });
+  }
+
+  // Real AI CAD Blueprint Generator (Gemini or OpenAI) — creates custom 3D parts, fasteners & hardware from scratch
   async function generateFiveIterations(text, images, tools) {
     const apiKey = (localStorage.getItem(STORAGE_API_KEY) || "").trim();
     const localIterations = generateFiveIterationsLocal(text, images, tools);
@@ -610,12 +713,14 @@
 Vartotojo užduotis: "${text || "Sukurti baldą pagal nuotrauką"}"
 Turimi įrankiai: ${caps.listText}
 
-TAVO UŽDUOTIS: Sukurk 5 skirtingas konstrukcines iteracijas kaip tikrus 3D detalių ir tvirtinimų brėžinius (NE šablonus!).
+TAVO UŽDUOTIS: Sukurk 5 skirtingas konstrukcines iteracijas nuo nulio kaip tikrus 3D detalių, tvirtinimų ir furnitūros brėžinius (NE naudok jokių šablonų!).
+Įtrauk VISAS vartotojo paminėtas papildomas dalis (pvz., stalčius, ratukus, groteles, vystymo lentą, lentynas, dureles, nugarėlę ir t. t.).
+
 Koordinačių sistema (milimetrais):
 - X: nuo -w/2 (kairė) iki +w/2 (dešinė)
 - Y: nuo 0 (grindys) iki h (viršus) — kiekvienos detalės centro Y turi būti >= sy/2!
 - Z: nuo -d/2 (galas/nugara) iki +d/2 (priekis)
-- Kiekviena detalė (box) turi centro koordinates (x, y, z) ir matmenis (sx, sy, sz). Detalės neturi kyboti ore ir neturi persidengti.
+- Kiekviena detalė (parts) turi: name, role, x, y, z, sx, sy, sz, grain ("x"|"y"|"z").
 
 Grąžink TIK JSON masyvą su 5 objektais:
 [
@@ -629,112 +734,77 @@ Grąžink TIK JSON masyvą su 5 objektais:
     "joineryKey": "confirmat" | "bolt" | "minifix" | "dowel" | "pocket",
     "hwFinish": "black_iron" | "brass" | "steel",
     "hours": 5.5,
-    "iterNote": "Konstrukcijos paaiškinimas ir kodėl tinka turimiems įrankiams",
+    "iterNote": "Konstrukcijos paaiškinimas lietuviškai",
     "parts": [
       { "name": "Šoninė siena K", "role": "side", "x": -591, "y": 425, "z": 0, "sx": 18, "sy": 850, "sz": 600, "grain": "y" }
     ],
     "joints": [
       { "x": -591, "y": 841, "z": 250, "axis": "x", "dia": 7, "len": 50 }
+    ],
+    "hardware": [
+      { "kind": "caster", "name": "Ratukas su stabdžiu", "finish": "rubber", "shape": "cylinder", "cylAxis": "x", "x": -550, "y": 25, "z": 250, "sx": 24, "sy": 50, "sz": 50 }
     ]
   }
 ]
-Galimos role reikšmės: "top", "side", "shelf", "leg", "door", "drawer", "back", "rail", "slat", "apron", "panel".
-Būtinai įtrauk visas detales (kojas, šonus, viršų, lentynas, groteles, dureles, stalčius, nugarėlę) ir 8–24 tvirtinimo taškus (joints) varžtams/konfirmatams/kaiščiams.`;
+Galimos role reikšmės: "top", "side", "shelf", "leg", "door", "drawer", "back", "rail", "slat", "apron", "panel".`;
 
-      let rawText = "";
-      if (apiKey.startsWith("sk-")) {
-        // OpenAI Vision / Chat Completions
-        const content = [{ type: "text", text: prompt }];
-        for (const img of (images || []).slice(0, 3)) {
-          if (img.dataUrl) {
-            content.push({ type: "image_url", image_url: { url: img.dataUrl } });
-          }
-        }
-        const res = await fetch("https://api.openai.com/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({
-            model: "gpt-4o-mini",
-            temperature: 0.35,
-            messages: [{ role: "user", content }],
-          }),
-        });
-        if (!res.ok) throw new Error("OpenAI API " + res.status);
-        const data = await res.json();
-        rawText = data?.choices?.[0]?.message?.content || "";
-      } else {
-        // Gemini 2.5 Flash
-        const parts = [{ text: prompt }];
-        for (const img of (images || []).slice(0, 3)) {
-          const m = String(img.dataUrl || "").match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-          if (m) {
-            parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
-          }
-        }
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { temperature: 0.35, responseMimeType: "application/json" },
-          }),
-        });
-        if (!res.ok) throw new Error("Gemini API " + res.status);
-        const data = await res.json();
-        rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      }
-
-      const parsed = extractJsonArray(rawText);
-      if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("Neteisingas AI JSON atsakymas");
+      const rawText = await callAIProvider(prompt, images, apiKey);
+      const parsed = extractJsonPayload(rawText);
+      const arr = Array.isArray(parsed) ? parsed : [parsed];
+      if (arr.length === 0) throw new Error("AI negrąžino iteracijų");
 
       const base = parseDescription(text, images, tools);
       const stamp = Date.now() % 10000;
-      const aiIterations = parsed.slice(0, 5).map((item, idx) => {
-        const mat = MATERIAL_OPTIONS.find((m) => m.id === item.wood) ? item.wood : base.wood;
-        const matObj = MATERIAL_OPTIONS.find((m) => m.id === mat) || MATERIAL_OPTIONS[0];
-        const w = Math.max(120, Math.min(4000, Number(item.dims?.w) || base.dims.w));
-        const d = Math.max(80, Math.min(2000, Number(item.dims?.d) || base.dims.d));
-        const h = Math.max(30, Math.min(3000, Number(item.dims?.h) || base.dims.h));
-        const hasCustomParts = Array.isArray(item.parts) && item.parts.length >= 2;
-        const fallbackArch = window.GeometryEngine.BUILDERS[item.archetype] ? item.archetype : base.rule.archetype;
-
-        return makeCustomProject(base, {
-          id: 9100 + stamp + idx,
-          code: `AI-0${idx + 1}`,
-          iterName: item.iterName || `${idx + 1}. AI Brėžinys`,
-          iterTag: item.iterTag || "AI CAD",
-          title: item.title || `${base.rule.titleBase} #${idx + 1}`,
-          archetype: hasCustomParts ? "custom_parts" : fallbackArch,
-          wood: mat,
-          isSheet: matObj.sheet,
-          dims: { w, d, h },
-          boardT: Number(item.boardT) || matObj.defaultT,
-          joineryKey: item.joineryKey || base.joineryKey,
-          hwFinish: item.hwFinish || base.hwFinish,
-          hours: Number(item.hours) || 5,
-          iterNote: item.iterNote || "Sugeneruota AI pagal jūsų aprašą, nuotraukas ir Makita įrankius.",
-          toolNotes: buildToolNotes(base.caps, item.joineryKey || base.joineryKey, matObj.sheet),
-          extraParams: hasCustomParts ? {
-            customParts: item.parts,
-            customJoints: Array.isArray(item.joints) ? item.joints : [],
-            origW: w,
-            origD: d,
-            origH: h,
-          } : {},
-        });
-      });
-
+      const aiIterations = arr.slice(0, 5).map((item, idx) => buildAiProjectFromItem(base, item, idx, stamp));
       while (aiIterations.length < 5) {
-        aiIterations.push(localIterations[aiIterations.length]);
+        aiIterations.push(buildAiProjectFromItem(base, arr[arr.length - 1], aiIterations.length, stamp));
       }
       return { mode: "ai", iterations: aiIterations };
     } catch (err) {
-      console.warn("AI fallback to local engine:", err);
+      console.warn("AI error:", err);
       return { mode: "local_error", iterations: localIterations, error: err.message };
     }
+  }
+
+  // Rethink and rebuild the entire active drawing from scratch with AI based on a follow-up instruction
+  async function refineProjectWithAI(project, assembly, instruction, tools) {
+    const apiKey = (localStorage.getItem(STORAGE_API_KEY) || "").trim();
+    if (!apiKey) {
+      throw new Error("Įveskite Gemini arba OpenAI API raktą Kūrimo studijoje, kad AI galėtų perdaryti brėžinį.");
+    }
+    const caps = getToolCapabilities(tools);
+    const validMaterials = MATERIAL_OPTIONS.map((m) => m.id).join(", ");
+    const currentParts = (assembly?.parts || []).slice(0, 45).map((pt) => ({
+      name: pt.name, role: pt.role, x: pt.x, y: pt.y, z: pt.z, sx: pt.sx, sy: pt.sy, sz: pt.sz, grain: pt.grain
+    }));
+
+    const prompt = `Esi profesionalus baldų CAD konstruktorius. Permąstyk ir perkurk visą šį brėžinį iš naujo pagal naują vartotojo reikalavimą!
+Dabartinis gaminys: "${project.title}" (${assembly.dims.w}×${assembly.dims.d}×${assembly.dims.h} mm, medžiaga: ${project.wood}).
+Dabartinės detalės: ${JSON.stringify(currentParts)}
+Turimi įrankiai: ${caps.listText}
+
+NAUJAS VARTOTOJO REIKALAVIMAS (ką pridėti / pakeisti): "${instruction}"
+
+Grąžink TIK vieną JSON objektą (be masyvo ir be papildomo teksto):
+{
+  "title": "Atnaujintas pavadinimas lietuviškai",
+  "wood": "vienas iš: ${validMaterials}",
+  "dims": { "w": skaičius_mm, "d": skaičius_mm, "h": skaičius_mm },
+  "boardT": 18,
+  "joineryKey": "confirmat" | "bolt" | "minifix" | "dowel" | "pocket",
+  "hwFinish": "black_iron" | "brass" | "steel",
+  "hours": 6.0,
+  "iterNote": "Kas pakeista ir pridėta",
+  "parts": [ { "name": "...", "role": "...", "x": 0, "y": 0, "z": 0, "sx": 18, "sy": 100, "sz": 100, "grain": "y" } ],
+  "joints": [ { "x": 0, "y": 0, "z": 0, "axis": "x", "dia": 7, "len": 50 } ],
+  "hardware": [ { "kind": "caster|handle|hinge|bracket", "name": "...", "finish": "steel|brass|black_iron|rubber", "shape": "box|cylinder", "cylAxis": "x|y|z", "x": 0, "y": 0, "z": 0, "sx": 20, "sy": 20, "sz": 20 } ]
+}`;
+
+    const rawText = await callAIProvider(prompt, [], apiKey);
+    const parsed = extractJsonPayload(rawText);
+    const item = Array.isArray(parsed) ? parsed[0] : parsed;
+    const base = parseDescription(instruction, [], tools);
+    return buildAiProjectFromItem(base, item, 0, Date.now() % 10000);
   }
 
   window.StudioCreator = {
@@ -748,5 +818,6 @@ Būtinai įtrauk visas detales (kojas, šonus, viršų, lentynas, groteles, dure
     getToolCapabilities,
     analyzeImageFile,
     generateFiveIterations,
+    refineProjectWithAI,
   };
 })();

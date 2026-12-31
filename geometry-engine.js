@@ -3205,6 +3205,25 @@
       }
     }
 
+    // 13. AI-designed custom hardware (casters, handles, brackets, hinges, rods, etc.)
+    if (Array.isArray(p.customHardware)) {
+      for (const hw of p.customHardware) {
+        addHw({
+          kind: hw.kind || "bracket",
+          name: hw.name || "AI Furnitūra",
+          finish: hw.finish || p.hwFinish || "steel",
+          shape: hw.shape === "cylinder" ? "cylinder" : "box",
+          cylAxis: hw.cylAxis || "y",
+          x: Number(hw.x) || 0,
+          y: Number(hw.y) || 20,
+          z: Number(hw.z) || 0,
+          sx: Math.max(6, Number(hw.sx) || 20),
+          sy: Math.max(6, Number(hw.sy) || 20),
+          sz: Math.max(6, Number(hw.sz) || 20),
+        });
+      }
+    }
+
     return items;
   }
 
