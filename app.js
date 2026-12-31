@@ -25,6 +25,7 @@
     bpPanX: 0,
     bpPanY: 0,
     selectedCode: null,
+    activeStage: "all",
   };
 
   const assemblyCache = new Map();
@@ -129,6 +130,7 @@
     state.activeProject = proj;
     state.customDims = null;
     state.selectedCode = null;
+    state.activeStage = "all";
     state.bpZoom = 1;
     state.bpPanX = 0;
     state.bpPanY = 0;
@@ -148,6 +150,49 @@
   function closeProjectStudio() {
     document.getElementById("studio-backdrop").classList.remove("open");
     document.body.classList.remove("modal-open");
+  }
+
+  function getStagedAssembly(asm) {
+    if (!asm || state.activeStage === "all" || !asm.project || !Array.isArray(asm.project.stageDefs)) {
+      return asm;
+    }
+    const st = state.activeStage;
+    const matchPart = (pt) => {
+      if (st === "1") return pt.stage === 1;
+      if (st === "2") return pt.stage === 2;
+      if (st === "3") return pt.stage === 1 || pt.stage === 2;
+      if (st === "4") return pt.stage === 4 || (pt.stage === 2 && pt.role === "panel");
+      return true;
+    };
+    const matchHw = (hw) => {
+      if (st === "1") return hw.stage === 1;
+      if (st === "2") return hw.stage === 2;
+      if (st === "3") return hw.stage === 1 || hw.stage === 2;
+      if (st === "4") return hw.stage === 4 || hw.kind === "handle" || hw.kind === "handle_post" || (hw.stage === 2 && hw.kind === "dowel");
+      return true;
+    };
+    return Object.assign({}, asm, {
+      parts: asm.parts.filter(matchPart),
+      joints: asm.joints.filter(matchPart),
+      hardwareVisuals: (asm.hardwareVisuals || []).filter(matchHw),
+    });
+  }
+
+  function renderStagePills(proj) {
+    const defs = proj && Array.isArray(proj.stageDefs) ? proj.stageDefs : null;
+    ["bp-stage-pills", "3d-stage-pills"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!defs) {
+        el.hidden = true;
+        el.innerHTML = "";
+        return;
+      }
+      el.hidden = false;
+      el.innerHTML = defs.map((d) => `
+        <button type="button" class="pill-btn" data-stage="${d.id}" data-active="${state.activeStage === d.id}">${d.label}</button>
+      `).join("");
+    });
   }
 
   function syncBpEditorInputs(proj, asm) {
@@ -187,6 +232,7 @@
     favBtn.textContent = isFav ? "★" : "☆";
     favBtn.style.color = isFav ? "#fbbf24" : "";
 
+    renderStagePills(proj);
     syncBpEditorInputs(proj, asm);
     renderBlueprintPane();
     renderCutAndNestPane();
@@ -195,7 +241,7 @@
 
     if (viewer3D) {
       viewer3D.selectedCode = state.selectedCode;
-      viewer3D.setAssembly(asm, keep3DCam);
+      viewer3D.setAssembly(getStagedAssembly(asm), keep3DCam);
       if (state.activeTab === "3d") viewer3D.resize();
     }
   }
@@ -225,6 +271,7 @@
   function renderBlueprintPane() {
     const asm = state.activeAssembly;
     if (!asm) return;
+    const stagedAsm = getStagedAssembly(asm);
     const isMobile = window.innerWidth <= 768;
     const panLayer = document.getElementById("bp-pan-layer");
     const viewport = document.getElementById("bp-viewport");
@@ -241,9 +288,9 @@
 
     if (state.bpView === "quad") {
       panLayer.style.transform = "none";
-      panLayer.innerHTML = window.Blueprint2D.renderQuadSheetSVG(asm, opts);
+      panLayer.innerHTML = window.Blueprint2D.renderQuadSheetSVG(stagedAsm, opts);
     } else {
-      panLayer.innerHTML = window.Blueprint2D.renderSingleProjectionSVG(asm, state.bpView, opts);
+      panLayer.innerHTML = window.Blueprint2D.renderSingleProjectionSVG(stagedAsm, state.bpView, opts);
       applyBpTransform();
     }
 
@@ -662,6 +709,21 @@
     document.getElementById("btn-bp-zoom-reset").addEventListener("click", () => {
       state.bpZoom = 1; state.bpPanX = 0; state.bpPanY = 0;
       applyBpTransform();
+    });
+
+    ["bp-stage-pills", "3d-stage-pills"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-stage]");
+        if (!btn || !state.activeAssembly) return;
+        state.activeStage = btn.dataset.stage || "all";
+        renderStagePills(state.activeProject);
+        renderBlueprintPane();
+        if (viewer3D) {
+          viewer3D.setAssembly(getStagedAssembly(state.activeAssembly), true);
+        }
+      });
     });
 
     document.getElementById("bp-parts-list").addEventListener("click", (e) => {

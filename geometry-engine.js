@@ -86,6 +86,7 @@
         cutW,
         cutT,
         bevelDeg,
+        stage: opts.stage || null,
         eaveFrac: opts.eaveFrac || 0,
         explodeVec: [ex, ey, ez],
         holes: opts.holes || [],
@@ -110,7 +111,7 @@
       }, extra || {}));
     }
 
-    function addJoint(x, y, z, axis, type, dia, len) {
+    function addJoint(x, y, z, axis, type, dia, len, stage) {
       joints.push({
         x: round1(x),
         y: round1(y),
@@ -119,6 +120,7 @@
         type: type || project.joineryKey || "dowel",
         dia: dia || 8,
         len: len || 36,
+        stage: stage || null,
       });
     }
 
@@ -2832,6 +2834,8 @@
           ry: Number(rp.ry) || 0,
           rz: Number(rp.rz) || 0,
           grain: rp.grain || undefined,
+          bevelDeg: rp.bevelDeg || 0,
+          stage: rp.stage || null,
         });
       }
 
@@ -2842,9 +2846,10 @@
           (Number(rj.y) || 0) * sh,
           (Number(rj.z) || 0) * sd,
           rj.axis || "x",
-          proj.joineryKey || "confirmat",
+          rj.type || proj.joineryKey || "confirmat",
           Number(rj.dia) || 7,
-          Number(rj.len) || 45
+          Number(rj.len) || 45,
+          rj.stage || null
         );
       }
     },
@@ -3007,9 +3012,9 @@
       for (const dr of drawers) {
         const hLen = clamp(Math.round(dr.sx * 0.26), 96, 160);
         const fz = dr.z + dr.sz / 2;
-        addHw({ kind: "handle", name: "Stalčiaus rankenėlė", finish: drFinish, shape: "cylinder", cylAxis: "x", x: dr.x, y: dr.y, z: fz + 18, sx: hLen, sy: 11, sz: 11 });
+        addHw({ kind: "handle", stage: dr.stage || null, name: "Stalčiaus rankenėlė", finish: drFinish, shape: "cylinder", cylAxis: "x", x: dr.x, y: dr.y, z: fz + 18, sx: hLen, sy: 11, sz: 11 });
         for (const sx of [-1, 1]) {
-          addHw({ kind: "handle_post", name: "Rankenėlės kojelė", finish: drFinish, shape: "cylinder", cylAxis: "z", x: dr.x + sx * (hLen * 0.38), y: dr.y, z: fz + 9, sx: 8, sy: 8, sz: 18 });
+          addHw({ kind: "handle_post", stage: dr.stage || null, name: "Rankenėlės kojelė", finish: drFinish, shape: "cylinder", cylAxis: "z", x: dr.x + sx * (hLen * 0.38), y: dr.y, z: fz + 9, sx: 8, sy: 8, sz: 18 });
         }
         if (!p.noDrawerSlides) {
           const slideLen = Math.min(dims.d - 64, Math.max(160, Math.round(dims.d * 0.68)));
@@ -3221,6 +3226,7 @@
         const ax = j.axis || "x";
         addHw({
           kind: fKind,
+          stage: j.stage || null,
           name: fName,
           finish: fFinish,
           shape: "cylinder",
@@ -3240,6 +3246,7 @@
       for (const hw of p.customHardware) {
         addHw({
           kind: hw.kind || "bracket",
+          stage: hw.stage || null,
           name: hw.name || "AI Furnitūra",
           finish: hw.finish || p.hwFinish || "steel",
           shape: hw.shape === "cylinder" ? "cylinder" : "box",
@@ -3446,7 +3453,8 @@
       },
     ];
 
-    return { hw, steps };
+    const finalSteps = Array.isArray(project.customSteps) && project.customSteps.length > 0 ? project.customSteps : steps;
+    return { hw, steps: finalSteps };
   }
 
   function buildProjectAssembly(project, customDims) {

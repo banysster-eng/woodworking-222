@@ -32,6 +32,7 @@
         parts.push({
           name: "Kampinė koja (2×18 mm MDF, R4 suapvalinti kampai)",
           role: "leg",
+          stage: 1,
           x: sx * px,
           y: (postStartY + mainTop) / 2,
           z: sz * pz,
@@ -43,16 +44,17 @@
         });
 
         // Matte black M6x50 bolts + Ø8x40 wooden dowels at top & bottom rails
-        joints.push({ x: sx * (px - postT / 2), y: topY + railH / 2, z: sz * pz, axis: "x", type: "bolt", dia: 7, len: 48 });
-        joints.push({ x: sx * (px - postT / 2), y: topY + railH / 2 - 14, z: sz * pz, axis: "x", type: "dowel", dia: 8, len: 36 });
-        joints.push({ x: sx * (px - postT / 2), y: botRailY + railH / 2, z: sz * pz, axis: "x", type: "bolt", dia: 7, len: 48 });
-        joints.push({ x: sx * px, y: topY + railH / 2, z: sz * (pz - postT / 2), axis: "z", type: "bolt", dia: 7, len: 48 });
-        joints.push({ x: sx * px, y: botRailY + railH / 2, z: sz * (pz - postT / 2), axis: "z", type: "bolt", dia: 7, len: 48 });
-        joints.push({ x: sx * px, y: botRailY + railH / 2 + 14, z: sz * (pz - postT / 2), axis: "z", type: "dowel", dia: 8, len: 36 });
+        joints.push({ stage: 1, x: sx * (px - postT / 2), y: topY + railH / 2, z: sz * pz, axis: "x", type: "bolt", dia: 7, len: 48 });
+        joints.push({ stage: 1, x: sx * (px - postT / 2), y: topY + railH / 2 - 14, z: sz * pz, axis: "x", type: "dowel", dia: 8, len: 36 });
+        joints.push({ stage: 1, x: sx * (px - postT / 2), y: botRailY + railH / 2, z: sz * pz, axis: "x", type: "bolt", dia: 7, len: 48 });
+        joints.push({ stage: 1, x: sx * px, y: topY + railH / 2, z: sz * (pz - postT / 2), axis: "z", type: "bolt", dia: 7, len: 48 });
+        joints.push({ stage: 1, x: sx * px, y: botRailY + railH / 2, z: sz * (pz - postT / 2), axis: "z", type: "bolt", dia: 7, len: 48 });
+        joints.push({ stage: 1, x: sx * px, y: botRailY + railH / 2 + 14, z: sz * (pz - postT / 2), axis: "z", type: "dowel", dia: 8, len: 36 });
 
         // Matte black metal corner L-bracket under mattress frame
         hardware.push({
           kind: "bracket",
+          stage: 2,
           name: "Juodas matinis kampainis (L-laikiklis)",
           finish: "black_iron",
           shape: "box",
@@ -74,6 +76,7 @@
         parts.push({
           name: "Art Deco galvūgalio / kojūgalio skydas (R4 briaunos)",
           role: "side",
+          stage: 1,
           x: ex,
           y: (endStartY + mainTop) / 2,
           z: 0,
@@ -88,6 +91,7 @@
           parts.push({
             name: "Art Deco suapvalinta karūna (R6 kampai)",
             role: "top",
+            stage: 1,
             x: ex,
             y: mainTop + crownH / 2,
             z: 0,
@@ -101,6 +105,7 @@
             parts.push({
               name: "Art Deco piliastras (suapvalintas R3)",
               role: "slat",
+              stage: 1,
               x: ex + sx * (t / 2 + 4),
               y: (botRailY + mainTop) / 2,
               z: fz,
@@ -115,13 +120,13 @@
       } else {
         parts.push({
           name: "Galinis viršutinis bėgis (R4 briaunos)",
-          role: "rail",
+          role: "rail", stage: 1,
           x: ex, y: topY + railH / 2, z: 0,
           sx: t, sy: railH, sz: inD, grain: "z", bevelDeg: 4,
         });
         parts.push({
           name: "Galinis apatinis bėgis (R4 briaunos)",
-          role: "rail",
+          role: "rail", stage: 1,
           x: ex, y: botRailY + railH / 2, z: 0,
           sx: t, sy: railH, sz: inD, grain: "z", bevelDeg: 4,
         });
@@ -132,7 +137,7 @@
           const zc = -inD / 2 + gap * (i + 1) + i * slatW + slatW / 2;
           parts.push({
             name: "Galinės grotelės strypas (R3)",
-            role: "slat",
+            role: "slat", stage: 1,
             x: ex, y: (botRailY + railH + topY) / 2, z: zc,
             sx: 16, sy: topY - (botRailY + railH), sz: slatW, grain: "y", bevelDeg: 3,
           });
@@ -146,13 +151,13 @@
       const rz = sz * (D / 2 - postT / 2);
       parts.push({
         name: sz > 0 ? "Priekinis viršutinis bėgis (R4 briaunos)" : "Galinis viršutinis bėgis (R4 briaunos)",
-        role: "rail",
+        role: "rail", stage: 1,
         x: 0, y: topY + railH / 2, z: rz,
         sx: inW, sy: railH, sz: t, grain: "x", bevelDeg: 4,
       });
       parts.push({
         name: sz > 0 ? "Priekinis apatinis bėgis (R4 briaunos)" : "Galinis apatinis bėgis (R4 briaunos)",
-        role: "rail",
+        role: "rail", stage: 1,
         x: 0, y: botRailY + railH / 2, z: rz,
         sx: inW, sy: railH, sz: t, grain: "x", bevelDeg: 4,
       });
@@ -165,7 +170,7 @@
         const xc = -inW / 2 + gap * (i + 1) + i * slatW + slatW / 2;
         parts.push({
           name: "Apsauginės grotelės strypas (R3)",
-          role: "slat",
+          role: "slat", stage: 1,
           x: xc, y: (botRailY + railH + topY) / 2, z: rz,
           sx: slatW, sy: topY - (botRailY + railH), sz: 16, grain: "y", bevelDeg: 3,
         });
@@ -177,17 +182,17 @@
       const fz = D / 2 - postT / 2;
       parts.push({
         name: "Pažemintas apsauginis bortelis (R6 kampai)",
-        role: "rail",
+        role: "rail", stage: 1,
         x: -inW * 0.18, y: mattY + 130, z: fz,
         sx: inW * 0.64, sy: 180, sz: t, grain: "x", bevelDeg: 6,
       });
     }
 
-    // 4. Mattress Frame + Support Slats (clear of rails & drawers)
+    // 4. Mattress Frame + Support Slats (Stage 2: Apačia)
     for (const sz of [-1, 1]) {
       parts.push({
         name: "Čiužinio rėmo sija",
-        role: "apron",
+        role: "apron", stage: 2,
         x: 0, y: mattY - 14, z: sz * (D / 2 - postT - 13),
         sx: inW, sy: 28, sz: 22, grain: "x",
       });
@@ -198,7 +203,7 @@
       const bx = -baseSpan / 2 + 26 + i * ((baseSpan - 52) / (nBase - 1));
       parts.push({
         name: "Čiužinio dugno grotelė",
-        role: "shelf",
+        role: "shelf", stage: 2,
         x: bx, y: mattY + 8, z: 0,
         sx: 52, sy: 16, sz: inD, grain: "z",
       });
@@ -209,14 +214,14 @@
       for (const sz of [-1, 1]) {
         parts.push({
           name: "Art Deco cokolio juosta",
-          role: "apron",
+          role: "apron", stage: 2,
           x: 0, y: botRailY / 2, z: sz * (D / 2 - postT / 2),
           sx: inW, sy: botRailY, sz: t, grain: "x",
         });
       }
     }
 
-    // 6. 2 Wheeled Under-Crib Drawers + Spill-Proof Top Cover Panel (no slides, rolls on floor casters, sealed from liquids above)
+    // 6. 2 Wheeled Under-Crib Drawers (Stage 4) + Spill-Proof Top Cover Panel (Stage 2)
     if (opts.hasDrawers) {
       const drFrontH = 190; // Y = 28..218 (4 mm gap below protective cover at Y=222..236)
       const drFrontY = 28 + drFrontH / 2;
@@ -228,65 +233,62 @@
       const boxD = frontBackZ - backOuterZ;
       const boxZ = (frontBackZ + backOuterZ) / 2;
 
-      // Full-width spill-proof top cover panel above drawers (Y = 222..236, right under botRailY = 236)
+      // Full-width spill-proof top cover panel above drawers (Stage 2: Apačia)
       parts.push({
         name: "Apsauginis viršutinis skydas virš stalčių (nuo skysčių)",
-        role: "panel",
+        role: "panel", stage: 2,
         x: 0, y: 229, z: 0,
         sx: inW, sy: 14, sz: inD, grain: "x",
       });
       for (const sx of [-1, 1]) {
-        joints.push({ x: sx * (inW / 2), y: 229, z: -inD * 0.3, axis: "x", type: "dowel", dia: 8, len: 36 });
-        joints.push({ x: sx * (inW / 2), y: 229, z: inD * 0.3, axis: "x", type: "dowel", dia: 8, len: 36 });
+        joints.push({ stage: 2, x: sx * (inW / 2), y: 229, z: -inD * 0.3, axis: "x", type: "dowel", dia: 8, len: 36 });
+        joints.push({ stage: 2, x: sx * (inW / 2), y: 229, z: inD * 0.3, axis: "x", type: "dowel", dia: 8, len: 36 });
       }
 
-      // Center vertical divider between the 2 drawers (Y = 20..222)
+      // Center vertical divider between the 2 drawers (Stage 2: Apačia)
       parts.push({
         name: "Stalčių centrinė pertvara (18 mm MDF)",
-        role: "panel",
+        role: "panel", stage: 2,
         x: 0, y: 121, z: 0,
         sx: t, sy: 202, sz: inD, grain: "y",
       });
-      joints.push({ x: 0, y: 222, z: -inD * 0.35, axis: "y", type: "dowel", dia: 8, len: 36 });
-      joints.push({ x: 0, y: 222, z: inD * 0.35, axis: "y", type: "dowel", dia: 8, len: 36 });
+      joints.push({ stage: 2, x: 0, y: 222, z: -inD * 0.35, axis: "y", type: "dowel", dia: 8, len: 36 });
+      joints.push({ stage: 2, x: 0, y: 222, z: inD * 0.35, axis: "y", type: "dowel", dia: 8, len: 36 });
 
       for (const sx of [-1, 1]) {
         const dx = sx * (drW / 2 + 10);
-        // Rounded-corner drawer front (sits cleanly inside Z = D/2 - 24 .. D/2 - 6)
+        // Rounded-corner drawer front (Stage 4: Stalčiai)
         parts.push({
           name: "Stalčiaus fasadas (balta MDF, R4 kampai)",
-          role: "drawer",
+          role: "drawer", stage: 4,
           x: dx, y: drFrontY, z: D / 2 - 15,
           sx: drW, sy: drFrontH, sz: t, grain: "x", bevelDeg: 4,
         });
-        // Drawer left & right box sides (Y = 36..184)
         for (const bsx of [-1, 1]) {
           parts.push({
             name: "Stalčiaus dėžės šonas (16 mm)",
-            role: "drawer",
+            role: "drawer", stage: 4,
             x: dx + bsx * (drW / 2 - 22), y: boxY, z: boxZ,
             sx: 16, sy: boxH, sz: boxD, grain: "z",
           });
         }
-        // Drawer back wall
         parts.push({
           name: "Stalčiaus galinė sienelė (16 mm)",
-          role: "drawer",
+          role: "drawer", stage: 4,
           x: dx, y: boxY, z: backOuterZ + 8,
           sx: drW - 60, sy: boxH, sz: 16, grain: "x",
         });
-        // Drawer bottom (Y = 26..36, sits on 4 floor rollers)
         parts.push({
           name: "Stalčiaus dėžės dugnas (HDF / fanera)",
-          role: "drawer",
+          role: "drawer", stage: 4,
           x: dx, y: 31, z: boxZ,
           sx: drW - 28, sy: 10, sz: boxD, grain: "x",
         });
-        // 4 Low-profile furniture rollers under each drawer (8 total)
         for (const rsx of [-1, 1]) {
           for (const rsz of [-1, 1]) {
             hardware.push({
               kind: "caster",
+              stage: 4,
               name: "Stalčiaus grindinis ratukas Ø25 mm (guminis)",
               finish: "rubber",
               shape: "cylinder",
@@ -359,6 +361,38 @@
         customHardware: hardware,
       },
       isCustomStudio: true,
+      stageDefs: opts.hasDrawers ? [
+        { id: "all", label: "Visi etapai" },
+        { id: "1", label: "1. Sienos" },
+        { id: "2", label: "2. Apačia" },
+        { id: "3", label: "3. Visa lovytė" },
+        { id: "4", label: "4. Stalčiai ir prijungimas" },
+      ] : [
+        { id: "all", label: "Visi etapai" },
+        { id: "1", label: "1. Sienos" },
+        { id: "2", label: "2. Apačia" },
+        { id: "3", label: "3. Visa lovytė" },
+      ],
+      customSteps: [
+        {
+          title: "1 etapas. Sienos, galai ir grotelės",
+          detail: "Makita Diskiniu pjūklu išpjaukite 4 kampines kojas (2×18 mm MDF), Art Deco galvūgalio/kojūgalio skydus su karūnomis, ilginius bėgius ir apsaugines groteles (tarpai ≤ 56 mm). Visas briaunas ir kampus suapvalinkite R4–R6 su Makita Maža freza ir nušlifuokite (P180→P240). Suklijuokite galus ir groteles ant Ø8×40 kaiščių.",
+        },
+        {
+          title: "2 etapas. Apačia, čiužinio rėmas ir apsauginis skydas",
+          detail: "Surinkite apatinę dalį: čiužinio rėmo sijas ir 9 dugno groteles (pritvirtinamos juodais matiniais L-kampainiais). Sumontuokite vientisą apsauginį skydą virš stalčių (Y = 222 mm, apsauga nuo skysčių) bei centrinę pertvarą ant Ø8 kaiščių.",
+        },
+        {
+          title: "3 etapas. Visos lovytės karkaso surinkimas ir dažymas",
+          detail: "Sujunkite 1 etapo sienas su 2 etapo apačia naudodami juodus matinius M6×50 varžtus ir Ø8 kaiščius. Patikrinkite įstrižaines (±1 mm tikslumu). Nudažykite visą karkasą gruntu + 2× balta matine EN 71-3 emale.",
+        },
+        {
+          title: "4 etapas. Stalčiai ant ratukų ir jų prijungimas",
+          detail: opts.hasDrawers
+            ? "Surinkite 2 stalčių dėžes (R4 suapvalinti fasadai, 16 mm šonai ir galinė sienelė, po apačia prisuktas dugnas). Prie kiekvieno dugno pritvirtinkite po 4 guminius grindinius ratukus Ø25 mm ir ant fasadų prisukite juodas matines rankenėles. Įstumkite stalčius po apsauginiu skydu (4 mm tarpas iš viršaus)."
+            : "Sumontuokite likusią furnitūrą (ratukus arba cokolį) ir atlikite galutinį varžtų priveržimą.",
+        },
+      ],
       summary: opts.summary,
     };
   }
