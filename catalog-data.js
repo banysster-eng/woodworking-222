@@ -1,6 +1,12 @@
 // Auto-verified 222 Woodworking Projects Database (Meistro Brėžiniai 222 — v3 Daylight + Birdhouses & Feeders)
 window.CATALOG_CATEGORIES = [
   {
+    "id": "custom",
+    "name": "Mano projektai (AI + Meistras)",
+    "short": "✨ Mano projektai",
+    "icon": "spark"
+  },
+  {
     "id": "birds",
     "name": "Inkilai ir lesyklėlės",
     "short": "Inkilai ir lesyklos",
@@ -79,6 +85,7 @@ window.WOOD_SPECIES = {
   lmdp_oak: { id: "lmdp_oak", name: "LMDP Ąžuolas Craft", color: "#c89b66", ring: "#9c6f3e", light: "#deb887", endGrain: "#b0824f", rayStrength: 0.12, ringScale: 0.85, sheet: true, eurM2: 24 },
   lmdp_anthracite: { id: "lmdp_anthracite", name: "LMDP Antracitas", color: "#3b3f45", ring: "#2b2e33", light: "#4f545c", endGrain: "#272a2e", rayStrength: 0.0, ringScale: 0.15, sheet: true, eurM2: 22 },
   mdf_paint: { id: "mdf_paint", name: "MDF Dažytas (Kašmyras)", color: "#d8cfc2", ring: "#c7bdb0", light: "#e8e1d7", endGrain: "#bfb4a6", rayStrength: 0.0, ringScale: 0.08, sheet: true, eurM2: 32 },
+  mdf_white: { id: "mdf_white", name: "MDF Dažytas (Balta matinis)", color: "#f4f4f2", ring: "#e6e6e3", light: "#ffffff", endGrain: "#dcdcd8", rayStrength: 0.0, ringScale: 0.05, sheet: true, eurM2: 34 },
   osb: { id: "osb", name: "OSB-3 Plokštė", color: "#c9a469", ring: "#9e773e", light: "#dec08a", endGrain: "#8f6a35", rayStrength: 0.25, ringScale: 1.8, sheet: true, eurM2: 15 },
   acrylic: { id: "acrylic", name: "Organinis stiklas (PMMA)", color: "#bfe4f7", ring: "#93c5fd", light: "#e0f2fe", endGrain: "#7dd3fc", rayStrength: 0.0, ringScale: 0.0, sheet: true, eurM2: 42, translucent: true }
 };

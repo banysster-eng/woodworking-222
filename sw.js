@@ -1,9 +1,10 @@
-const CACHE_NAME = "woodworking-222-v9";
+const CACHE_NAME = "woodworking-222-v10";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./catalog-data.js",
+  "./custom-projects.js",
   "./geometry-engine.js",
   "./blueprint-2d.js",
   "./viewer-3d.js",
