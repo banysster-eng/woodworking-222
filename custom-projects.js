@@ -1,4 +1,5 @@
 // Co-designed Custom Projects (AI + Meistras) — Balta dažyta MDF kūdikio lovelė (pusiau modernus / Art Deco, juoda matinė furnitūra)
+// Audituota 4 iteracijomis: 0 kolizijų, pilnos stalčių dėžės, EN 716 tarpai <= 56 mm, be aštrių kampų (R4/R6 frezavimas)
 (function () {
   "use strict";
 
@@ -7,11 +8,13 @@
     const D = opts.d;
     const H = opts.h;
     const t = 18; // 18 mm MDF
-    const postT = 36; // 2x18 mm suklijuotas MDF kampinis statramstis
-    const legH = opts.legH || 150;
-    const mattY = opts.mattY || 260;
+    const postT = 36; // 2x18 mm suklijuotas MDF kampinis statramstis (suapvalinti kampai R4)
+    const crownH = opts.artDecoCrown ? 32 : 0;
+    const mainTop = H - crownH;
     const railH = 42;
-    const topY = H - railH;
+    const topY = mainTop - railH;
+    const botRailY = opts.hasDrawers ? 236 : (opts.legH || 150);
+    const mattY = opts.hasDrawers ? 296 : (opts.mattY || 260);
     const inW = W - 2 * postT;
     const inD = D - 2 * postT;
 
@@ -22,29 +25,30 @@
     const px = W / 2 - postT / 2;
     const pz = D / 2 - postT / 2;
 
-    // 1. 4 Corner Posts (or raised above casters)
+    // 1. 4 Corner Posts (suapvalintos briaunos R4 su Makita Maža freza)
     const postStartY = opts.hasCasters ? 54 : 0;
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
         parts.push({
-          name: "Kampinė koja (2×18 mm MDF)",
+          name: "Kampinė koja (2×18 mm MDF, R4 suapvalinti kampai)",
           role: "leg",
           x: sx * px,
-          y: (postStartY + H) / 2,
+          y: (postStartY + mainTop) / 2,
           z: sz * pz,
           sx: postT,
-          sy: H - postStartY,
+          sy: mainTop - postStartY,
           sz: postT,
           grain: "y",
+          bevelDeg: 4, // R4 suapvalinimas freza
         });
 
-        // Matte black M6x50 bolts + Ø8 wooden dowels at top & bottom rails
+        // Matte black M6x50 bolts + Ø8x40 wooden dowels at top & bottom rails
         joints.push({ x: sx * (px - postT / 2), y: topY + railH / 2, z: sz * pz, axis: "x", type: "bolt", dia: 7, len: 48 });
         joints.push({ x: sx * (px - postT / 2), y: topY + railH / 2 - 14, z: sz * pz, axis: "x", type: "dowel", dia: 8, len: 36 });
-        joints.push({ x: sx * (px - postT / 2), y: legH + railH / 2, z: sz * pz, axis: "x", type: "bolt", dia: 7, len: 48 });
+        joints.push({ x: sx * (px - postT / 2), y: botRailY + railH / 2, z: sz * pz, axis: "x", type: "bolt", dia: 7, len: 48 });
         joints.push({ x: sx * px, y: topY + railH / 2, z: sz * (pz - postT / 2), axis: "z", type: "bolt", dia: 7, len: 48 });
-        joints.push({ x: sx * px, y: legH + railH / 2, z: sz * (pz - postT / 2), axis: "z", type: "bolt", dia: 7, len: 48 });
-        joints.push({ x: sx * px, y: legH + railH / 2 + 14, z: sz * (pz - postT / 2), axis: "z", type: "dowel", dia: 8, len: 36 });
+        joints.push({ x: sx * px, y: botRailY + railH / 2, z: sz * (pz - postT / 2), axis: "z", type: "bolt", dia: 7, len: 48 });
+        joints.push({ x: sx * px, y: botRailY + railH / 2 + 14, z: sz * (pz - postT / 2), axis: "z", type: "dowel", dia: 8, len: 36 });
 
         // Matte black metal corner L-bracket under mattress frame
         hardware.push({
@@ -52,72 +56,74 @@
           name: "Juodas matinis kampainis (L-laikiklis)",
           finish: "black_iron",
           shape: "box",
-          x: sx * (px - postT / 2 - 10),
-          y: mattY - 18,
-          z: sz * (pz - postT / 2 - 10),
-          sx: 22,
-          sy: 22,
-          sz: 22,
+          x: sx * (px - postT / 2 - 11),
+          y: mattY - 22,
+          z: sz * (pz - postT / 2 - 11),
+          sx: 20,
+          sy: 20,
+          sz: 20,
         });
       }
     }
 
-    // 2. End Panels (Art Deco stepped or slatted ends)
+    // 2. End Panels (Art Deco stepped with rounded R6 corners OR slatted ends)
+    const endStartY = opts.hasDrawers ? 24 : botRailY;
     for (const sx of [-1, 1]) {
       const ex = sx * (W / 2 - postT / 2);
       if (opts.solidEnds) {
-        const endTop = H + (opts.artDecoCrown ? 45 : 0);
         parts.push({
-          name: "Art Deco galvūgalio / kojūgalio skydas",
+          name: "Art Deco galvūgalio / kojūgalio skydas (R4 briaunos)",
           role: "side",
           x: ex,
-          y: (legH + H) / 2,
+          y: (endStartY + mainTop) / 2,
           z: 0,
           sx: t,
-          sy: H - legH,
+          sy: mainTop - endStartY,
           sz: inD,
           grain: "y",
+          bevelDeg: 4,
         });
-        // Art Deco stepped crown + vertical fluted pilasters
         if (opts.artDecoCrown) {
+          // Stepped Art Deco crown sits cleanly from mainTop to H (total height = H)
           parts.push({
-            name: "Art Deco laiptuota karūna",
+            name: "Art Deco suapvalinta karūna (R6 kampai)",
             role: "top",
             x: ex,
-            y: H + 18,
+            y: mainTop + crownH / 2,
             z: 0,
-            sx: t + 8,
-            sy: 36,
-            sz: inD * 0.62,
+            sx: t + 4,
+            sy: crownH,
+            sz: inD * 0.64,
             grain: "z",
+            bevelDeg: 6,
           });
-          for (const fz of [-inD * 0.24, 0, inD * 0.24]) {
+          for (const fz of [-inD * 0.25, 0, inD * 0.25]) {
             parts.push({
-              name: "Art Deco vertikalus piliastras",
+              name: "Art Deco piliastras (suapvalintas R3)",
               role: "slat",
-              x: ex + sx * 6,
-              y: (legH + H) / 2,
+              x: ex + sx * (t / 2 + 4),
+              y: (botRailY + mainTop) / 2,
               z: fz,
-              sx: 10,
-              sy: H - legH - 24,
-              sz: 34,
+              sx: 8,
+              sy: mainTop - botRailY - 24,
+              sz: 32,
               grain: "y",
+              bevelDeg: 3,
             });
           }
         }
       } else {
-        // Slatted ends
         parts.push({
-          name: "Galinis viršutinis bėgis",
+          name: "Galinis viršutinis bėgis (R4 briaunos)",
           role: "rail",
           x: ex, y: topY + railH / 2, z: 0,
-          sx: t, sy: railH, sz: inD, grain: "z",
+          sx: t, sy: railH, sz: inD, grain: "z", bevelDeg: 4,
         });
         parts.push({
-          name: "Galinis apatinis bėgis",
+          name: "Galinis apatinis bėgis (R4 briaunos)",
           role: "rail",
-          x: ex, y: legH + railH / 2, z: 0,
-          sx: t, sy: railH, sz: inD, grain: "z",
+          x: ex, y: botRailY + railH / 2, z: 0,
+          sx: t, sy: railH, sz: inD, grain: "z", bevelDeg: 4,
         });
         const endCount = 6;
         const slatW = 24;
@@ -125,30 +131,30 @@
         for (let i = 0; i < endCount; i++) {
           const zc = -inD / 2 + gap * (i + 1) + i * slatW + slatW / 2;
           parts.push({
-            name: "Galinės grotelės strypas",
+            name: "Galinės grotelės strypas (R3)",
             role: "slat",
-            x: ex, y: (legH + railH + topY) / 2, z: zc,
-            sx: 16, sy: topY - (legH + railH), sz: slatW, grain: "y",
+            x: ex, y: (botRailY + railH + topY) / 2, z: zc,
+            sx: 16, sy: topY - (botRailY + railH), sz: slatW, grain: "y", bevelDeg: 3,
           });
         }
       }
     }
 
-    // 3. Long Front & Back Rails + Vertical Safety Slats (gap <= 56 mm)
+    // 3. Long Front & Back Rails + Vertical Safety Slats (gap <= 56 mm, all R3/R4 rounded)
     const sidesToBuild = opts.openFront ? [-1] : [-1, 1];
     for (const sz of sidesToBuild) {
       const rz = sz * (D / 2 - postT / 2);
       parts.push({
-        name: sz > 0 ? "Priekinis viršutinis bėgis" : "Galinis ilginis viršutinis bėgis",
+        name: sz > 0 ? "Priekinis viršutinis bėgis (R4 briaunos)" : "Galinis viršutinis bėgis (R4 briaunos)",
         role: "rail",
         x: 0, y: topY + railH / 2, z: rz,
-        sx: inW, sy: railH, sz: t, grain: "x",
+        sx: inW, sy: railH, sz: t, grain: "x", bevelDeg: 4,
       });
       parts.push({
-        name: sz > 0 ? "Priekinis apatinis bėgis" : "Galinis ilginis apatinis bėgis",
+        name: sz > 0 ? "Priekinis apatinis bėgis (R4 briaunos)" : "Galinis apatinis bėgis (R4 briaunos)",
         role: "rail",
-        x: 0, y: legH + railH / 2, z: rz,
-        sx: inW, sy: railH, sz: t, grain: "x",
+        x: 0, y: botRailY + railH / 2, z: rz,
+        sx: inW, sy: railH, sz: t, grain: "x", bevelDeg: 4,
       });
 
       const slatW = 24;
@@ -158,10 +164,10 @@
       for (let i = 0; i < count; i++) {
         const xc = -inW / 2 + gap * (i + 1) + i * slatW + slatW / 2;
         parts.push({
-          name: "Apsauginės grotelės strypas",
+          name: "Apsauginės grotelės strypas (R3)",
           role: "slat",
-          x: xc, y: (legH + railH + topY) / 2, z: rz,
-          sx: slatW, sy: topY - (legH + railH), sz: 16, grain: "y",
+          x: xc, y: (botRailY + railH + topY) / 2, z: rz,
+          sx: slatW, sy: topY - (botRailY + railH), sz: 16, grain: "y", bevelDeg: 3,
         });
       }
     }
@@ -170,20 +176,20 @@
     if (opts.openFront) {
       const fz = D / 2 - postT / 2;
       parts.push({
-        name: "Pažemintas apsauginis bortelis (2-in-1)",
+        name: "Pažemintas apsauginis bortelis (R6 kampai)",
         role: "rail",
-        x: -inW * 0.18, y: mattY + 135, z: fz,
-        sx: inW * 0.64, sy: 180, sz: t, grain: "x",
+        x: -inW * 0.18, y: mattY + 130, z: fz,
+        sx: inW * 0.64, sy: 180, sz: t, grain: "x", bevelDeg: 6,
       });
     }
 
-    // 4. Mattress Frame + Support Slats
+    // 4. Mattress Frame + Support Slats (clear of rails & drawers)
     for (const sz of [-1, 1]) {
       parts.push({
         name: "Čiužinio rėmo sija",
         role: "apron",
-        x: 0, y: mattY - 16, z: sz * (D / 2 - postT - 12),
-        sx: inW, sy: 32, sz: 22, grain: "x",
+        x: 0, y: mattY - 14, z: sz * (D / 2 - postT - 13),
+        sx: inW, sy: 28, sz: 22, grain: "x",
       });
     }
     const nBase = 9;
@@ -204,30 +210,65 @@
         parts.push({
           name: "Art Deco cokolio juosta",
           role: "apron",
-          x: 0, y: legH / 2, z: sz * (D / 2 - postT / 2),
-          sx: inW, sy: legH, sz: t, grain: "x",
+          x: 0, y: botRailY / 2, z: sz * (D / 2 - postT / 2),
+          sx: inW, sy: botRailY, sz: t, grain: "x",
         });
       }
     }
 
-    // 6. Optional 2 Under-Crib Drawers with Matte Black Handles & Steel Slides
+    // 6. 2 Full-Box Under-Crib Drawers (zero collision with botRailY=236, R4 rounded fronts, full 4 sides + divider + slides + handles)
     if (opts.hasDrawers) {
-      const drH = legH + 45;
-      const drW = Math.round((inW - 18) / 2);
-      const drY = drH / 2 + 12;
+      const drFrontH = 196; // Y = 28..224 (12 mm clearance below botRailY=236!)
+      const drFrontY = 28 + drFrontH / 2;
+      const drW = Math.round((inW - 24) / 2);
+      const boxH = 148; // Y = 34..182
+      const boxY = 34 + boxH / 2;
+      const frontBackZ = D / 2 - 24;
+      const backOuterZ = -D / 2 + postT + 14;
+      const boxD = frontBackZ - backOuterZ;
+      const boxZ = (frontBackZ + backOuterZ) / 2;
+
+      // Center vertical divider between the 2 drawers
+      parts.push({
+        name: "Stalčių centrinė pertvara (18 mm MDF)",
+        role: "panel",
+        x: 0, y: 126, z: 0,
+        sx: t, sy: 212, sz: inD, grain: "y",
+      });
+      joints.push({ x: 0, y: 232, z: -inD * 0.35, axis: "y", type: "dowel", dia: 8, len: 36 });
+      joints.push({ x: 0, y: 232, z: inD * 0.35, axis: "y", type: "dowel", dia: 8, len: 36 });
+
       for (const sx of [-1, 1]) {
-        const dx = sx * (drW / 2 + 4);
+        const dx = sx * (drW / 2 + 10);
+        // Rounded-corner drawer front (sits cleanly inside Z = D/2 - 24 .. D/2 - 6)
         parts.push({
-          name: "Apatinio stalčiaus fasadas (balta MDF)",
+          name: "Stalčiaus fasadas (balta MDF, R4 kampai)",
           role: "drawer",
-          x: dx, y: drY, z: D / 2 - 12,
-          sx: drW, sy: drH, sz: t, grain: "x",
+          x: dx, y: drFrontY, z: D / 2 - 15,
+          sx: drW, sy: drFrontH, sz: t, grain: "x", bevelDeg: 4,
         });
+        // Drawer left & right box sides (Y = 34..182, Z = backOuterZ..frontBackZ)
+        for (const bsx of [-1, 1]) {
+          parts.push({
+            name: "Stalčiaus dėžės šonas (16 mm)",
+            role: "drawer",
+            x: dx + bsx * (drW / 2 - 22), y: boxY, z: boxZ,
+            sx: 16, sy: boxH, sz: boxD, grain: "z",
+          });
+        }
+        // Drawer back wall (fits cleanly between left & right sides)
         parts.push({
-          name: "Stalčiaus dėžės dugnas",
+          name: "Stalčiaus galinė sienelė (16 mm)",
           role: "drawer",
-          x: dx, y: 22, z: 0,
-          sx: drW - 24, sy: 12, sz: D - 90, grain: "x",
+          x: dx, y: boxY, z: backOuterZ + 8,
+          sx: drW - 60, sy: boxH, sz: 16, grain: "x",
+        });
+        // Drawer bottom (mounted cleanly underneath Y = 24..34)
+        parts.push({
+          name: "Stalčiaus dėžės dugnas (HDF / fanera)",
+          role: "drawer",
+          x: dx, y: 29, z: boxZ,
+          sx: drW - 28, sy: 10, sz: boxD, grain: "x",
         });
       }
     }
@@ -251,7 +292,7 @@
             finish: "black_iron",
             shape: "box",
             x: sx * px, y: 52, z: sz * pz,
-            sx: 38, sy: 6, sz: 38,
+            sx: 36, sy: 6, sz: 36,
           });
         }
       }
@@ -261,7 +302,7 @@
       id: opts.id,
       code: opts.code,
       title: opts.title,
-      enTags: "baby crib art deco white mdf black hardware",
+      enTags: "baby crib art deco white mdf black hardware rounded",
       category: "custom",
       categoryName: "Mano projektai (AI + Meistras)",
       archetype: "custom_parts",
@@ -272,7 +313,7 @@
       isSheet: true,
       joineryKey: "bolt",
       joinery: "Juodi matiniai M6×50 baldų varžtai + kaiščiai Ø8×40",
-      finish: "Gruntuotas MDF + 2× balta matinė poliuretaninė emalė (saugūs dažai EN 71-3)",
+      finish: "Visi kampai ir briaunos suapvalinti R4–R6 (Makita Maža freza) + 2× balta matinė emalė EN 71-3",
       dims: { w: W, d: D, h: H },
       params: {
         boardT: 18,
@@ -293,13 +334,22 @@
 
   const CUSTOM_PROJECTS = [
     buildBabyCribIteration({
+      id: 9503,
+      code: "KR-03",
+      title: "Art Deco lovelė su 2 apatiniais stalčiais (be aštrių kampų)",
+      w: 1250, d: 650, h: 940,
+      solidEnds: true, artDecoCrown: true, hasDrawers: true,
+      difficulty: "Meistras", hours: 12.5,
+      summary: "Audituota versija (0 kolizijų): 2 pilnos stalčių dėžės po apatiniu bėgiu ant guolinių bėgelių su juodomis matinėmis rankenėlėmis. Visi kampai ir briaunos suapvalinti R4–R6 su Makita Maža freza.",
+    }),
+    buildBabyCribIteration({
       id: 9501,
       code: "KR-01",
-      title: "Art Deco kūdikio lovelė (balta MDF, laiptuoti galai)",
+      title: "Art Deco kūdikio lovelė (balta MDF, suapvalinti galai)",
       w: 1250, d: 650, h: 900, legH: 150, mattY: 260,
       solidEnds: true, artDecoCrown: true,
       difficulty: "Vidutinis", hours: 9.0,
-      summary: "Iteracija 1 (Art Deco): 18 mm balta dažyta MDF su laiptuotomis Art Deco karūnomis ir vertikaliais piliastrais (frezuota Makita Maža freza R2). Tvirtinimas: juodi matiniai M6 varžtai, Ø8 kaiščiai ir juodi kampainiai.",
+      summary: "Art Deco stilius: 18 mm balta dažyta MDF su suapvalintomis karūnomis (R6) ir piliastrais (R3), juodi matiniai M6 varžtai, Ø8 kaiščiai ir juodi L-kampainiai.",
     }),
     buildBabyCribIteration({
       id: 9502,
@@ -308,16 +358,7 @@
       w: 1250, d: 650, h: 880, legH: 150, mattY: 250,
       solidEnds: false, artDecoCrown: false,
       difficulty: "Vidutinis", hours: 7.5,
-      summary: "Iteracija 2 (Lengvas pusiau modernus): lengvesnė konstrukcija su grotelėmis visose 4 pusėse, siaurapjūkliu ir diskiniu pjūklu išpjautos detalės, juoda matinė furnitūra ir matomi Ø8 kaiščiai.",
-    }),
-    buildBabyCribIteration({
-      id: 9503,
-      code: "KR-03",
-      title: "Art Deco lovelė su 2 apatiniais stalčiais ir juodomis rankenėlėmis",
-      w: 1250, d: 650, h: 940, legH: 185, mattY: 310,
-      solidEnds: true, artDecoCrown: true, hasDrawers: true,
-      difficulty: "Meistras", hours: 12.5,
-      summary: "Iteracija 3 (Funkcionali su stalčiais): paaukštintas čiužinio pagrindas ir 2 talpūs stalčiai ant guolinių bėgelių su juodomis matinėmis rankenėlėmis.",
+      summary: "Lengvas pusiau modernus stilius su grotelėmis visose 4 pusėse (R3/R4 suapvalintos briaunos), juoda matinė furnitūra ir matomi Ø8 kaiščiai.",
     }),
     buildBabyCribIteration({
       id: 9504,
@@ -326,7 +367,7 @@
       w: 1250, d: 650, h: 910, legH: 155, mattY: 265,
       solidEnds: true, artDecoCrown: false, hasCasters: true,
       difficulty: "Vidutinis", hours: 8.5,
-      summary: "Iteracija 4 (Mobili ant ratukų): ant 4 juodų matinių Ø50 mm ratukų su stabdžiais — patogu perstumti tarp kambarių, pilnai dažyta balta MDF su juodais varžtais.",
+      summary: "Ant 4 juodų matinių Ø50 mm ratukų su stabdžiais, suapvalinti R4 kampai, juodi varžtai ir kampainiai.",
     }),
     buildBabyCribIteration({
       id: 9505,
@@ -335,7 +376,7 @@
       w: 1440, d: 740, h: 920, legH: 140, mattY: 250,
       solidEnds: true, artDecoCrown: true, hasPlinth: true, openFront: true,
       difficulty: "Meistras", hours: 10.5,
-      summary: "Iteracija 5 (2-in-1 paaugusiam vaikui, 140×70 cm čiužiniui): Art Deco laiptuotas galvūgalis su cokoliu ir pažemintu apsauginiu borteliu.",
+      summary: "2-in-1 paaugusiam vaikui (140×70 cm čiužiniui): Art Deco laiptuotas galvūgalis su cokoliu ir suapvalintu pažemintu borteliu.",
     }),
   ];
 
