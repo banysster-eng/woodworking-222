@@ -3011,10 +3011,12 @@
         for (const sx of [-1, 1]) {
           addHw({ kind: "handle_post", name: "Rankenėlės kojelė", finish: drFinish, shape: "cylinder", cylAxis: "z", x: dr.x + sx * (hLen * 0.38), y: dr.y, z: fz + 9, sx: 8, sy: 8, sz: 18 });
         }
-        const slideLen = Math.min(dims.d - 64, Math.max(160, Math.round(dims.d * 0.68)));
-        const slideZ = Math.max(-dims.d / 2 + 26 + slideLen / 2, dr.z - dr.sz / 2 - slideLen / 2 - 6);
-        for (const sx of [-1, 1]) {
-          addHw({ kind: "slide", name: "Guolinis stalčiaus bėgelis", finish: "steel", shape: "box", x: dr.x + sx * Math.max(20, dr.sx / 2 - 22), y: dr.y, z: slideZ, sx: 10, sy: 32, sz: slideLen });
+        if (!p.noDrawerSlides) {
+          const slideLen = Math.min(dims.d - 64, Math.max(160, Math.round(dims.d * 0.68)));
+          const slideZ = Math.max(-dims.d / 2 + 26 + slideLen / 2, dr.z - dr.sz / 2 - slideLen / 2 - 6);
+          for (const sx of [-1, 1]) {
+            addHw({ kind: "slide", name: "Guolinis stalčiaus bėgelis", finish: "steel", shape: "box", x: dr.x + sx * Math.max(20, dr.sx / 2 - 22), y: dr.y, z: slideZ, sx: 10, sy: 32, sz: slideLen });
+          }
         }
       }
     }

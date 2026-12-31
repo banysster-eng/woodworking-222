@@ -216,27 +216,39 @@
       }
     }
 
-    // 6. 2 Full-Box Under-Crib Drawers (zero collision with botRailY=236, R4 rounded fronts, full 4 sides + divider + slides + handles)
+    // 6. 2 Wheeled Under-Crib Drawers + Spill-Proof Top Cover Panel (no slides, rolls on floor casters, sealed from liquids above)
     if (opts.hasDrawers) {
-      const drFrontH = 196; // Y = 28..224 (12 mm clearance below botRailY=236!)
+      const drFrontH = 190; // Y = 28..218 (4 mm gap below protective cover at Y=222..236)
       const drFrontY = 28 + drFrontH / 2;
       const drW = Math.round((inW - 24) / 2);
-      const boxH = 148; // Y = 34..182
-      const boxY = 34 + boxH / 2;
+      const boxH = 148; // Y = 36..184
+      const boxY = 36 + boxH / 2;
       const frontBackZ = D / 2 - 24;
       const backOuterZ = -D / 2 + postT + 14;
       const boxD = frontBackZ - backOuterZ;
       const boxZ = (frontBackZ + backOuterZ) / 2;
 
-      // Center vertical divider between the 2 drawers
+      // Full-width spill-proof top cover panel above drawers (Y = 222..236, right under botRailY = 236)
+      parts.push({
+        name: "Apsauginis viršutinis skydas virš stalčių (nuo skysčių)",
+        role: "panel",
+        x: 0, y: 229, z: 0,
+        sx: inW, sy: 14, sz: inD, grain: "x",
+      });
+      for (const sx of [-1, 1]) {
+        joints.push({ x: sx * (inW / 2), y: 229, z: -inD * 0.3, axis: "x", type: "dowel", dia: 8, len: 36 });
+        joints.push({ x: sx * (inW / 2), y: 229, z: inD * 0.3, axis: "x", type: "dowel", dia: 8, len: 36 });
+      }
+
+      // Center vertical divider between the 2 drawers (Y = 20..222)
       parts.push({
         name: "Stalčių centrinė pertvara (18 mm MDF)",
         role: "panel",
-        x: 0, y: 126, z: 0,
-        sx: t, sy: 212, sz: inD, grain: "y",
+        x: 0, y: 121, z: 0,
+        sx: t, sy: 202, sz: inD, grain: "y",
       });
-      joints.push({ x: 0, y: 232, z: -inD * 0.35, axis: "y", type: "dowel", dia: 8, len: 36 });
-      joints.push({ x: 0, y: 232, z: inD * 0.35, axis: "y", type: "dowel", dia: 8, len: 36 });
+      joints.push({ x: 0, y: 222, z: -inD * 0.35, axis: "y", type: "dowel", dia: 8, len: 36 });
+      joints.push({ x: 0, y: 222, z: inD * 0.35, axis: "y", type: "dowel", dia: 8, len: 36 });
 
       for (const sx of [-1, 1]) {
         const dx = sx * (drW / 2 + 10);
@@ -247,7 +259,7 @@
           x: dx, y: drFrontY, z: D / 2 - 15,
           sx: drW, sy: drFrontH, sz: t, grain: "x", bevelDeg: 4,
         });
-        // Drawer left & right box sides (Y = 34..182, Z = backOuterZ..frontBackZ)
+        // Drawer left & right box sides (Y = 36..184)
         for (const bsx of [-1, 1]) {
           parts.push({
             name: "Stalčiaus dėžės šonas (16 mm)",
@@ -256,20 +268,38 @@
             sx: 16, sy: boxH, sz: boxD, grain: "z",
           });
         }
-        // Drawer back wall (fits cleanly between left & right sides)
+        // Drawer back wall
         parts.push({
           name: "Stalčiaus galinė sienelė (16 mm)",
           role: "drawer",
           x: dx, y: boxY, z: backOuterZ + 8,
           sx: drW - 60, sy: boxH, sz: 16, grain: "x",
         });
-        // Drawer bottom (mounted cleanly underneath Y = 24..34)
+        // Drawer bottom (Y = 26..36, sits on 4 floor rollers)
         parts.push({
           name: "Stalčiaus dėžės dugnas (HDF / fanera)",
           role: "drawer",
-          x: dx, y: 29, z: boxZ,
+          x: dx, y: 31, z: boxZ,
           sx: drW - 28, sy: 10, sz: boxD, grain: "x",
         });
+        // 4 Low-profile furniture rollers under each drawer (8 total)
+        for (const rsx of [-1, 1]) {
+          for (const rsz of [-1, 1]) {
+            hardware.push({
+              kind: "caster",
+              name: "Stalčiaus grindinis ratukas Ø25 mm (guminis)",
+              finish: "rubber",
+              shape: "cylinder",
+              cylAxis: "x",
+              x: dx + rsx * (drW / 2 - 42),
+              y: 13,
+              z: boxZ + rsz * (boxD / 2 - 45),
+              sx: 16,
+              sy: 25,
+              sz: 25,
+            });
+          }
+        }
       }
     }
 
@@ -320,6 +350,7 @@
         topT: 18,
         hwFinish: "black_iron",
         showFasteners: true,
+        noDrawerSlides: !!opts.hasDrawers,
         origW: W,
         origD: D,
         origH: H,
@@ -336,11 +367,11 @@
     buildBabyCribIteration({
       id: 9503,
       code: "KR-03",
-      title: "Art Deco lovelė su 2 apatiniais stalčiais (be aštrių kampų)",
+      title: "Art Deco lovelė su 2 stalčiais ant ratukų ir viršutiniu skydu",
       w: 1250, d: 650, h: 940,
       solidEnds: true, artDecoCrown: true, hasDrawers: true,
-      difficulty: "Meistras", hours: 12.5,
-      summary: "Audituota versija (0 kolizijų): 2 pilnos stalčių dėžės po apatiniu bėgiu ant guolinių bėgelių su juodomis matinėmis rankenėlėmis. Visi kampai ir briaunos suapvalinti R4–R6 su Makita Maža freza.",
+      difficulty: "Meistras", hours: 11.5,
+      summary: "2 stalčiai ant 8 grindinių ratukų (Ø25 mm) su juodomis matinėmis rankenėlėmis ir vientisu apsauginiu viršutiniu skydu virš stalčių (apsauga nuo skysčių). Visi kampai suapvalinti R4–R6.",
     }),
     buildBabyCribIteration({
       id: 9501,
