@@ -151,7 +151,16 @@
       defaultSheet: false,
     },
     {
-      keywords: ["lova", "lovos", "bed"],
+      keywords: ["kudik", "lovel", "lovyt", "lops", "crib", "cot"],
+      archetype: "baby_crib",
+      category: "kids",
+      categoryName: "Vaikams ir Montessori",
+      defaultDims: { w: 1250, d: 650, h: 880 },
+      titleBase: "Kūdikio lovelė su grotelėmis",
+      defaultSheet: false,
+    },
+    {
+      keywords: ["lova", "lovos", "lovu", "bed"],
       archetype: "platform_bed",
       category: "bedroom",
       categoryName: "Miegamasis ir vaikų kambarys",
@@ -336,13 +345,18 @@
     return null;
   }
 
+  function normalizeLt(str) {
+    return (str || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
   function parseDescription(text, images, tools) {
     const t = (text || "").toLowerCase();
+    const normT = normalizeLt(t);
     const caps = getToolCapabilities(tools);
 
     let rule = ARCHETYPE_RULES[0];
     for (const r of ARCHETYPE_RULES) {
-      if (r.keywords.some((kw) => t.includes(kw))) {
+      if (r.keywords.some((kw) => normT.includes(normalizeLt(kw)))) {
         rule = r;
         break;
       }

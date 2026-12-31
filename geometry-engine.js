@@ -2523,6 +2523,96 @@
       addSubDim("side", "y", 0, railTop, D / 2, `${railTop}`);
     },
 
+    baby_crib(ctx, proj) {
+      const { W, D, H, p, addBounds, addJoint, addSubDim } = ctx;
+      const postT = clamp(Math.round((p.boardT || 24) * 1.8), 36, 52);
+      const railH = 44;
+      const railT = clamp(p.boardT || 22, 18, 28);
+      const legH = clamp(p.legH || 150, 90, 220);
+      const topY = H - railH;
+      const botY = legH;
+      const mattY = clamp(p.mattressY || Math.round(legH + (H - legH) * 0.22), legH + 40, H - 320);
+
+      // 4 corner posts
+      const px = W / 2 - postT / 2;
+      const pz = D / 2 - postT / 2;
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          addBounds("Lovelės kampinė koja", "leg", sx * px - postT / 2, sx * px + postT / 2, 0, H, sz * pz - postT / 2, sz * pz + postT / 2, {
+            grain: "y", ex: sx * 0.55, ey: 0, ez: sz * 0.55
+          });
+          addJoint(sx * (px - postT / 2), topY + railH / 2, sz * pz, "x", proj.joineryKey, 7, 45);
+          addJoint(sx * (px - postT / 2), botY + railH / 2, sz * pz, "x", proj.joineryKey, 7, 45);
+          addJoint(sx * px, topY + railH / 2, sz * (pz - postT / 2), "z", proj.joineryKey, 7, 45);
+          addJoint(sx * px, botY + railH / 2, sz * (pz - postT / 2), "z", proj.joineryKey, 7, 45);
+        }
+      }
+
+      const inW = W - 2 * postT;
+      const inD = D - 2 * postT;
+
+      // Long front/back rails (top + bottom) & vertical safety slats (gap <= 58 mm)
+      for (const sz of [-1, 1]) {
+        const rz = sz * (D / 2 - postT / 2);
+        addBounds("Ilgasis viršutinis bėgis", "rail", -inW / 2, inW / 2, topY, H, rz - railT / 2, rz + railT / 2, {
+          grain: "x", ex: 0, ey: 0.35, ez: sz * 0.85
+        });
+        addBounds("Ilgasis apatinis bėgis", "rail", -inW / 2, inW / 2, botY, botY + railH, rz - railT / 2, rz + railT / 2, {
+          grain: "x", ex: 0, ey: -0.15, ez: sz * 0.85
+        });
+
+        const slatW = 16;
+        const maxGap = 56;
+        const count = clamp(Math.floor((inW - maxGap) / (slatW + maxGap)), 6, 18);
+        const gap = (inW - count * slatW) / (count + 1);
+        for (let i = 0; i < count; i++) {
+          const x0 = -inW / 2 + gap * (i + 1) + i * slatW;
+          addBounds("Šoninės grotelės strypas", "slat", x0, x0 + slatW, botY + railH, topY, rz - 7, rz + 7, {
+            grain: "y", ex: 0, ey: 0.1, ez: sz * 0.85
+          });
+        }
+      }
+
+      // Short end rails & end slats
+      for (const sx of [-1, 1]) {
+        const rx = sx * (W / 2 - postT / 2);
+        addBounds("Galinis viršutinis bėgis", "rail", rx - railT / 2, rx + railT / 2, topY, H, -inD / 2, inD / 2, {
+          grain: "z", ex: sx * 0.85, ey: 0.35, ez: 0
+        });
+        addBounds("Galinis apatinis bėgis", "rail", rx - railT / 2, rx + railT / 2, botY, botY + railH, -inD / 2, inD / 2, {
+          grain: "z", ex: sx * 0.85, ey: -0.15, ez: 0
+        });
+
+        const slatW = 16;
+        const count = clamp(Math.floor((inD - 54) / (slatW + 54)), 4, 10);
+        const gap = (inD - count * slatW) / (count + 1);
+        for (let i = 0; i < count; i++) {
+          const z0 = -inD / 2 + gap * (i + 1) + i * slatW;
+          addBounds("Galinės grotelės strypas", "slat", rx - 7, rx + 7, botY + railH, topY, z0, z0 + slatW, {
+            grain: "y", ex: sx * 0.85, ey: 0.1, ez: 0
+          });
+        }
+      }
+
+      // Mattress support frame & bed slats
+      for (const sz of [-1, 1]) {
+        const mz = sz * (D / 2 - postT - 12);
+        addBounds("Čiužinio rėmo sija", "apron", -W / 2 + postT, W / 2 - postT, mattY - 32, mattY, mz - 12, mz + 12, {
+          grain: "x", ex: 0, ey: 0.25, ez: sz * 0.3
+        });
+      }
+      const nBaseSlats = clamp(Math.round(W / 125), 7, 12);
+      const baseSlatW = 52;
+      const baseSpan = inW - 20;
+      for (let i = 0; i < nBaseSlats; i++) {
+        const bx = -baseSpan / 2 + baseSlatW / 2 + i * ((baseSpan - baseSlatW) / (nBaseSlats - 1));
+        addBounds("Čiužinio dugno grotelė", "shelf", bx - baseSlatW / 2, bx + baseSlatW / 2, mattY, mattY + 16, -inD / 2, inD / 2, {
+          grain: "z", ex: 0, ey: 0.45, ez: 0
+        });
+      }
+      addSubDim("front", "y", 0, mattY + 16, W / 2, `${mattY + 16}`);
+    },
+
     plant_stand(ctx) {
       const { W, D, H, p, addBounds, addSubDim } = ctx;
       const lt = clamp(p.legT || 28, 22, 38);
