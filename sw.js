@@ -1,4 +1,4 @@
-const CACHE_NAME = "woodworking-222-v13";
+const CACHE_NAME = "woodworking-222-v14";
 const ASSETS = [
   "./",
   "./index.html",

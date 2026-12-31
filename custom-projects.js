@@ -445,6 +445,245 @@
     }),
   ];
 
+  function buildChangingTable() {
+    const W = 900;
+    const D = 520;
+    const H = 950; // Komodos stalviršis Y=860, nuimamas vystymo bortelis Y=860..950
+    const t = 18;
+    const legH = 80;
+    const postT = 36;
+    const bodyTop = 860;
+    const inW = W - 2 * t; // 864
+    const inD = D - 2 * t;
+
+    const parts = [];
+    const joints = [];
+    const hardware = [];
+
+    // STAGE 1: Korpusas, kojos ir Art Deco šonai
+    const lx = W / 2 - postT / 2;
+    const lz = D / 2 - postT / 2;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        parts.push({
+          name: "Komodos koja (2×18 mm MDF, R4)",
+          role: "leg", stage: 1,
+          x: sx * lx, y: legH / 2, z: sz * lz,
+          sx: postT, sy: legH, sz: postT, grain: "y", bevelDeg: 4,
+        });
+      }
+      // Left & right side walls (Y = 80..842)
+      parts.push({
+        name: "Šoninė siena (18 mm balta MDF, R4)",
+        role: "side", stage: 1,
+        x: sx * (W / 2 - t / 2), y: (legH + bodyTop - t) / 2, z: 0,
+        sx: t, sy: bodyTop - t - legH, sz: D, grain: "y", bevelDeg: 4,
+      });
+      // Art Deco vertical pilaster on front edge of side wall
+      parts.push({
+        name: "Art Deco šoninis piliastras (R3)",
+        role: "slat", stage: 1,
+        x: sx * (W / 2 - t / 2), y: (legH + t + bodyTop - t) / 2, z: D / 2 + 4,
+        sx: t, sy: bodyTop - 2 * t - legH, sz: 8, grain: "y", bevelDeg: 3,
+      });
+      // Plinth side apron
+      parts.push({
+        name: "Cokolio šoninė juosta",
+        role: "apron", stage: 1,
+        x: sx * (W / 2 - t / 2), y: 50, z: 0,
+        sx: t, sy: 60, sz: D - 2 * postT, grain: "z",
+      });
+
+      // Top & bottom side confirmat + dowel joints
+      for (const sz of [-1, 1]) {
+        joints.push({ stage: 1, x: sx * (W / 2 - t / 2), y: bodyTop - t / 2, z: sz * (D / 2 - 65), axis: "y", type: "bolt", dia: 7, len: 48 });
+        joints.push({ stage: 1, x: sx * (W / 2 - t / 2), y: bodyTop - t / 2, z: 0, axis: "y", type: "dowel", dia: 8, len: 36 });
+        joints.push({ stage: 1, x: sx * (W / 2 - t / 2), y: legH + t / 2, z: sz * (D / 2 - 65), axis: "x", type: "bolt", dia: 7, len: 48 });
+        joints.push({ stage: 1, x: sx * (W / 2 - t / 2), y: legH + t / 2, z: 0, axis: "x", type: "dowel", dia: 8, len: 36 });
+      }
+    }
+
+    // Plinth front/back rails
+    for (const sz of [-1, 1]) {
+      parts.push({
+        name: "Cokolio priekinė / galinė juosta",
+        role: "apron", stage: 1,
+        x: 0, y: 50, z: sz * (D / 2 - postT / 2),
+        sx: W - 2 * postT, sy: 60, sz: t, grain: "x",
+      });
+    }
+
+    // Bottom panel (Y = 80..98)
+    parts.push({
+      name: "Komodos dugnas (18 mm MDF)",
+      role: "bottom", stage: 1,
+      x: 0, y: legH + t / 2, z: 0,
+      sx: inW, sy: t, sz: D, grain: "x",
+    });
+
+    // Top tabletop (Y = 842..860)
+    parts.push({
+      name: "Viršutinis stalviršis (18 mm MDF, R6 kampai)",
+      role: "top", stage: 1,
+      x: 0, y: bodyTop - t / 2, z: 0,
+      sx: W, sy: t, sz: D, grain: "x", bevelDeg: 6,
+    });
+
+    // Back panel (Y = 98..842)
+    parts.push({
+      name: "Galinė sienelė (12 mm MDF)",
+      role: "back", stage: 1,
+      x: 0, y: (legH + t + bodyTop - t) / 2, z: -D / 2 + 6,
+      sx: inW, sy: bodyTop - 2 * t - legH, sz: 12, grain: "y",
+    });
+
+    // STAGE 2: Vidinės stalčių skiriamosios sijos ir jungtys
+    for (const divY of [349, 599]) {
+      parts.push({
+        name: "Stalčių skiriamoji juosta (18 mm MDF)",
+        role: "rail", stage: 2,
+        x: 0, y: divY, z: D / 2 - 28,
+        sx: inW, sy: t, sz: 36, grain: "x", bevelDeg: 3,
+      });
+      for (const sx of [-1, 1]) {
+        joints.push({ stage: 2, x: sx * (inW / 2), y: divY, z: D / 2 - 28, axis: "x", type: "dowel", dia: 8, len: 36 });
+      }
+    }
+
+    // STAGE 4: 3 Stalčiai (pilnos dėžės ant guolinių bėgelių + juodos matinės rankenėlės) ir nuimamas Art Deco vystymo bortelis
+    const drawerZones = [
+      { frontY: 219, frontH: 230, boxBottomY: 112, label: "Apatinis stalčius" },
+      { frontY: 474, frontH: 220, boxBottomY: 372, label: "Vidurinis stalčius" },
+      { frontY: 724, frontH: 220, boxBottomY: 622, label: "Viršutinis stalčius" },
+    ];
+    const drW = inW - 8; // 856 mm (4 mm tarpas šonuose)
+    const frontBackZ = D / 2 - 18; // 242
+    const backInnerZ = -D / 2 + 22; // -238
+    const boxD = frontBackZ - backInnerZ; // 480
+    const boxZ = (frontBackZ + backInnerZ) / 2;
+    const boxH = 156;
+
+    for (const dz of drawerZones) {
+      parts.push({
+        name: `${dz.label} — fasadas (balta MDF, R4 kampai)`,
+        role: "drawer", stage: 4,
+        x: 0, y: dz.frontY, z: D / 2 - 9,
+        sx: drW, sy: dz.frontH, sz: t, grain: "x", bevelDeg: 4,
+      });
+      const boxY = dz.boxBottomY + 10 + boxH / 2;
+      for (const bsx of [-1, 1]) {
+        parts.push({
+          name: "Stalčiaus dėžės šonas (16 mm)",
+          role: "drawer", stage: 4,
+          x: bsx * (drW / 2 - 22), y: boxY, z: boxZ,
+          sx: 16, sy: boxH, sz: boxD, grain: "z",
+        });
+      }
+      parts.push({
+        name: "Stalčiaus galinė sienelė (16 mm)",
+        role: "drawer", stage: 4,
+        x: 0, y: boxY, z: backInnerZ + 8,
+        sx: drW - 60, sy: boxH, sz: 16, grain: "x",
+      });
+      parts.push({
+        name: "Stalčiaus dugnas (10 mm HDF / fanera)",
+        role: "drawer", stage: 4,
+        x: 0, y: dz.boxBottomY + 5, z: boxZ,
+        sx: drW - 28, sy: 10, sz: boxD, grain: "x",
+      });
+    }
+
+    // Nuimamas Art Deco vystymo bortelis ant viršaus (Y = 860..950)
+    for (const sx of [-1, 1]) {
+      parts.push({
+        name: "Vystymo bortelio Art Deco šonas (R6 kampai)",
+        role: "rail", stage: 4,
+        x: sx * (W / 2 - t / 2), y: bodyTop + 45, z: 0,
+        sx: t, sy: 90, sz: D, grain: "z", bevelDeg: 6,
+      });
+      // Matte black rear L-bracket + bolt to secure removable tray from the back
+      hardware.push({
+        kind: "bracket", stage: 4,
+        name: "Juodas matinis bortelio laikiklis (nuimamas)",
+        finish: "black_iron", shape: "box",
+        x: sx * (W / 2 - 48), y: bodyTop + 14, z: -D / 2 + 24,
+        sx: 22, sy: 22, sz: 22,
+      });
+    }
+    parts.push({
+      name: "Vystymo bortelio galinė sienelė (R6)",
+      role: "rail", stage: 4,
+      x: 0, y: bodyTop + 40, z: -D / 2 + t / 2,
+      sx: inW, sy: 80, sz: t, grain: "x", bevelDeg: 6,
+    });
+    parts.push({
+      name: "Vystymo bortelio priekinė apsauginė juostelė (R6)",
+      role: "rail", stage: 4,
+      x: 0, y: bodyTop + 18, z: D / 2 - t / 2,
+      sx: inW, sy: 36, sz: t, grain: "x", bevelDeg: 6,
+    });
+
+    return {
+      id: 9506,
+      code: "KR-06",
+      title: "Art Deco vystymo stalas-komoda su 3 stalčiais (balta MDF)",
+      enTags: "changing table dresser art deco white mdf black hardware",
+      category: "custom",
+      categoryName: "Mano projektai (AI + Meistras)",
+      archetype: "custom_parts",
+      difficulty: "Meistras",
+      hours: 12.0,
+      wood: "mdf_white",
+      woodLabel: "MDF Dažytas (Balta matinis)",
+      isSheet: true,
+      joineryKey: "bolt",
+      joinery: "Konfirmatai Ø7×50 + kaiščiai Ø8×40 + guoliniai bėgeliai",
+      finish: "Visi kampai suapvalinti R4–R6 (Makita Maža freza) + 2× balta matinė emalė EN 71-3",
+      dims: { w: W, d: D, h: H },
+      params: {
+        boardT: 18,
+        topT: 18,
+        hwFinish: "black_iron",
+        showFasteners: true,
+        origW: W,
+        origD: D,
+        origH: H,
+        customParts: parts,
+        customJoints: joints,
+        customHardware: hardware,
+      },
+      isCustomStudio: true,
+      stageDefs: [
+        { id: "all", label: "Visi etapai" },
+        { id: "1", label: "1. Korpusas ir šonai" },
+        { id: "2", label: "2. Pertvaros ir jungtys" },
+        { id: "3", label: "3. Visas korpusas" },
+        { id: "4", label: "4. Stalčiai ir bortelis" },
+      ],
+      customSteps: [
+        {
+          title: "1 etapas. Korpusas, kojos ir Art Deco šonai",
+          detail: "Makita Diskiniu pjūklu išpjaukite šonines sienas, dugną, stalviršį, cokolį ir 4 kampines kojas. Visas briaunas ir kampus suapvalinkite R4–R6 su Makita Maža freza, priklijuokite Art Deco priekinius piliastrus (R3) ir sujunkite korpusą ant Ø8 kaiščių bei konfirmatų.",
+        },
+        {
+          title: "2 etapas. Vidinės skiriamosios juostos ir bėgeliai",
+          detail: "Sumontuokite dvi horizontalias stalčių skiriamąsias juostas (Y = 349 ir 599 mm) ant Ø8 kaiščių ir pritvirtinkite guolinius stalčių bėgelius vidinėse šonų plokštumose.",
+        },
+        {
+          title: "3 etapas. Korpuso šlifavimas ir dažymas",
+          detail: "Nušlifuokite korpusą Makita Elektriniu šlifuokliu (P180→P240), patikrinkite įstrižaines ir nudažykite gruntu + 2× balta matine EN 71-3 emale.",
+        },
+        {
+          title: "4 etapas. 3 stalčiai ir nuimamas vystymo bortelis",
+          detail: "Surinkite 3 stalčių dėžes (R4 suapvalinti fasadai, juodos matinės rankenėlės) ir įstatykite į bėgelius. Ant viršaus uždėkite Art Deco vystymo bortelį (R6 suapvalinti kampai) ir iš nugaros pritvirtinkite juodais L-kampainiais — vėliau nuėmus bortelį liks pilnavertė komoda.",
+        },
+      ],
+      summary: "Derantis prie KR-03 lovelės Art Deco vystymo stalas-komoda (900×520×950 mm) iš 18 mm baltos dažytos MDF su 3 talpiais stalčiais, juodomis matinėmis rankenėlėmis ir nuimamu R6 suapvalintu vystymo borteliu.",
+    };
+  }
+
+  CUSTOM_PROJECTS.unshift(buildChangingTable());
+
   if (typeof window !== "undefined" && Array.isArray(window.CATALOG_PROJECTS)) {
     window.CATALOG_PROJECTS = CUSTOM_PROJECTS.concat(window.CATALOG_PROJECTS);
   }
