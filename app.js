@@ -121,6 +121,11 @@
   function openProjectStudio(projectId) {
     const proj = window.CATALOG_PROJECTS.find((p) => p.id === Number(projectId));
     if (!proj) return;
+    openProjectObject(proj);
+  }
+
+  function openProjectObject(proj) {
+    if (!proj) return;
     state.activeProject = proj;
     state.customDims = null;
     state.selectedCode = null;
@@ -145,6 +150,24 @@
     document.body.classList.remove("modal-open");
   }
 
+  function syncBpEditorInputs(proj, asm) {
+    const wEl = document.getElementById("bp-edit-w");
+    if (!wEl) return;
+    wEl.value = asm.dims.w;
+    document.getElementById("bp-edit-d").value = asm.dims.d;
+    document.getElementById("bp-edit-h").value = asm.dims.h;
+    const matEl = document.getElementById("bp-edit-material");
+    if (matEl.querySelector(`option[value="${proj.wood}"]`)) matEl.value = proj.wood;
+    const thk = (proj.params && (proj.params.boardT || proj.params.topT)) || 18;
+    const thkEl = document.getElementById("bp-edit-thickness");
+    const closestThk = [16, 18, 20, 24, 28, 40].reduce((a, b) => (Math.abs(b - thk) < Math.abs(a - thk) ? b : a), 18);
+    thkEl.value = String(closestThk);
+    const hwEl = document.getElementById("bp-edit-hwfinish");
+    hwEl.value = (proj.params && proj.params.hwFinish) || "black_iron";
+    const jEl = document.getElementById("bp-edit-joinery");
+    if (jEl.querySelector(`option[value="${proj.joineryKey}"]`)) jEl.value = proj.joineryKey;
+  }
+
   function rebuildActiveAssembly(keep3DCam) {
     const proj = state.activeProject;
     if (!proj) return;
@@ -164,6 +187,7 @@
     favBtn.textContent = isFav ? "★" : "☆";
     favBtn.style.color = isFav ? "#fbbf24" : "";
 
+    syncBpEditorInputs(proj, asm);
     renderBlueprintPane();
     renderCutAndNestPane();
     renderShopPane();
@@ -794,9 +818,245 @@
       setTimeout(() => window.print(), 120);
     });
 
+    // Live Blueprint, Material & Fastener Editor
+    const btnApplyBpEdit = document.getElementById("btn-bp-apply-edit");
+    if (btnApplyBpEdit) {
+      btnApplyBpEdit.addEventListener("click", () => {
+        const proj = state.activeProject;
+        if (!proj) return;
+        const w = Math.max(60, Math.min(6000, Number(document.getElementById("bp-edit-w").value) || proj.dims.w));
+        const d = Math.max(20, Math.min(6000, Number(document.getElementById("bp-edit-d").value) || proj.dims.d));
+        const h = Math.max(15, Math.min(4000, Number(document.getElementById("bp-edit-h").value) || proj.dims.h));
+        const matId = document.getElementById("bp-edit-material").value;
+        const thk = Number(document.getElementById("bp-edit-thickness").value) || 18;
+        const hwFinish = document.getElementById("bp-edit-hwfinish").value || "black_iron";
+        const jKey = document.getElementById("bp-edit-joinery").value || "confirmat";
+
+        proj.dims.w = w;
+        proj.dims.d = d;
+        proj.dims.h = h;
+        proj.wood = matId;
+        const sp = window.WOOD_SPECIES && window.WOOD_SPECIES[matId];
+        if (sp) {
+          proj.woodLabel = sp.name;
+          proj.isSheet = !!sp.sheet;
+        }
+        proj.joineryKey = jKey;
+        const jOpt = window.StudioCreator && window.StudioCreator.JOINERY_OPTIONS.find((j) => j.key === jKey);
+        if (jOpt) proj.joinery = jOpt.label;
+        proj.params = Object.assign({}, proj.params || {}, {
+          boardT: thk,
+          topT: thk,
+          hwFinish,
+          showFasteners: true,
+        });
+        state.customDims = null;
+        document.getElementById("input-dim-w").value = w;
+        document.getElementById("input-dim-d").value = d;
+        document.getElementById("input-dim-h").value = h;
+        assemblyCache.delete(proj.id);
+        rebuildActiveAssembly(true);
+      });
+    }
+
+    initCreatorStudio();
+
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
+  }
+
+  // ==================== KŪRIMO STUDIJA CONTROLLER ====================
+  function initCreatorStudio() {
+    const SC = window.StudioCreator;
+    if (!SC) return;
+
+    const creatorWs = document.getElementById("creator-workspace");
+    const catalogView = document.getElementById("catalog-view");
+    const btnToggleCreator = document.getElementById("btn-toggle-creator");
+    const btnBackCatalog = document.getElementById("btn-back-to-catalog");
+
+    let tools = SC.loadTools();
+    let uploadedImages = [];
+    let generatedIterations = [];
+
+    function setCreatorOpen(open) {
+      creatorWs.hidden = !open;
+      catalogView.hidden = open;
+      btnToggleCreator.textContent = open ? "📚 Katalogas 222" : "✨ Kūrimo studija";
+    }
+
+    btnToggleCreator.addEventListener("click", () => {
+      setCreatorOpen(creatorWs.hidden);
+    });
+    btnBackCatalog.addEventListener("click", () => setCreatorOpen(false));
+
+    function renderTools() {
+      const listEl = document.getElementById("creator-tools-list");
+      const caps = SC.getToolCapabilities(tools);
+      document.getElementById("creator-tools-summary").textContent = `${caps.activeCount} iš ${tools.length} aktyvūs`;
+      listEl.innerHTML = tools.map((t, idx) => `
+        <div class="tool-chip" data-tool-idx="${idx}" data-active="${t.active}">
+          <span>${t.active ? "✓" : "○"} ${t.name}</span>
+          <span class="tool-chip-cat">${t.cat}</span>
+          ${t.builtin ? "" : `<button type="button" class="tool-chip-del" data-del-tool="${idx}" title="Pašalinti">✕</button>`}
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("creator-tools-list").addEventListener("click", (e) => {
+      const delBtn = e.target.closest("[data-del-tool]");
+      if (delBtn) {
+        const idx = Number(delBtn.dataset.delTool);
+        tools.splice(idx, 1);
+        SC.saveTools(tools);
+        renderTools();
+        return;
+      }
+      const chip = e.target.closest(".tool-chip");
+      if (chip) {
+        const idx = Number(chip.dataset.toolIdx);
+        tools[idx].active = !tools[idx].active;
+        SC.saveTools(tools);
+        renderTools();
+      }
+    });
+
+    document.getElementById("form-add-tool").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nameEl = document.getElementById("input-new-tool-name");
+      const catEl = document.getElementById("select-new-tool-cat");
+      const name = nameEl.value.trim();
+      if (!name) return;
+      const lower = name.toLowerCase();
+      const cap = lower.includes("frez") ? "router"
+        : lower.includes("pjūkl") ? "circsaw"
+        : lower.includes("gręž") ? "drill"
+        : lower.includes("šlif") ? "sander"
+        : lower.includes("obli") ? "planer"
+        : "custom";
+      tools.push({ id: "custom_" + Date.now(), name, cat: catEl.value, cap, active: true, builtin: false });
+      SC.saveTools(tools);
+      nameEl.value = "";
+      renderTools();
+    });
+
+    // Presets
+    document.querySelectorAll(".preset-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("creator-prompt-input").value = btn.dataset.preset || "";
+      });
+    });
+
+    // Photos
+    const photoInput = document.getElementById("creator-photo-input");
+    const dropzone = document.getElementById("creator-dropzone");
+    document.getElementById("btn-pick-photos").addEventListener("click", () => photoInput.click());
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList || []).filter((f) => f.type.startsWith("image/"));
+      for (const f of files.slice(0, 4)) {
+        const info = await SC.analyzeImageFile(f);
+        uploadedImages.push(info);
+      }
+      renderPhotoPreviews();
+    }
+
+    function renderPhotoPreviews() {
+      const wrap = document.getElementById("creator-photo-previews");
+      wrap.innerHTML = uploadedImages.map((im, idx) => `
+        <div class="photo-thumb">
+          <img src="${im.dataUrl}" alt="${im.name}" />
+          <button type="button" class="photo-thumb-remove" data-rm-photo="${idx}" title="Pašalinti">✕</button>
+          <div style="padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${im.hex};vertical-align:middle;"></span>
+            ${(window.WOOD_SPECIES[im.suggestedMaterial]?.name || "").split(" ")[0]}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("creator-photo-previews").addEventListener("click", (e) => {
+      const rm = e.target.closest("[data-rm-photo]");
+      if (rm) {
+        uploadedImages.splice(Number(rm.dataset.rmPhoto), 1);
+        renderPhotoPreviews();
+      }
+    });
+
+    photoInput.addEventListener("change", (e) => handleFiles(e.target.files));
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      handleFiles(e.dataTransfer.files);
+    });
+
+    // Optional Gemini API Key
+    const apiKeyInput = document.getElementById("input-gemini-key");
+    apiKeyInput.value = localStorage.getItem(SC.STORAGE_API_KEY) || "";
+    document.getElementById("btn-save-api-key").addEventListener("click", () => {
+      localStorage.setItem(SC.STORAGE_API_KEY, apiKeyInput.value.trim());
+      document.getElementById("creator-gen-status").textContent = "API raktas išsaugotas.";
+    });
+
+    // Generate 5 Iterations
+    document.getElementById("btn-generate-iterations").addEventListener("click", async () => {
+      const text = document.getElementById("creator-prompt-input").value.trim();
+      if (!text && uploadedImages.length === 0) {
+        document.getElementById("creator-gen-status").textContent = "Įveskite aprašą arba įkelkite nuotrauką.";
+        return;
+      }
+      const statusEl = document.getElementById("creator-gen-status");
+      statusEl.textContent = "Generuojamos 5 iteracijos ir brėžiniai…";
+
+      const result = await SC.generateFiveIterations(text, uploadedImages, tools);
+      generatedIterations = result.iterations;
+      statusEl.textContent = "Paruošta! Pasirinkite iteraciją žemiau.";
+      document.getElementById("creator-mode-badge").textContent =
+        result.mode === "ai" ? "🤖 AI Vision + Makita profilis" : "⚡ Išmanusis konstruktorius + Makita profilis";
+
+      const resultsWrap = document.getElementById("creator-results-wrap");
+      resultsWrap.hidden = false;
+
+      const grid = document.getElementById("creator-iterations-grid");
+      grid.innerHTML = generatedIterations.map((proj, idx) => {
+        const asm = window.GeometryEngine.buildProjectAssembly(proj, null);
+        const svgThumb = window.Blueprint2D.renderCardThumbnailSVG(asm);
+        return `
+          <article class="iter-card">
+            <div class="iter-card-head">
+              <span class="iter-badge">${proj.iterName}</span>
+              <span class="iter-tag">${proj.iterTag}</span>
+            </div>
+            <div class="iter-svg-box">${svgThumb}</div>
+            <div class="iter-card-body">
+              <h4>${proj.title}</h4>
+              <p class="iter-note">${proj.iterNote}</p>
+              <div class="iter-specs mono">
+                <div>📏 ${asm.dims.w} × ${asm.dims.d} × ${asm.dims.h} mm (${proj.params.boardT} mm)</div>
+                <div>🪵 ${proj.woodLabel}</div>
+                <div>🔩 ${proj.joinery}</div>
+                <div>💶 ~${asm.stats.estCostEur} € • ${asm.stats.totalParts} det. • ⏱ ${proj.hours} val.</div>
+              </div>
+              <button type="button" class="btn btn-primary" data-open-iter="${idx}" style="margin-top:auto;">
+                📐 Atidaryti brėžinį, 3D ir koreguoti
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    });
+
+    document.getElementById("creator-iterations-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-open-iter]");
+      if (!btn) return;
+      const proj = generatedIterations[Number(btn.dataset.openIter)];
+      if (proj) openProjectObject(proj);
+    });
+
+    renderTools();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

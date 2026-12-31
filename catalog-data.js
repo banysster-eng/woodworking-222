@@ -75,6 +75,11 @@ window.WOOD_SPECIES = {
   pine: { id: "pine", name: "Pušis / Eglė C24", color: "#e8c483", ring: "#ba8942", light: "#f6e3ba", endGrain: "#cb9d56", rayStrength: 0.04, ringScale: 1.35, sheet: false, eurM3: 460 },
   thermo_pine: { id: "thermo_pine", name: "Termomediena", color: "#98663d", ring: "#633d1f", light: "#b68358", endGrain: "#7a4e2c", rayStrength: 0.06, ringScale: 1.25, sheet: false, eurM3: 720 },
   birch_ply: { id: "birch_ply", name: "Beržo fanera", color: "#ead8b7", ring: "#cfa978", light: "#f5ead4", endGrain: "#b58d59", rayStrength: 0.0, ringScale: 0.65, sheet: true, eurM2: 34 },
+  lmdp_white: { id: "lmdp_white", name: "LMDP Balta", color: "#f2f1ed", ring: "#e2e0da", light: "#ffffff", endGrain: "#d6d3cb", rayStrength: 0.0, ringScale: 0.12, sheet: true, eurM2: 18 },
+  lmdp_oak: { id: "lmdp_oak", name: "LMDP Ąžuolas Craft", color: "#c89b66", ring: "#9c6f3e", light: "#deb887", endGrain: "#b0824f", rayStrength: 0.12, ringScale: 0.85, sheet: true, eurM2: 24 },
+  lmdp_anthracite: { id: "lmdp_anthracite", name: "LMDP Antracitas", color: "#3b3f45", ring: "#2b2e33", light: "#4f545c", endGrain: "#272a2e", rayStrength: 0.0, ringScale: 0.15, sheet: true, eurM2: 22 },
+  mdf_paint: { id: "mdf_paint", name: "MDF Dažytas (Kašmyras)", color: "#d8cfc2", ring: "#c7bdb0", light: "#e8e1d7", endGrain: "#bfb4a6", rayStrength: 0.0, ringScale: 0.08, sheet: true, eurM2: 32 },
+  osb: { id: "osb", name: "OSB-3 Plokštė", color: "#c9a469", ring: "#9e773e", light: "#dec08a", endGrain: "#8f6a35", rayStrength: 0.25, ringScale: 1.8, sheet: true, eurM2: 15 },
   acrylic: { id: "acrylic", name: "Organinis stiklas (PMMA)", color: "#bfe4f7", ring: "#93c5fd", light: "#e0f2fe", endGrain: "#7dd3fc", rayStrength: 0.0, ringScale: 0.0, sheet: true, eurM2: 42, translucent: true }
 };
 

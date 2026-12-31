@@ -2821,7 +2821,7 @@
   }
 
   // ==================== PARAMETRIC 3D HARDWARE VISUALS GENERATOR ====================
-  function generateHardwareVisuals(project, parts, dims) {
+  function generateHardwareVisuals(project, parts, dims, joints) {
     const items = [];
     const arch = project.archetype;
     const p = project.params || {};
@@ -2839,8 +2839,8 @@
 
     // 1. Cabinet Doors: vertical bar pulls + concealed cup hinges (warm brass on dark wood, matte black iron on light wood)
     if (arch === "cabinet_doors") {
-      const darkWood = project.wood === "walnut" || project.wood === "thermo_pine";
-      const pullFinish = darkWood ? "brass" : "black_iron";
+      const darkWood = project.wood === "walnut" || project.wood === "thermo_pine" || project.wood === "lmdp_anthracite";
+      const pullFinish = p.hwFinish || (darkWood ? "brass" : "black_iron");
       const doors = parts.filter((pt) => pt.role === "door" && pt.material !== "acrylic" && pt.z > 0);
       for (const d of doors) {
         const pullSide = d.x < 0 ? 1 : -1;
@@ -2860,13 +2860,14 @@
 
     // 2. Drawers (chest_drawers, desk_with_drawers): ONLY front drawer faces get bar pulls + interior side ball-bearing slides
     if (arch === "chest_drawers" || arch === "desk_with_drawers") {
+      const drFinish = p.hwFinish || "brass";
       const drawers = parts.filter((pt) => pt.role === "drawer" && pt.sz <= 30 && pt.z > dims.d * 0.18);
       for (const dr of drawers) {
         const hLen = clamp(Math.round(dr.sx * 0.26), 96, 160);
         const fz = dr.z + dr.sz / 2;
-        addHw({ kind: "handle", name: "Stalčiaus rankenėlė", finish: "brass", shape: "cylinder", cylAxis: "x", x: dr.x, y: dr.y, z: fz + 18, sx: hLen, sy: 11, sz: 11 });
+        addHw({ kind: "handle", name: "Stalčiaus rankenėlė", finish: drFinish, shape: "cylinder", cylAxis: "x", x: dr.x, y: dr.y, z: fz + 18, sx: hLen, sy: 11, sz: 11 });
         for (const sx of [-1, 1]) {
-          addHw({ kind: "handle_post", name: "Rankenėlės kojelė", finish: "brass", shape: "cylinder", cylAxis: "z", x: dr.x + sx * (hLen * 0.38), y: dr.y, z: fz + 9, sx: 8, sy: 8, sz: 18 });
+          addHw({ kind: "handle_post", name: "Rankenėlės kojelė", finish: drFinish, shape: "cylinder", cylAxis: "z", x: dr.x + sx * (hLen * 0.38), y: dr.y, z: fz + 9, sx: 8, sy: 8, sz: 18 });
         }
         const slideLen = Math.min(dims.d - 64, Math.max(160, Math.round(dims.d * 0.68)));
         const slideZ = Math.max(-dims.d / 2 + 26 + slideLen / 2, dr.z - dr.sz / 2 - slideLen / 2 - 6);
@@ -3026,6 +3027,38 @@
           y: Math.min(lg.y + lg.sy / 2 - 20, topY),
           z: lg.z - Math.sign(lg.z || 1) * (lg.sz / 2 + 10),
           sx: 24, sy: 24, sz: 24,
+        });
+      }
+    }
+
+    // 12. Structural fasteners (screws, confirmat bolts, minifix cams, dowels) for Custom Studio & fastener-visible mode
+    if ((project.isCustomStudio || p.showFasteners) && Array.isArray(joints) && joints.length > 0) {
+      const jk = project.joineryKey || "confirmat";
+      const hwFinish = p.hwFinish || "steel";
+      const fName = jk === "confirmat" ? "Konfirmatas Ø7×50 mm"
+        : jk === "minifix" ? "Ekscentrikas Minifix Ø15 mm"
+        : jk === "pocket" ? "Kišeninis medvaržtis Ø4×32 mm"
+        : jk === "dowel" ? "Medinis kaištis Ø8×40 mm"
+        : "Konstrukcinis medvaržtis Ø4.5×50 mm";
+      const fFinish = jk === "dowel" ? "brass" : (jk === "confirmat" ? "steel" : hwFinish);
+      const maxShown = Math.min(joints.length, 48);
+      for (let i = 0; i < maxShown; i++) {
+        const j = joints[i];
+        const dia = Math.max(7, j.dia || 8);
+        const len = Math.max(22, Math.min(55, j.len || 40));
+        const ax = j.axis || "x";
+        addHw({
+          kind: jk === "dowel" ? "dowel" : "screw",
+          name: fName,
+          finish: fFinish,
+          shape: "cylinder",
+          cylAxis: ax,
+          x: j.x,
+          y: j.y,
+          z: j.z,
+          sx: ax === "x" ? len : dia,
+          sy: ax === "y" ? len : dia,
+          sz: ax === "z" ? len : dia,
         });
       }
     }
@@ -3297,7 +3330,7 @@
     };
 
     const nesting = computeNesting(cutList, project.isSheet);
-    const hardwareVisuals = generateHardwareVisuals(project, ctx.parts, { w: ctx.W, d: ctx.D, h: ctx.H });
+    const hardwareVisuals = generateHardwareVisuals(project, ctx.parts, { w: ctx.W, d: ctx.D, h: ctx.H }, ctx.joints);
     const shoppingList = buildShoppingList(project, cutList, nesting, hardwareVisuals, baseStats);
     baseStats.estCostEur = shoppingList.totals.grandEur;
     const { hw, steps } = buildHardwareAndSteps(project, cutList, ctx.joints, ctx.parts.length, shoppingList);

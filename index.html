@@ -35,6 +35,9 @@
       </div>
 
       <div class="topbar-controls">
+        <button type="button" class="btn btn-primary" id="btn-toggle-creator" title="Atidaryti baldų ir gaminių kūrimo studiją">
+          ✨ Kūrimo studija
+        </button>
         <button type="button" class="btn" id="btn-theme-toggle" title="Perjungti šviesią / tamsią temą">
           ☀
         </button>
@@ -50,6 +53,93 @@
   </header>
 
   <main>
+    <!-- CUSTOM FURNITURE & WOODWORK CREATION STUDIO -->
+    <section id="creator-workspace" class="creator-workspace" hidden aria-label="Baldų ir gaminių kūrimo studija">
+      <div class="creator-header-band">
+        <div>
+          <h2 style="margin:0;font-size:1.2rem;">✨ Baldų ir medienos gaminių kūrimo studija</h2>
+          <p style="margin:4px 0 0;font-size:0.86rem;color:var(--ink-muted);">
+            Įveskite aprašą ir/arba įkelkite nuotraukas — sistema, atsižvelgdama į jūsų turimus <strong>Makita</strong> įrankius, sugeneruos <strong>5 iteracijas</strong> su 2D brėžiniais, 3D modeliu ir furnitūra.
+          </p>
+        </div>
+        <button type="button" class="btn" id="btn-back-to-catalog">← Grįžti į 222 katalogą</button>
+      </div>
+
+      <div class="creator-grid-2">
+        <!-- 1. TOOL PROFILE -->
+        <div class="creator-card">
+          <div class="creator-card-head">
+            <h3>🛠️ Mano dirbtuvės įrankiai (Makita)</h3>
+            <span id="creator-tools-summary" class="mono" style="font-size:0.76rem;color:var(--oak);"></span>
+          </div>
+          <div id="creator-tools-list" class="tools-chip-grid"></div>
+          <form id="form-add-tool" class="add-tool-row">
+            <input type="text" id="input-new-tool-name" placeholder="Pvz., Makita siaurapjūklio liniuotė arba frezavimo stalas" required />
+            <select id="select-new-tool-cat" aria-label="Įrankio kategorija">
+              <option value="Pjovimas">Pjovimas</option>
+              <option value="Gręžimas">Gręžimas</option>
+              <option value="Frezavimas">Frezavimas</option>
+              <option value="Sujungimas">Sujungimas</option>
+              <option value="Šlifavimas">Šlifavimas</option>
+              <option value="Kita">Kita</option>
+            </select>
+            <button type="submit" class="btn">+ Pridėti</button>
+          </form>
+        </div>
+
+        <!-- 2. TASK INPUT (TEXT + PHOTOS) -->
+        <div class="creator-card">
+          <div class="creator-card-head">
+            <h3>📝 Užduoties aprašas ir nuotraukos</h3>
+            <span style="font-size:0.76rem;color:var(--ink-muted);">Tekstas + nuotraukos</span>
+          </div>
+
+          <textarea id="creator-prompt-input" rows="4" placeholder="Aprašykite gaminį: pvz., „Spintelė prieškambariui su 2 durelėmis, 90x40x90 cm, LMDP ąžuolo spalvos, juodos rankenėlės“ arba „Darbastalis garažui 160x70x88 cm iš pušies“..."></textarea>
+
+          <div class="prompt-presets">
+            <button type="button" class="preset-chip" data-preset="Spintelė su 2 durelėmis prieškambariui, 90x40x90 cm, LMDP ąžuolas, juodos rankenėlės">Spintelė 90×40×90</button>
+            <button type="button" class="preset-chip" data-preset="Komoda su 4 stalčiais, 100x45x85 cm, balta LMDP, žalvarinės rankenėlės">Komoda 4 stalčių</button>
+            <button type="button" class="preset-chip" data-preset="Knygų lentyna iš ąžuolo masyvo, 80x32x160 cm, 4 lentynos">Knygų lentyna</button>
+            <button type="button" class="preset-chip" data-preset="Dirbtuvių darbastalis garažui, 160x70x88 cm, beržo fanera ir pušis">Darbastalis 160×70</button>
+          </div>
+
+          <div class="photo-dropzone" id="creator-dropzone">
+            <input type="file" id="creator-photo-input" accept="image/*" multiple hidden />
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <span style="font-size:0.83rem;color:var(--ink-muted);">📷 Įkelkite įkvėpimo ar vietos nuotrauką (-as) (nebūtina)</span>
+              <button type="button" class="btn" id="btn-pick-photos">Pasirinkti nuotraukas</button>
+            </div>
+            <div id="creator-photo-previews" class="photo-previews"></div>
+          </div>
+
+          <details class="ai-key-details">
+            <summary>🤖 Papildomai: AI Vision API raktas (neprivaloma — be rakto veikia išmanus vietinis variklis)</summary>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <input type="password" id="input-gemini-key" placeholder="Gemini API raktas (AIza...)" style="flex:1;min-width:200px;" />
+              <button type="button" class="btn" id="btn-save-api-key">Išsaugoti</button>
+            </div>
+          </details>
+
+          <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="btn-generate-iterations" style="padding:10px 18px;font-size:0.92rem;">
+              ✨ Generuoti 5 iteracijas ir brėžinius
+            </button>
+            <span id="creator-gen-status" style="font-size:0.82rem;color:var(--ink-muted);"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 5 ITERATIONS OUTPUT -->
+      <div id="creator-results-wrap" class="creator-results-wrap" hidden>
+        <div class="creator-card-head" style="margin-bottom:10px;">
+          <h3 style="margin:0;">📐 5 sugeneruotos iteracijos (pasirinkite ir koreguokite brėžinį)</h3>
+          <span id="creator-mode-badge" class="mono" style="font-size:0.76rem;color:var(--ok);"></span>
+        </div>
+        <div id="creator-iterations-grid" class="iterations-grid"></div>
+      </div>
+    </section>
+
+    <div id="catalog-view">
     <section class="controls-band" aria-label="Paieška ir filtrai">
       <div class="search-row">
         <div class="search-box">
@@ -96,6 +186,7 @@
     </div>
 
     <section class="catalog-grid" id="catalog-grid" aria-label="Projektų katalogas"></section>
+    </div>
   </main>
 
   <!-- Full-Screen Mobile / Desktop CAD & 3D Studio Modal -->
@@ -173,6 +264,62 @@
 
             <aside class="bp-side-inspector">
               <div class="inspector-card">
+                <h4>⚙️ Koreguoti brėžinį ir medžiagą</h4>
+                <div class="bp-live-editor">
+                  <div class="bp-edit-row">
+                    <label>P (mm)<input type="number" id="bp-edit-w" min="60" max="6000" step="10" /></label>
+                    <label>G (mm)<input type="number" id="bp-edit-d" min="20" max="6000" step="10" /></label>
+                    <label>A (mm)<input type="number" id="bp-edit-h" min="15" max="4000" step="10" /></label>
+                  </div>
+                  <div class="bp-edit-field">
+                    <label for="bp-edit-material">Medžiaga / Plokštė</label>
+                    <select id="bp-edit-material">
+                      <option value="lmdp_oak">LMDP Ąžuolas Craft</option>
+                      <option value="lmdp_white">LMDP Balta</option>
+                      <option value="lmdp_anthracite">LMDP Antracitas</option>
+                      <option value="birch_ply">Beržo fanera</option>
+                      <option value="mdf_paint">MDF Dažytas</option>
+                      <option value="osb">OSB-3 Plokštė</option>
+                      <option value="oak">Ąžuolo masyvas</option>
+                      <option value="ash">Uosio masyvas</option>
+                      <option value="walnut">Riešutmedis</option>
+                      <option value="pine">Pušis / Eglė C24</option>
+                      <option value="thermo_pine">Termomediena</option>
+                    </select>
+                  </div>
+                  <div class="bp-edit-row-2">
+                    <label>Storis (mm)
+                      <select id="bp-edit-thickness">
+                        <option value="16">16 mm</option>
+                        <option value="18">18 mm</option>
+                        <option value="20">20 mm</option>
+                        <option value="24">24 mm</option>
+                        <option value="28">28 mm</option>
+                        <option value="40">40 mm</option>
+                      </select>
+                    </label>
+                    <label>Furnitūros spalva
+                      <select id="bp-edit-hwfinish">
+                        <option value="black_iron">Juoda matinė</option>
+                        <option value="brass">Žalvaris</option>
+                        <option value="steel">Plienas</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="bp-edit-field">
+                    <label for="bp-edit-joinery">Tvirtinimas ir varžtai</label>
+                    <select id="bp-edit-joinery">
+                      <option value="confirmat">Konfirmatai Ø7×50 + kaiščiai</option>
+                      <option value="bolt">Medvaržčiai Ø4.5×50</option>
+                      <option value="minifix">Ekscentrikai Minifix Ø15</option>
+                      <option value="dowel">Mediniai kaiščiai Ø8 + klijai</option>
+                      <option value="pocket">Kišeniniai varžtai Ø4×32</option>
+                    </select>
+                  </div>
+                  <button type="button" class="btn btn-primary" id="btn-bp-apply-edit" style="width:100%;margin-top:4px;">Pritaikyti pakeitimus</button>
+                </div>
+              </div>
+              <div class="inspector-card">
                 <h4>Techninė specifikacija</h4>
                 <div id="bp-spec-summary" style="font-size:0.81rem;"></div>
               </div>
@@ -202,12 +349,17 @@
               <button type="button" class="pill-btn" id="btn-3d-spin" data-active="false">360°</button>
               <select id="select-3d-wood" aria-label="3D Medienos apdaila" style="height:34px;border-radius:7px;background:var(--bg-elevated);color:var(--ink);border:1px solid var(--border);padding:0 8px;font-size:0.78rem;">
                 <option value="">Numatytoji mediena</option>
-                <option value="oak">Ąžuolas</option>
-                <option value="ash">Uosis</option>
+                <option value="lmdp_oak">LMDP Ąžuolas Craft</option>
+                <option value="lmdp_white">LMDP Balta</option>
+                <option value="lmdp_anthracite">LMDP Antracitas</option>
+                <option value="birch_ply">Beržo fanera</option>
+                <option value="mdf_paint">MDF Dažytas</option>
+                <option value="osb">OSB-3 Plokštė</option>
+                <option value="oak">Ąžuolo masyvas</option>
+                <option value="ash">Uosio masyvas</option>
                 <option value="walnut">Riešutmedis</option>
                 <option value="pine">Pušis C24</option>
                 <option value="thermo_pine">Termomediena</option>
-                <option value="birch_ply">Beržo fanera</option>
               </select>
             </div>
           </div>
@@ -388,6 +540,7 @@
   <script src="./geometry-engine.js"></script>
   <script src="./blueprint-2d.js"></script>
   <script src="./viewer-3d.js"></script>
+  <script src="./studio-creator.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
